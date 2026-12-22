@@ -2324,6 +2324,7 @@
   (property "MPN" "TSOP38238" (at 200.66 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "or a cheaper 38 kHz receiver with the same pins" (at 200.66 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "C141632" (at 200.66 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Fit" "hand" (at 200.66 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "5132b0f8-c914-5945-a459-128f995838a4"))
   (pin "2" (uuid "be6ef6f9-cc76-5e20-888d-61f2bd32cf48"))
   (pin "3" (uuid "e94a5587-2b4b-5e9c-b190-592d369382b9"))

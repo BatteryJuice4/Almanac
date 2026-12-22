@@ -39,7 +39,7 @@ A 2 x 9 pin header, 2.54 mm (a test board: easy to wire a module by hand). Odd p
 | 15 | SPI SCK | 16 | SPI MOSI |
 | 17 | SPI MISO | 18 | GND |
 
-The board keeps an unpowered module off its buses by itself: I2C passes through two BSS138
+The board keeps an unpowered module off its buses by itself: I2C passes through two 2N7002
 switches gated by EXP_3V3 (with 4.7k pull-ups to EXP_3V3 on the module's side), and SPI, the
 UART and EXP_INT through 74LVC125A buffers powered from EXP_3V3 (high-Z with their supply off;
 MISO is driven only while EXP_CS is low, since the microSD card shares it). ESD diodes sit at the

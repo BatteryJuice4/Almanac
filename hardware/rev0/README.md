@@ -128,10 +128,10 @@ leak above. To check later: whether the module's footprint needs a cut-out for p
 underside), at the layout.
 
 **Block 2 (2026-12-21): done as a draft.** USB (the module's VBUS) and Qi 5 V each through a B5819W Schottky
-into the BQ25185 (SLUSF65B 7.2: 18k on ILIM/VSET = 4.2 V and 500 mA input, USB 2.0's; 750 ohm on ISET = 400 mA
-charge, 0.4 C for a BL-5C-size cell; CE low; a 10k B3435 NTC against the battery on TS; STAT1/2 to the
+into the BQ25185 (SLUSF65B 7.2: 18k on ILIM/VSET = 4.2 V and 500 mA input, USB 2.0's; 1k on ISET = 300 mA
+charge, 0.3 C for a BL-5C-size cell; CE low; a 10k B3435 NTC against the battery on TS; STAT1/2 to the
 TCA8418, whose own pull-ups hold them, decisions 2026-11-26), VBUS 100k/150k to the TCA8418 (VBUS_DET).
-SYS (4.5 V or the battery) is VSYS into the TPS63802 (SLVSEU9D 10.2: 511k/91k for 3.3 V, 0.47 uH DFE201612E,
+SYS (4.5 V or the battery) is VSYS into the TPS63802 (SLVSEU9D 10.2: (220k + 200k)/75k for 3.3 V, 0.47 uH DFE201612E,
 10 uF in, 22 uF out, EN tied to VIN, power-save mode). The battery on J1 (JST PH for Rev 0's holder leads), a
 bidirectional 5 V ESD diode at the connector, and **the meter header J2** in series. The battery divider:
 1M/1M switched on the battery side by an AO3401A (gate pulled up 1M, pulled down by a 2N7002 from SENSE_EN),
@@ -156,11 +156,11 @@ own `devices/rev1/pins.h`.
 1 uF at VDD and at VDDA, 100 nF at DISP, EXTMODE to the 5 V, both grounds and the connector's tabs to GND):
 SCLK and SI on GP8/GP9 (PIO), SCS on GP22, DISP from the expander, EXTCOMIN from the RTC's CLKOUT (block 4)
 through 10k. **+5V_LCD:** the adjustable TPS61099DRV from VSYS (SLVSD88M 8.2, its memory-LCD example: 2.2 uH,
-10 uF in, 2 x 10 uF out), enabled by the expander's LCD_BOOST_EN; the divider is 2M/499k (5.01 V, 2 uA) in
+10 uF in, 2 x 10 uF out), enabled by the expander's LCD_BOOST_EN; the divider is (1M + 1M)/470k (5.26 V, 2 uA) in
 place of TI's 1M/249k (4 uA): with the FB pin's worst leakage (50 nA) the output stays under 5.12 V, inside
 the panel's 4.8-5.5 V. Test point TP9. **Front light:** TPS61160DRV (SLVS791E typical application: 22 uH,
 B5819W, 1 uF in, 1 uF 50 V out, since unplugging the LEDs lets it rise to the 38 V limit, 220 nF COMP), CTRL
-PWM from GP27, 20 ohm sense resistor = **10 mA at full duty** (a first choice, CLAUDE.md §8 item 1: 10 ohm gives
+PWM from GP27, 22 ohm sense resistor = **9.1 mA at full duty** (a first choice, CLAUDE.md §8 item 1: 10 ohm gives
 20 mA), the four corner LEDs in series off the board on J4 (JST SH 2-pin). GP27's twin GP41 and the wheel's
 twin GP26 are kept floating by their drivers.
 
@@ -239,7 +239,7 @@ GP26 with 100 nF. Firmware: `PIN_BUZZER_PWM` 20, `TCA_VIBRATE` 12 (COL4) in plac
 **Block 11 (2026-12-21): done as a draft.** EXP_3V3 from a TPS22917 (ON from the TCA8418's COL9, held off by 1M
 until it drives the pin; no current limit on Rev 0), 10 uF + 100 nF at the connector. The connector: a 2 x 9
 2.54 mm header (pin order in `docs/expansion.md`; its position is set with the case). Isolation so that an
-unpowered module takes nothing from the PDA's buses (CLAUDE.md §3 rule 5): I2C through two BSS138 gated by
+unpowered module takes nothing from the PDA's buses (CLAUDE.md §3 rule 5): I2C through two 2N7002 gated by
 EXP_3V3 (sources on the module's side, so the body diodes block), 4.7k pull-ups to EXP_3V3; SCK, MOSI, CS and TX
 through a 74LVC125A powered from EXP_3V3, MISO (enabled by EXP_CS: the card shares MISO), RX and INT back
 through another (Ioff: high-Z and no input current with VCC at 0 V); 100k on MISO, 100k on RX and 10k on INT to
@@ -275,15 +275,26 @@ to run without Qi), a 6 V TVS and 10 uF; QI_5V joins USB through D2 (block 2). "
 the TCA8418's COL5 (3.0 V at 5 V; 30 uA only on a pad). The firmware turns NFC listening off while it is high.
 **All 12 blocks are drawn.** Left for the board: placement with the case.
 
-**Sourcing (2026-12-21): every part has an LCSC number** (216 parts, 78 kinds, each checked in stock on
-JLCPCB's parts search: 30 basic, 7 preferred, 41 extended), in one table at the top of `gen.py`. Four have none,
-each with a `Sourcing` note: the module (from Pimoroni), the panel's connector J3 and the CPH3225A (not at LCSC:
-DigiKey or Mouser, fitted by hand) and the thumbwheel (off the board). Changes made while choosing: the front
-light's inductor is now the Sunlord SWPA3015S220MT (Taiyo Yuden's NR3015T220M is obsolete; check its pads at
-placement); the NFC crystal is NDK's in-stock NX2016SA with CL 10 pF, so its load capacitors are now 15 pF; the
-RV-3032-C7 is the grade LCSC stocks; the IR LED is the Everlight IR26-21C. Check the SRV05-4-P-T7's pinout
-against ProTek's before ordering. JLCPCB charges a setup fee for each extended part kind per order (about $3
-each when last checked), so 41 kinds add roughly $120 to an assembled order, not per board.
+**Sourcing (2026-12-21): every part has an LCSC number**, in one table at the top of `gen.py`, each checked in
+stock on JLCPCB's parts search, with its size and value matched to the schematic. Four have none, each with a
+`Sourcing` note: the module (from Pimoroni), the panel's connector J3 and the CPH3225A (not at LCSC: DigiKey or
+Mouser) and the thumbwheel (off the board). Substitutes chosen for stock: the front light's inductor is the
+Sunlord SWPA3015S220MT (Taiyo Yuden's NR3015T220M is obsolete; check its pads at placement); the NFC crystal is
+NDK's NX2016SA with CL 10 pF, so its load capacitors are 15 pF; the RV-3032-C7 is the grade LCSC stocks; the IR
+LED is the Everlight IR26-21C. Check the SRV05-4-P-T7's pinout against ProTek's before ordering.
+
+**Assembly and the setup fee.** JLCPCB charges a setup fee (about $3) for each extended part kind per order;
+basic and preferred parts carry none. The board was reworked for it: easy parts are **fitted by hand** (field
+`Fit` = `hand`: the buttons, buzzer, JST connectors, pin headers, IR receiver, plus the four above), odd resistor
+values became basic or preferred ones (charger ISET 1k = 300 mA charge; front light sense 22 ohm = 9.1 mA;
+TPS63802 divider (220k + 200k)/75k = 3.30 V, 6.7 uA; TPS61099 divider (1M + 1M)/470k = 5.26 V, inside the panel's
+4.8-5.5 V), Q7/Q8 are 2N7002 (basic) instead of BSS138, and the ESD diodes are H5VLD3B and the Qi TVS another
+maker's SMF6.0CA, both preferred. Result: 184 parts in 66 kinds for JLCPCB, 23 of them extended (was 40, about
+$70 instead of $120 an order), and 22 parts in 11 kinds by hand. The rest have no basic or preferred equivalent in
+JLCPCB's libraries (checked against the full lists: 351 basic, 1235 preferred): the TI chips, NFC chip, RTC, I/O
+expanders, buffers, load switches, power inductors, the NFC crystal and matching capacitors, thermistor, IR LED,
+IrDA, card socket and touch connector. `python3 hardware/tools/jlc_bom.py hardware/rev0/rev0.kicad_sch -o DIR`
+writes `jlc_bom.csv` (to upload) and `hand_fit.csv` (to buy and solder).
 
 **Footprints (2026-12-21): every part on the board has one**, and every symbol pin has its pad (checked from the
 netlist, 233 parts). Our own, in `almanac.pretty` (made by `footprints.py`, listed in `fp-lib-table`), each from

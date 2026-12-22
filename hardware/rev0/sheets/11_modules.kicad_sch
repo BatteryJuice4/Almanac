@@ -1049,7 +1049,7 @@
 		)
 		(embedded_fonts no)
 	)
-(symbol "Transistor_FET:BSS138"
+(symbol "Transistor_FET:2N7002"
 		(pin_names
 			(offset 0)
 			(hide yes)
@@ -1081,7 +1081,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BSS138"
+		(property "Value" "2N7002"
 			(at 5.08 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1105,7 +1105,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.onsemi.com/pub/Collateral/BSS138-D.PDF"
+		(property "Datasheet" "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF"
 			(at 5.08 -3.81 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1117,7 +1117,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" "50V Vds, 0.22A Id, N-Channel MOSFET, SOT-23"
+		(property "Description" "0.115A Id, 60V Vds, N-Channel MOSFET, SOT-23"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1128,7 +1128,7 @@
 				)
 			)
 		)
-		(property "ki_keywords" "N-Channel MOSFET"
+		(property "ki_keywords" "N-Channel Switching MOSFET"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1139,7 +1139,7 @@
 				)
 			)
 		)
-		(symbol "BSS138_0_1"
+		(symbol "2N7002_0_1"
 			(polyline
 				(pts
 					(xy 0.254 1.905) (xy 0.254 -1.905)
@@ -1306,7 +1306,7 @@
 				)
 			)
 		)
-		(symbol "BSS138_1_1"
+		(symbol "2N7002_1_1"
 			(pin input line
 				(at -5.08 0 0)
 				(length 2.54)
@@ -2904,7 +2904,7 @@
   (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/a31706a2-1cd5-5471-9815-2ce95da91510" (reference "#PWR1207") (unit 1))))
 )
 (symbol
-  (lib_id "Transistor_FET:BSS138")
+  (lib_id "Transistor_FET:2N7002")
   (at 152.4 50.8 90)
   (unit 1)
   (exclude_from_sim no)
@@ -2913,11 +2913,11 @@
   (dnp no)
   (uuid "a1fbe85f-66f0-57d8-987f-9d01c9147780")
   (property "Reference" "Q7" (at 148.59 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Value" "BSS138" (at 156.21 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "2N7002" (at 156.21 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 152.4 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 152.4 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "Vgs(th) under 1.5 V: on at 3.3 V" (at 152.4 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "LCSC" "C78284" (at 152.4 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C8545" (at 152.4 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "16c6452c-c7bc-5329-9fce-2001746de1ca"))
   (pin "2" (uuid "c1de6676-ca33-5721-a444-3956b99b357e"))
   (pin "3" (uuid "7b22eca6-92a1-5abb-a171-b1c91ad6ed60"))
@@ -2953,7 +2953,7 @@
 (wire (pts (xy 165.1 74.93) (xy 165.1 77.47)) (stroke (width 0) (type default)) (uuid "d118f689-ccd3-5d8e-9f4f-88365e481d69"))
 (global_label "X_SDA" (shape bidirectional) (at 165.1 77.47 270) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "06e430a7-493c-5dd6-99d2-507bda4c862e") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 165.1 77.47 0) (effects (font (size 1.27 1.27)) (hide yes))))
 (symbol
-  (lib_id "Transistor_FET:BSS138")
+  (lib_id "Transistor_FET:2N7002")
   (at 213.36 50.8 90)
   (unit 1)
   (exclude_from_sim no)
@@ -2962,11 +2962,11 @@
   (dnp no)
   (uuid "bb1af4b2-3cc9-5d69-ae7a-1e4218cc4683")
   (property "Reference" "Q8" (at 209.55 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Value" "BSS138" (at 217.17 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "2N7002" (at 217.17 41.91 90) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "Vgs(th) under 1.5 V: on at 3.3 V" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "LCSC" "C78284" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C8545" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "a8789f43-1c21-56b2-9122-ff68095af3a7"))
   (pin "2" (uuid "b2847223-f50c-5784-997a-1890e67f1fed"))
   (pin "3" (uuid "91cceaaf-23e4-537c-a182-aa978acf8a83"))
@@ -3430,6 +3430,7 @@
   (property "Datasheet" "~" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "pin order in docs/expansion.md; position set with the case" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "C42372517" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Fit" "hand" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "c4065ceb-629a-51eb-95b3-bd0ff027da25"))
   (pin "2" (uuid "ae6b7d7d-e4c3-5300-a682-4ffb348b19c7"))
   (pin "3" (uuid "0c1dddcf-bc8e-5dab-991a-54507ed53520"))
@@ -3680,11 +3681,13 @@
   (dnp no)
   (uuid "6765085f-4240-5546-8923-bc3a2b56783a")
   (property "Reference" "D26" (at 53.34 212.09 90) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Value" "PESD5V0S1BA" (at 53.34 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "H5VLD3B" (at 53.34 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Footprint" "Diode_SMD:D_SOD-323" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "LCSC" "C2827694" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "bidirectional, 5 V" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C20615805" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "MPN" "H5VLD3B" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Sourcing" "preferred: 5 V two-way, 50 nA; was PESD5V0S1BA" (at 50.8 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "91035ac9-8f60-59b3-8ea1-a8ff28fe2d8f"))
   (pin "2" (uuid "a97ef8ac-782b-5c62-8d3c-173b6220d3bd"))
   (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/a31706a2-1cd5-5471-9815-2ce95da91510" (reference "D26") (unit 1))))
@@ -3718,11 +3721,13 @@
   (dnp no)
   (uuid "7e945bb8-ea69-5d84-9dcd-fafec816cab6")
   (property "Reference" "D27" (at 76.2 212.09 90) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Value" "PESD5V0S1BA" (at 76.2 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "H5VLD3B" (at 76.2 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Footprint" "Diode_SMD:D_SOD-323" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "LCSC" "C2827694" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "bidirectional, 5 V" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C20615805" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "MPN" "H5VLD3B" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Sourcing" "preferred: 5 V two-way, 50 nA; was PESD5V0S1BA" (at 73.66 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "ee32b68e-e8d9-5e96-b3ce-b0e613599703"))
   (pin "2" (uuid "e9564721-394e-5217-a769-e2bd1f73b40b"))
   (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/a31706a2-1cd5-5471-9815-2ce95da91510" (reference "D27") (unit 1))))
@@ -3756,11 +3761,13 @@
   (dnp no)
   (uuid "6d49d6a7-a779-52a4-81ab-d6992bfd76e7")
   (property "Reference" "D28" (at 99.06 212.09 90) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Value" "PESD5V0S1BA" (at 99.06 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "H5VLD3B" (at 99.06 214.63 90) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Footprint" "Diode_SMD:D_SOD-323" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "LCSC" "C2827694" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "bidirectional, 5 V" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C20615805" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "MPN" "H5VLD3B" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Sourcing" "preferred: 5 V two-way, 50 nA; was PESD5V0S1BA" (at 96.52 213.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "2522dd72-a5b6-5678-a71c-ed0f956ad2da"))
   (pin "2" (uuid "c3df50ab-cbb7-557e-9169-5acd4fb13ddd"))
   (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/a31706a2-1cd5-5471-9815-2ce95da91510" (reference "D28") (unit 1))))

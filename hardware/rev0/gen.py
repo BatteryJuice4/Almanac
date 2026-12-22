@@ -20,8 +20,10 @@ import kisch  # noqa: E402
 
 # --- Sourcing (2026-12-21): LCSC numbers looked up on JLCPCB's parts search, with stock. B = JLCPCB basic,
 # P = preferred extended (no setup fee either way); the rest are extended (a setup fee per part kind per order).
-def _src(lcsc, mpn=None, note=None):
+def _src(lcsc, mpn=None, note=None, hand=False):
     d = {"LCSC": lcsc}
+    if hand:  # fitted by hand, not by JLCPCB: saves an extended part's setup fee (hardware/tools/jlc_bom.py)
+        d["Fit"] = "hand"
     if mpn:
         d["MPN"] = mpn
     if note:
@@ -30,9 +32,10 @@ def _src(lcsc, mpn=None, note=None):
 
 _SOURCING = {
     # resistors (UNI-ROYAL 0402WGF / 0805W8F)
-    "R5": _src("C25755"), "R6": _src("C25762"), "R25": _src("C25089"), "R23": _src("C11512"),  # P P - -
+    "R5": _src("C25755"), "R6": _src("C25762"), "R25": _src("C25092"), ("R23", "R66"): _src("C26083"),  # P P B B
     ("R27", "R32", "R33", "R34", "R35", "R36"): _src("C25792"),  # B
-    "R24": _src("C25793"), "R8": _src("C64042"), "R7": _src("C25132"), "R9": _src("C4147"),
+    "R24": _src("C25790"), "R8": _src("C25767"), "R65": _src("C25764"), "R7": _src("C11702"),  # P P B B
+    "R9": _src("C25798"),  # P
     "R44": _src("C17480"),  # P, 0805
     # capacitors
     "C3": _src("C15849"), "C7": _src("C59461"), "C18": _src("C28323"), "C19": _src("C16772"),  # B B B B
@@ -52,23 +55,26 @@ _SOURCING = {
     "U6": _src("C165143"), "U8": _src("C38398"), "U9": _src("C138713"), "U11": _src("C5267436"),
     ("U10", "U12", "U13", "U16"): _src("C2681320"), ("U17", "U18"): _src("C6059", "74LVC125APW,118"),
     "U7": _src("C5366550", "RV-3032-C7-32.768KHZ-2.5PPM-TA-QA", "the grade LCSC stocks: fine for Rev 0"),
-    "U14": _src("C141632"),
+    "U14": _src("C141632", hand=True),  # through-hole
     "U15": _src("C52862", note="Vishay marks it not for new designs: fine for Rev 0"),
     # semiconductors
-    ("Q7", "Q8"): _src("C78284"), "D29": _src("C353271"), ("D3", "D26", "D27", "D28"): _src("C2827694"),
+    ("Q7", "Q8"): _src("C8545"), "D29": _src("C19077500"), ("D3", "D26", "D27", "D28"): _src("C20615805", "H5VLD3B", "preferred: 5 V two-way, 50 nA; was PESD5V0S1BA"),
     "D21": _src("C73929", "IR26-21C/L110/TR8", "Everlight 940 nm, 65 mA DC: R44's ~130 mA pulses at the carrier's "
                 "~1/3 duty average about 45 mA in a burst"),
     ("D24", "D25"): _src("C85364", "SRV05-4-P-T7", "check its pinout matches ProTek's SRV05-4 before ordering"),
     # sound, switches, connectors
-    "BZ1": _src("C22359707", "CMT-8504-100-SMT-TR"),
-    tuple(f"SW{i}" for i in range(1, 17)): _src("C116501", "PTS810SJM250SMTRLFS"),
-    "J5": _src("C563728"), "J6": _src("C114218"), ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)"),
-    ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)"), "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)"),
-    "J2": _src("C42431798"), "J9": _src("C42372517"),
+    # fitted by hand: big pads or through-hole, easy with an iron, so they don't pay an extended setup fee
+    "BZ1": _src("C22359707", "CMT-8504-100-SMT-TR", hand=True),
+    tuple(f"SW{i}" for i in range(1, 17)): _src("C116501", "PTS810SJM250SMTRLFS", hand=True),
+    ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)", hand=True),
+    ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)", hand=True),
+    "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)", hand=True),
+    "J2": _src("C42431798", hand=True), "J9": _src("C42372517", hand=True),  # through-hole
+    "J5": _src("C563728"), "J6": _src("C114218"),
     # not at LCSC
-    "J3": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)"),
-    "C22": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand"),
-    "U1": _src("", note="from Pimoroni: soldered by hand"),
+    "J3": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)", hand=True),
+    "C22": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand", hand=True),
+    "U1": _src("", note="from Pimoroni: soldered by hand", hand=True),
     "RV1": _src("", note="off the board: the thumbwheel the case takes"),
 }
 for _k, _v in _SOURCING.items():
@@ -493,7 +499,7 @@ def block2(path, page):
     s.term(B, u2, "11", "gnd")
     C("C3", "1uF", (93.98, 87.63), lab("VCHG_IN"), G, note="25 V, X5R, at IN", fp=FP_C0603)
     R("R6", "18k", (104.14, 87.63), lab("ILIM"), G, note="1%: 4.2 V, ILIM500 (Table 6-1)")
-    R("R7", "750", (114.3, 87.63), lab("ISET"), G, note="1%: 300 A*ohm / 750 = 400 mA (eq. 1)")
+    R("R7", "1k", (114.3, 87.63), lab("ISET"), G, note="1%: 300 A*ohm / 1k = 300 mA (eq. 1), a basic part")
     s.symbol("Device:Thermistor_NTC", "RT1", "10k B3435", (124.46, 87.63), footprint=FP_R0402,
              props={"MPN": "NCP15XH103F03RC", "Note": "against the battery: charging stops when too hot or "
                     "cold (SLUSF65B 6.3.9)"})
@@ -520,8 +526,11 @@ def block2(path, page):
     s.term(T, u3, "5", "nc")
     two("Device:L", "L1", "0.47uH", (276.86, 60.96), lab("SW1"), lab("SW2"), "Inductor_SMD:L_Murata_DFE201610P",
         {"MPN": "DFE201612E-R47M", "Note": "Table 10-2: 0.47 uH, 5.5 A sat., 2.0 x 1.6 x 1.2 mm"})
-    R("R8", "511k", (289.56, 60.96), V3, lab("FB"), note="1% (Table 10-5: 3.3 V)")
-    R("R9", "91k", (289.56, 76.2), lab("FB"), G, note="1%; at most 100k (10.2.2.5)")
+    # 0.5 V x (1 + (220k + 200k) / 75k) = 3.30 V, 6.7 uA: basic and preferred values (one more resistor saves
+    # two extended kinds); R9 stays at most 100k (10.2.2.5).
+    R("R8", "220k", (302.26, 60.96), V3, lab("FB_HI"), note="1%, with R65: 420k (Table 10-5: 3.3 V)")
+    R("R65", "200k", (289.56, 60.96), lab("FB_HI"), lab("FB"), note="1%, in series with R8")
+    R("R9", "75k", (289.56, 76.2), lab("FB"), G, note="1%; at most 100k (10.2.2.5)")
     C("C6", "10uF", (226.06, 87.63), glab("VSYS"), G, note="6.3 V+, X5R, at VIN (Table 10-4)", fp=FP_C0603)
     C("C7", "22uF", (254.0, 87.63), V3, G, note="6.3 V+, X5R, at VOUT (Table 10-3)", fp=FP_C0603)
 
@@ -534,7 +543,7 @@ def block2(path, page):
              ref_at=(j1[0] - 2.54, j1[1] - 5.08), val_at=(j1[0] - 2.54, j1[1] + 5.08))
     s.term("Connector_Generic:Conn_01x02", j1, "2", "label", "BAT_CONN", rot=180, length=7.62)
     s.term("Connector_Generic:Conn_01x02", j1, "1", "gnd", rot=180, length=2.54)
-    two("Device:D_TVS", "D3", "PESD5V0S1BA", (63.5, 152.4), lab("BAT_CONN"), G, "Diode_SMD:D_SOD-323",
+    two("Device:D_TVS", "D3", "H5VLD3B", (63.5, 152.4), lab("BAT_CONN"), G, "Diode_SMD:D_SOD-323",
         {"Note": "ESD at the battery connector (CLAUDE.md §10 rule 4); 5 V standoff"}, rot=90)
     j2 = (83.82, 147.32)
     s.symbol("Connector_Generic:Conn_01x02", "J2", "Meter", j2, rot=180,
@@ -700,9 +709,12 @@ def block3(path, page):
     gnd_pair(B, u5, "7", "1")
     two("Device:L", "L2", "2.2uH", (180.34, 50.8), glab("VSYS"), lab("SW_LCD"), "Inductor_SMD:L_Murata_DFE201610P",
         {"MPN": "DFE201610E-2R2M", "Note": "section 8.2.2.4: 2.2 uH for VOUT above 3 V"})
-    R("R23", "2M", (246.38, 68.58), V5, lab("FB_LCD"), note="1%: 1.0 V x (2M + 499k) / 499k = 5.01 V")
+    # 1.0 V x (1 + (1M + 1M) / 470k) = 5.26 V, inside the panel's 4.8-5.5 V with tolerances: basic and preferred
+    # values (one more resistor saves two extended kinds).
+    R("R66", "1M", (261.62, 58.42), V5, lab("FB_LCD_HI"), note="1%, in series with R23")
+    R("R23", "1M", (246.38, 68.58), lab("FB_LCD_HI"), lab("FB_LCD"), note="1%, with R66: 2M")
     s.wire((246.38, 74.93), (246.38, 82.55))  # R23's foot to R24's head
-    R("R24", "499k", (246.38, 88.9), ("wire",), G, note="1%: 2 uA, 40 x the FB leakage at most (50 nA)")
+    R("R24", "470k", (246.38, 88.9), ("wire",), G, note="1%: 2 uA, 40 x the FB leakage at most (50 nA)")
     C("C14", "10uF", (170.18, 101.6), glab("VSYS"), G, lcsc="C19702", note="10 V+, X5R, at VIN", fp=FP_C0603)
     C("C15", "10uF", (259.08, 101.6), V5, G, lcsc="C15850", note="10 V+, X5R, at VOUT (2 x 10 uF, Figure 8-1)",
       fp=FP_C0805)
@@ -737,7 +749,7 @@ def block3(path, page):
     C("C18", "1uF", (264.16, 165.1), lab("FL_OUT"), G, note="50 V, X7R (C2): sees the 38 V open-LED limit "
       "when J4 is unplugged", fp=FP_C0805)
     C("C19", "220nF", (182.88, 185.42), lab("FL_COMP"), G, note="COMP (C3, section 8.2.1.2.4)")
-    R("R25", "20", (251.46, 180.34), lab("FL_FB"), G, note="1%: 200 mV / 20 ohm = 10 mA at full duty")
+    R("R25", "22", (251.46, 180.34), lab("FL_FB"), G, note="1%: 200 mV / 22 ohm = 9.1 mA at full duty (a basic part)")
     j4 = (284.48, 157.48)
     s.symbol("Connector_Generic:Conn_01x02", "J4", "Front light", j4,
              footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
@@ -1393,7 +1405,7 @@ def block11(path, page):
     s.date, s.rev = DATE, "0.1"
     s.comments = ["Block 11 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R"), ("Device", "C"),
-                      ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"), ("Transistor_FET", "BSS138"),
+                      ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"), ("Transistor_FET", "2N7002"),
                       ("Power_Protection", "SRV05-4"), ("Connector_Generic", "Conn_02x09_Odd_Even")):
         s.use(f"{lib}:{name}", stock(lib, name))
     B = "almanac:74LVC125A"
@@ -1433,17 +1445,17 @@ def block11(path, page):
     C("C63", "10uF", (99.06, 71.12), VX, G, "at the connector", lcsc="C19702", fp=FP_C0603)
     C("C64", "100nF", (111.76, 71.12), VX, G, "at the connector", lcsc="C1525")
 
-    # I2C: two BSS138 between the main bus and the connector, gates on EXP_3V3, sources on the module's side
+    # I2C: two 2N7002 (BSS138 before: 2N7002 is basic, Vgs(th) 2.5 V at most, enough at 3.3 V) between the main bus and the connector, gates on EXP_3V3, sources on the module's side
     # (the body diode then blocks the main bus feeding an unpowered module); 4.7k pull-ups to EXP_3V3 there.
     for k, (q, net, x, rp) in enumerate((("Q7", "I2C_SDA", 152.4, "R56"), ("Q8", "I2C_SCL", 213.36, "R57"))):
         xs = "X_" + net[4:]
         qa = (x, 50.8)
-        s.symbol("Transistor_FET:BSS138", q, "BSS138", qa, rot=90, footprint=FP_SOT23,
+        s.symbol("Transistor_FET:2N7002", q, "2N7002", qa, rot=90, footprint=FP_SOT23,
                  props={"Note": "Vgs(th) under 1.5 V: on at 3.3 V"},
                  ref_at=(qa[0] - 3.81, qa[1] - 8.89), val_at=(qa[0] + 3.81, qa[1] - 8.89))
-        s.term("Transistor_FET:BSS138", qa, "3", "glabel", net, rot=90, length=7.62)
-        s.term("Transistor_FET:BSS138", qa, "2", "glabel", xs, rot=90, length=7.62)
-        s.term("Transistor_FET:BSS138", qa, "1", "glabel", "EXP_3V3", rot=90)
+        s.term("Transistor_FET:2N7002", qa, "3", "glabel", net, rot=90, length=7.62)
+        s.term("Transistor_FET:2N7002", qa, "2", "glabel", xs, rot=90, length=7.62)
+        s.term("Transistor_FET:2N7002", qa, "1", "glabel", "EXP_3V3", rot=90)
         R(rp, "4.7k", (x + 12.7, 71.12), VX, glab(xs), "pull-up on the module's side", lcsc="C25900")
 
     # SPI and UART: 74LVC125A buffers powered from EXP_3V3, so with the module off they are high-Z and take no
@@ -1519,8 +1531,8 @@ def block11(path, page):
         s.term(S4, at, "2", "gnd")
     for i, (ref, net) in enumerate((("D26", "X_MISO"), ("D27", "X_DET"), ("D28", "VBAT"))):
         at = (50.8 + 22.86 * i, 213.36)
-        s.symbol("Device:D_TVS", ref, "PESD5V0S1BA", at, rot=270, footprint="Diode_SMD:D_SOD-323",
-                 props={"LCSC": "C2827694", "Note": "bidirectional, 5 V"},
+        s.symbol("Device:D_TVS", ref, "H5VLD3B", at, rot=270, footprint="Diode_SMD:D_SOD-323",
+                 props={"Note": "bidirectional, 5 V"},
                  ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
         s.term("Device:D_TVS", at, "1", "glabel", net, rot=270)
         s.term("Device:D_TVS", at, "2", "gnd", rot=270)

@@ -1065,6 +1065,7 @@
   (property "MPN" "CPH3225A" (at 119.38 124.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "Seiko 11 mF 3.3 V supercap, + to VBACKUP; footprint: check Seiko's land pattern (decisions 2026-11-25; MS621R cell as the replacement)" (at 119.38 124.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "" (at 119.38 124.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Fit" "hand" (at 119.38 124.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Sourcing" "not at LCSC: buy from DigiKey/Mouser and fit by hand" (at 119.38 124.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "3e3d9981-6ad8-50e0-aa6f-9ffc19669bfa"))
   (pin "2" (uuid "df0cbaf3-27e3-5816-b180-f546252f0448"))

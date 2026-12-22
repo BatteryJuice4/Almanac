@@ -4672,3 +4672,11 @@ Every Rev 0 part has an LCSC number (one table in `hardware/rev0/gen.py`) but th
 the backup supercap and the off-board thumbwheel, each noted. Substitutes chosen for stock: the front light's
 inductor (Sunlord SWPA3015S220MT for the obsolete NR3015T220M), the NFC crystal (CL 10 pF, load capacitors 15 pF),
 the IR LED (Everlight IR26-21C), the RV-3032-C7 grade LCSC sells. Details in `hardware/rev0/README.md`.
+
+## 2026-12-21: Rev 0 assembly fee cut (user: "yes, do the hand-fit parts and make the changes")
+
+JLCPCB's extended-part setup fee cut from 40 kinds to 23 (about $120 to $70 an order). Easy parts fitted by hand
+(`Fit` = `hand`, `hardware/tools/jlc_bom.py` leaves them out of the JLCPCB BOM). Value changes for basic or
+preferred parts, Rev 0 only: charge current 400 -> 300 mA (ISET 1k), front light 10 -> 9.1 mA (22 ohm), the
+3.3 V divider (220k + 200k)/75k, the panel's 5 V divider (1M + 1M)/470k = 5.26 V (the panel takes 4.8-5.5 V),
+2N7002 for BSS138 on the module's I2C, H5VLD3B for PESD5V0S1BA. Details in `hardware/rev0/README.md`.
