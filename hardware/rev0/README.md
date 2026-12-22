@@ -273,7 +273,7 @@ JST PH 2-pin: the receiver chip for the final board is still open (CLAUDE.md §8
 needs to test the charging path and the coil's place beside NFC. Its 5 V to QI_5V through a 0 ohm link (remove
 to run without Qi), a 6 V TVS and 10 uF; QI_5V joins USB through D2 (block 2). "Power present": 68k / 100k into
 the TCA8418's COL5 (3.0 V at 5 V; 30 uA only on a pad). The firmware turns NFC listening off while it is high.
-**All 12 blocks are drawn.** Left for the board: placement with the case.
+**All 12 blocks are drawn.** Left for the board: placement with the case (draft below).
 
 **Sourcing (2026-12-21): every part has an LCSC number**, in one table at the top of `gen.py`, each checked in
 stock on JLCPCB's parts search, with its size and value matched to the schematic. Four have none, each with a
@@ -306,6 +306,37 @@ Molex 51441 is obsolete); check its stock, and which end is pin 1 against the pa
 brightness wheel sits in the case and plugs into J11 (JST SH 3-pin), so the board doesn't depend on which
 thumbwheel the case takes (RV1 stays in the BOM, off the board). The generator now gives a placed part its
 library symbol's footprint when none is named (the custom chips had an empty one).
+
+**Placement (2026-12-21): a first draft, for the user to review.** `rev0.kicad_pcb` was made by `place.py`
+from the schematic (every pad has its net, each footprint is linked to its symbol, so KiCad's "Update PCB from
+schematic" works from here on); the board file is now the source and `place.py` refuses to run over it without
+`--force`. Pictures: `img/placement-front.png` (the screen side) and `img/placement-back.png` (seen from behind).
+**The outline, connector positions and holes are a proposal: they wait for the user's say (CLAUDE.md §10 rule 7).**
+- **Board 80 x 130 mm**, 2 layers, 1.6 mm, 3 mm corners: the 4.4" panel portrait (75.2 x 94.8) with 10 mm above it
+  for the infrared parts and card socket and 25 mm below for the buttons; a case about 86 x 136 mm. Four M2 holes:
+  three corners and (52.5, 126.5), since the module takes the bottom-right corner.
+- **Front (F, the screen side)**: every machine-placed part, so JLCPCB assembles one side only. Behind the panel
+  only parts under 2 mm (the tallest: J3/J5 about 2 mm, the card socket 1.7 mm, L3 1.5 mm), so the panel needs a
+  gap of about 2.2 mm over the board. Top edge: microSD (card in from the top), IrDA (lenses at the edge), IR
+  receiver and LED. Right edge, mid-height: J3, its opening facing the edge, for the panel's FPC folded back
+  under the glass (the FPC leaves the panel's long edge; portrait with it on the right is `LCD_ROT` MIP_ROT_90 or
+  270, set at bring-up). J5 under the panel's bottom edge, for the touch tail folded round it. Below the panel:
+  APP1 APP2 | a d-pad | APP3 APP4, POWER at the bottom left.
+- **Back (B)**: only hand-fitted parts. The module, USB-C at the bottom edge (bottom right seen from the front),
+  its radio's end up; a rule area keeps copper off both layers past that end and between its rows of pads (its
+  pads stay reachable), and the front stays empty there. The battery bay (53 x 34, nothing on the board there),
+  J1 battery and J10 Qi below it, J2 meter link, J9 module connector, buzzer, J8 vibration, J7 NFC antenna at the
+  top (the loop goes at the top of the back, the Qi coil over the battery), J4 front light, J11 wheel, the seven
+  spare buttons in a row (fit only for tests) and the 13 test points.
+- The chips sit by block (power mid-left, display and front light by J3, clock top right, NFC top middle by J7,
+  card by its socket, infrared at the top, keypad scanner and its diodes above the buttons, touch by J5, module
+  buffers by J9), each one's small parts packed around it by what they connect to.
+- Checked: DRC has no overlapping parts, nothing off the board and no copper too near the edge; left for the
+  routing stage are the silkscreen (labels over pads and each other, 284 items) and a "footprint differs from the
+  library" note on U1. Not checked: where the antenna sits on Pimoroni's board (taken as the end opposite USB),
+  the IR LED (IR26-21C looks forward, not out of the top edge: a side-view LED is better there), the panel FPC's
+  exact reach to J3 and the touch tail's to J5 (with the parts in hand). `rev0.step` is the bare board with its
+  holes: KiCad's 3D models aren't installed here (several GB), so the parts are not in it.
 
 Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
 

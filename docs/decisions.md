@@ -4680,3 +4680,11 @@ JLCPCB's extended-part setup fee cut from 40 kinds to 23 (about $120 to $70 an o
 preferred parts, Rev 0 only: charge current 400 -> 300 mA (ISET 1k), front light 10 -> 9.1 mA (22 ohm), the
 3.3 V divider (220k + 200k)/75k, the panel's 5 V divider (1M + 1M)/470k = 5.26 V (the panel takes 4.8-5.5 V),
 2N7002 for BSS138 on the module's I2C, H5VLD3B for PESD5V0S1BA. Details in `hardware/rev0/README.md`.
+
+## 2026-12-21: Rev 0 placement, a draft (user: "go ahead with the part placement")
+
+`hardware/rev0/rev0.kicad_pcb` made from the schematic by `hardware/rev0/place.py` and every part placed. A
+proposal, since the outline, connector positions and holes are the user's (CLAUDE.md §10 rule 7): an 80 x 130 mm
+2-layer board behind the panel; machine-placed parts all on the screen side (one-sided assembly), hand-fitted ones
+(module, connectors, buzzer) on the back with the battery bay; the module's USB-C at the bottom edge and its antenna
+end kept free of copper. Details and what is still to check in `hardware/rev0/README.md` ("Placement").
