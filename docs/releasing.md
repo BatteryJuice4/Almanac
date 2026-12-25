@@ -9,7 +9,7 @@ and a firmware download for the Pimoroni Pico Plus 2 W**, all marked untested on
 |---|---|---|
 | The OS (this repository) | `MAJOR.MINOR.PATCH`, tag `vX.Y.Z`. Stays **0.x** until it runs on its own board; MINOR for features, PATCH for fixes. `git describe` makes the firmware's version (Settings ▸ About), so a tagged build shows `v0.1.0` and later commits `v0.1.0-12-gabc1234` | untagged; first release **0.1.0** |
 | The firmware's build number | `PDA_BUILD`: the commit count, or `-DPDA_BUILD=N`. Updates over Wi-Fi compare it (`os/fwupd.c`), and the boot ROM picks the slot with the higher one (`docs/firmware-update.md`) | 580 at this writing |
-| The app interface (`pda.h`) | its own **revision** (added functions) and `PDA_API_VERSION` (breaking changes); `tools/compat.py --release` after each revision | revision 68 |
+| The app interface (`pda.h`) | its own **revision** (added functions) and `PDA_API_VERSION` (breaking changes); `tools/compat.py --release` after each revision | revision 69 |
 | Almanac Desktop, Studio, the Rust SDK, the Store | each its own `MAJOR.MINOR.PATCH` and tags, and each names the OS revision it pins (`os/`) | Desktop 0.1.0, Studio 0.8.0, Rust SDK 0.1.0, Store 0.1.0 |
 | Card apps (`../Almanac-Apps`) | each app's `manifest` version | per app |
 
