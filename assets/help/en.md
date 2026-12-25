@@ -78,6 +78,7 @@ A calculator with four faces, chosen at the top right.
 The time, an alarm, and things to time. The list at the top right switches between them.
 
 - **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.)
+- **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound, at half volume at least. **OK** leaves it playing, for an hour at most; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound rings.
 - **Timers**: several countdowns, each with a name.
 - **Watch**: a stopwatch with laps.
 - **Focus**: work and breaks in turn.
@@ -294,6 +295,17 @@ The music or podcast that is playing, whichever app started it.
 - The volume is the same as in Settings ▸ Sounds.
 - The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.
 - Buttons on headphones pause and skip too.
+=== radio
+FM and AM radio, and shortwave and longwave, from the receiver built in or a Radio module.
+
+- Choose the band at the top and tap **Play**. **Seek** finds the next station up or down; **<** and **>** move one step (hold them to keep going).
+- A station's name and its text show under the frequency when it sends them. The bars are how strong it comes in.
+- **Save** keeps the station in the presets; tap a preset to listen to it. Hold one to rename it, move it or delete it.
+- **Station ▸ Scan for Stations** goes through the whole band and saves every station it finds.
+- **Options ▸ Sleep Timer...** turns the radio off after a while. **Region...** sets the bands' limits and steps for where you are; the time zone chooses it unless you do.
+- The radio goes on when you close the app, and while the screen is off. The antenna at the top of the app list opens this page; hold it to stop the radio.
+- Headphones' wire is the antenna for FM: plug them in for a better sound. AM uses the antenna inside; turn the Almanac for the best signal.
+- The presets are in PDA/radio/presets.json on the card.
 === flashlight
 The white light beside the camera.
 

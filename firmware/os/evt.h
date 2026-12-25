@@ -70,6 +70,7 @@ typedef enum {
     EVT_TOAST,        /* a short message ended (ui/toast.h): ctl.id = its id, ctl.value = 1 if
                          its action was tapped, 0 if it went unused */
     EVT_LINKNET,      /* PDA Link over Wi-Fi's news (os/linknet.h): ctl.id = LINKNET_EV_* */
+    EVT_RADIO,        /* the radio changed (os/radio.h): radio_take_changes() says what */
     EVT_COUNT
 } evt_type_t;
 

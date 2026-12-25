@@ -100,7 +100,7 @@ key down                        # the end of the list
 wait 50
 tap 60 155                      # App Settings
 wait 50
-tap 60 46                   # Weather
+tap 60 62                   # Weather
 wait 50
 check weather_settings_prefs_$THEME
 tap 60 228                  # Cancel

@@ -131,6 +131,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/media_dec.c
     ${PDA_FIRMWARE_DIR}/os/media.c
     ${PDA_FIRMWARE_DIR}/os/pda_media.c
+    ${PDA_FIRMWARE_DIR}/os/radio.c
+    ${PDA_FIRMWARE_DIR}/os/pda_radio.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
@@ -275,6 +277,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/notify/notify_app.c
     ${PDA_FIRMWARE_DIR}/apps/nowplaying/nowplaying.c
+    ${PDA_FIRMWARE_DIR}/apps/radio/radio_app.c
     ${PDA_FIRMWARE_DIR}/apps/flashlight/flashlight.c
     ${PDA_FIRMWARE_DIR}/apps/macros/macros.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash.c
@@ -306,6 +309,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c
     ${PDA_ROOT_DIR}/third_party/bme280-driver/src/bme280.c
     ${PDA_ROOT_DIR}/third_party/scd4x-driver/src/scd4x.c
+    ${PDA_ROOT_DIR}/third_party/si4735-driver/src/si4735.c
+    ${PDA_ROOT_DIR}/third_party/si4735-driver/src/rds.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_text.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_book.c
@@ -357,6 +362,7 @@ set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_ROOT_DIR}/third_party/lua
     ${PDA_ROOT_DIR}/sdk/include        # pda.h
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/include   # the Environment Sensor module
+    ${PDA_ROOT_DIR}/third_party/si4735-driver/include  # the radio (built in, or the Radio module)
     ${PDA_ROOT_DIR}/third_party/bme280-driver/include
     ${PDA_ROOT_DIR}/third_party/scd4x-driver/include
 )

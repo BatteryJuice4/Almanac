@@ -37,6 +37,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_PRODUCT_FINGERPRINT 0x0008 /* Fingerprint reader (os/fprint.h, docs/fingerprint.md) */
 #define EXP_PRODUCT_MAKER    0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
 #define EXP_PRODUCT_CELLULAR 0x000A /* Cellular modem, SMS (os/cell.h, docs/cellular.md) */
+#define EXP_PRODUCT_RADIO    0x000B /* FM / AM radio, an Si4735 on the I2C (os/radio.h, docs/radio.md) */
 
 typedef struct {
     uint8_t flags;
@@ -68,6 +69,9 @@ typedef enum {
 } exp_state_t;
 
 void exp_init(void); /* at boot: a module may already be in */
+/* A module found at boot is identified when the first app's loop gets to it; this does it
+ * now (an alarm that wakes the device and wants the Radio module, os/alarm.c). */
+void exp_settle(void);
 exp_state_t exp_state(void);
 const exp_module_t *exp_module(void); /* NULL unless EXP_READY */
 /* True while EXP_3V3 is on for a ready module (always, unless EXP_FLAG_APP_POWER and its

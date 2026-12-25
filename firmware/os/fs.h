@@ -18,6 +18,7 @@
  *   voice/          voice memos, one WAV file per recording (os/wav.h, docs/audio.md)
  *   music/          the user's music, MP3 / Opus / WAV, in any folders (os/media.h, docs/music.md)
  *   podcasts/       podcast episodes; .positions.txt keeps where each was left (docs/music.md)
+ *   radio/presets.json  the radio's stations (os/radio.h, docs/radio.md)
  *   sms/messages.jsonl  text messages, one JSON line each (os/cell.h, docs/cellular.md)
  *   calls/calls.jsonl   a phone's calls, one JSON line each (os/call.h, docs/phone.md)
  *   books/          Reader's books (.txt .md .epub .html); books/bookmarks/<book>.json their

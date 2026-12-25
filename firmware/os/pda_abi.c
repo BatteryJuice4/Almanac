@@ -14,6 +14,7 @@
 #include "ui/fieldcheck.h"
 #include "ui/fieldrich.h"
 #include "os/scan_dlg.h"
+#include "os/radio.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -434,3 +435,15 @@ ABI(PDA_API_REVISION >= 67 && PDA_CTL_TILES == 36 && sizeof(pda_ctl_tile_t) == 4
     sizeof(((pda_ctl_tile_t *)0)->state) == UI_TILE_STATE);
 /* Revision 68: the scan dialog's kinds are os/scan_dlg.h's, its codes the camera link's */
 ABI((int)PDA_SCAN_QR == (int)SCAN_QR && (int)PDA_SCAN_PRODUCT == (int)SCAN_PRODUCT);
+/* Revision 69: the radio's numbers are os/radio.h's */
+ABI(PDA_API_REVISION >= 69 && PDA_FEAT_RADIO == 24 && PDA_EVT_RADIO == 25 &&
+    (int)PDA_RADIO_FM == (int)RADIO_FM && (int)PDA_RADIO_AM == (int)RADIO_AM &&
+    (int)PDA_RADIO_SW == (int)RADIO_SW && (int)PDA_RADIO_LW == (int)RADIO_LW &&
+    (int)PDA_RADIO_OFF == (int)RADIO_OFF && (int)PDA_RADIO_STARTING == (int)RADIO_STARTING &&
+    (int)PDA_RADIO_TUNING == (int)RADIO_TUNING && (int)PDA_RADIO_SEEKING == (int)RADIO_SEEKING &&
+    (int)PDA_RADIO_PLAYING == (int)RADIO_PLAYING && PDA_RADIO_EV_STATE == RADIO_CH_STATE &&
+    PDA_RADIO_EV_TUNED == RADIO_CH_TUNED && PDA_RADIO_EV_SIGNAL == RADIO_CH_SIGNAL &&
+    PDA_RADIO_EV_NAME == RADIO_CH_NAME && PDA_RADIO_EV_TEXT == RADIO_CH_TEXT &&
+    PDA_RADIO_EV_ERROR == RADIO_CH_ERROR && PDA_RADIO_PRESETS_MAX == RADIO_PRESETS_MAX &&
+    PDA_RADIO_NAME_MAX == RADIO_NAME_MAX && sizeof(pda_radio_status_t) == 164 &&
+    sizeof(pda_radio_preset_t) == 32);

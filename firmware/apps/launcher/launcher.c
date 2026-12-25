@@ -1169,7 +1169,8 @@ static void launcher_handle(const evt_t *e)
         load_view_settings();
         refresh_view(true);
     }
-    if (e->type == EVT_NOTIFY || e->type == EVT_WIFI || e->type == EVT_BT || e->type == EVT_POWER) {
+    if (e->type == EVT_NOTIFY || e->type == EVT_WIFI || e->type == EVT_BT || e->type == EVT_POWER ||
+        e->type == EVT_RADIO) {
         /* a switch turned elsewhere, the radios' news; new mail or texts */
         if (launcher_sys_icons(e->type == EVT_NOTIFY)) {
             redraw_top();

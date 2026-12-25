@@ -22,6 +22,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/dt.h"
+#include "os/radio.h"
 #include "os/tz.h"
 #include "os/tr.h"
 #include "ui/form.h"
@@ -67,6 +68,7 @@ enum {
     ID_MIN_LABEL,
     ID_MIN_DN,
     ID_MIN_UP,
+    ID_RADIO,
     ID_SET,
 };
 
@@ -85,6 +87,7 @@ static ui_widget_t s_w[] = {
     {ID_MIN_LABEL, UI_LABEL, UI_F_RIGHT, {118, 126, 52, 18}, "Minute", NULL, 0, NULL, UI_A_HCENTER},
     {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER},
     {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_RADIO, UI_CHECK, UI_F_HIDDEN, {8, 152, 160, 16}, "Wake to radio", NULL, 0, NULL, UI_A_HCENTER},
     {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM},
     CLOCK_BAR_WIDGETS,
 };
@@ -172,8 +175,13 @@ static void update_alarm_widgets(bool draw)
         uint8_t keep = s_w[i].flags & UI_F_RIGHT;
         s_w[i].flags = keep | (on ? 0 : UI_F_DISABLED);
     }
+    /* Wake to radio: with a receiver (built in or a module), or once chosen (a module that
+     * is not plugged in now: the buzzer rings instead). */
+    bool radio = cfg_get_bool("clock.radio", false);
+    s_w[9].flags = (uint8_t)((radio ? UI_F_ON : 0) | (on ? 0 : UI_F_DISABLED) |
+                             (radio || radio_there() ? 0 : UI_F_HIDDEN));
     if (draw) {
-        for (int i = 1; i <= 8; i++) {
+        for (int i = 1; i <= 9; i++) {
             ui_form_draw_widget(&s_form, s_w[i].id);
         }
     }
@@ -330,6 +338,11 @@ static void clock_handle(const evt_t *e)
             cfg_save(); /* adjustments are saved when the app stops */
             update_alarm_widgets(true);
             arm();
+            break;
+        case ID_RADIO:
+            cfg_set_bool("clock.radio", e->ctl.value != 0);
+            cfg_save();
+            update_alarm_widgets(true);
             break;
         case ID_HOUR_DN: adjust_alarm(-60); break;
         case ID_HOUR_UP: adjust_alarm(60); break;

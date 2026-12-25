@@ -8,6 +8,8 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "os/notify.h"
+#include "os/exp.h"
+#include "os/radio.h"
 #include "os/sounds.h"
 #include "pda.h"
 #include "os/tr.h"
@@ -177,7 +179,15 @@ static void ring(alarm_slot_t slot)
     }
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     bool timer = slot == ALARM_TIMER; /* a timer has nothing to snooze */
-    snd_play(PDA_SOUND_ALARM); /* until a tap, or the alert closes */
+    /* The Clock's alarm may wake to the radio (Clock's "Wake to radio"); else the buzzer. */
+    bool radio = false;
+    if (slot == ALARM_CLOCK && cfg_get_bool("clock.radio", false)) {
+        exp_settle(); /* woken from off: the Radio module is not found again yet */
+        radio = radio_wake();
+    }
+    if (!radio) {
+        snd_play(PDA_SOUND_ALARM); /* until a tap, or the alert closes */
+    }
     const char *title = timer ? "Timer" : "Alarm";
     char owner[32] = "";
     if (s_namer[slot]) { /* a card app's reminder: its name on top */
@@ -185,6 +195,9 @@ static void ring(alarm_slot_t slot)
     }
     int b = ui_alert(UI_ALERT_INFO, title, msg, timer ? "OK" : "OK|Snooze|Later...");
     snd_stop();
+    if (radio) {
+        radio_wake_end(b < 1); /* OK (or nobody there): it plays on, an hour at most */
+    }
     int wait = alarm_snooze_min();
     if (b == 2) { /* how long, this once; Cancel, or nobody there: the usual time */
         int m = alarm_choose_snooze("Remind Again In", wait);

@@ -16,6 +16,7 @@
 #include "apps/mesh/mesh.h"
 #include "apps/messages/messages.h"
 #include "apps/nowplaying/nowplaying.h"
+#include "apps/radio/radio_app.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/call.h"
@@ -23,6 +24,7 @@
 #include "os/dt.h"
 #include "os/gps.h"
 #include "os/media.h"
+#include "os/radio.h"
 #include "os/mesh.h"
 #include "os/statusbar.h"
 #include "os/tz.h"
@@ -106,6 +108,7 @@ bool launcher_sys_icons(bool full)
     put(&gps_app, 0, k_gps, "Recording a track", NULL, true, gps_recording());
     put(&nowplaying_app, 0, k_music, media_playing() ? "Music playing" : "Music paused", NULL,
         media_playing(), media_has_queue());
+    put(&radio_app, 0, radio_title_icon, "Radio playing", NULL, true, radio_playing());
 
     char t[16];
     int64_t when = alarm_get(ALARM_CLOCK);

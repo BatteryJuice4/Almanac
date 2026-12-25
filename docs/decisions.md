@@ -4688,3 +4688,13 @@ proposal, since the outline, connector positions and holes are the user's (CLAUD
 2-layer board behind the panel; machine-placed parts all on the screen side (one-sided assembly), hand-fitted ones
 (module, connectors, buzzer) on the back with the battery bay; the module's USB-C at the bottom edge and its antenna
 end kept free of copper. Details and what is still to check in `hardware/rev0/README.md` ("Placement").
+
+## 2026-12-25: an FM/AM radio, built in and as a module (user: "Your plan sounds perfect")
+
+A radio receiver: the Skyworks **Si4735-D60** (FM with RDS, AM, shortwave, longwave; I2C at 0x11). **Built in on the
+full device** (Rev 1: its audio into the TLV320DAC3100, the headphone cable as the FM antenna, a ferrite loopstick for
+AM, power-gated), and **a module** (product 0x000B: the chip, its own amplifier and jack, an ID EEPROM) for the cheaper
+"Almanac Lite" and for Rev 0, which has no codec; Rev 0's schematic stays as it is. One OS service and one Radio app
+for both, found with `part_src()`. **Approved by the user:** card apps get a radio API in `pda.h` (revision 69, with
+Lua and the Rust SDK), and a new presets file, `PDA/radio/presets.json`. The driver is its own public MIT repository
+(`github.com/BatteryJuice4/si4735-driver`, `third_party/si4735-driver`). Details: `docs/radio.md`.

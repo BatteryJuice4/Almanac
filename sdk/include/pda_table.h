@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 310
+#define PDA_TABLE_COUNT 320
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -323,6 +323,16 @@ typedef struct pda_api_table {
     int (*tiles_remove)(uint16_t id, int index);
     int (*tiles_count)(uint16_t id);
     int (*scan_code)(const char *title, int kinds, char *out, int cap);
+    int (*radio_play)(int band, uint32_t khz);
+    int (*radio_tune)(uint32_t khz);
+    int (*radio_seek)(int direction);
+    int (*radio_step)(int direction);
+    void (*radio_stop)(void);
+    int (*radio_status)(pda_radio_status_t *out);
+    int (*radio_band)(int band, uint32_t *lo, uint32_t *hi, uint32_t *step);
+    int (*radio_preset_count)(void);
+    int (*radio_preset)(int index, pda_radio_preset_t *out);
+    int (*radio_preset_add)(int band, uint32_t khz, const char *name);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

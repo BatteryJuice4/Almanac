@@ -721,6 +721,9 @@ static int dispatch(lua_State *L)
             return 0;
         }
         break;
+    case PDA_EVT_RADIO: /* radio({state=true, ...}) */
+        n = lpda_push_radio(L, e->key);
+        break;
     case PDA_EVT_FRAME: /* frame(dt, n) */
         lua_pushinteger(L, e->x);
         lua_pushinteger(L, e->value);
@@ -902,6 +905,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_MEDIA:
         call("media", &pe);
+        break;
+    case PDA_EVT_RADIO:
+        call("radio", &pe);
         break;
     case PDA_EVT_TOAST:
         call("toast", &pe);

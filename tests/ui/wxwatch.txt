@@ -24,7 +24,7 @@ key down                        # the end of the list
 wait 50
 tap 60 155                      # App Settings
 wait 50
-tap 60 46                       # Weather
+tap 60 62                       # Weather
 wait 50
 tap 70 157                      # Alerts: Check in the background
 check wxwatch_prefs_$THEME
@@ -49,7 +49,7 @@ key down                        # the end of the list
 wait 50
 tap 60 155                      # App Settings
 wait 50
-tap 60 46
+tap 60 62                       # Weather
 wait 50
 tap 70 157                      # turned off
 tap 20 228

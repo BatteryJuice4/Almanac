@@ -41,6 +41,7 @@
 #include "kbd_fake.h"
 #include "gps_fake.h"
 #include "env_fake.h"
+#include "radio_fake.h"
 #include "maker_fake.h"
 #include "phone_sim.h"
 #include "sim.h"
@@ -1165,6 +1166,9 @@ int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
     if (sim_maker_i2c(addr, tx, ntx, rx, nrx) == 0) { /* maker_fake.c */
         return 0;
     }
+    if (sim_radio_i2c(addr, tx, ntx, rx, nrx) == 0) { /* radio_fake.c */
+        return 0;
+    }
     return sim_env_i2c(addr, tx, ntx, rx, nrx); /* env_fake.c */
 }
 
@@ -1213,6 +1217,9 @@ void sim_exp_unplug_fakes(void)
     }
     if (!sim_part_owns(PDA_FEAT_CAMERA)) {
         sim_camera_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_RADIO)) {
+        sim_radio_plugged(false);
     }
 }
 

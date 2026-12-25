@@ -7,6 +7,8 @@
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/media.h"
+#include "os/radio.h"
+#include "os/pda_radio.h"
 #include "os/pda_media.h"
 #include "os/os.h"
 #include "os/safe.h"
@@ -174,6 +176,7 @@ static bool volume_key(uint16_t code)
     v = v < 0 ? 0 : v > 100 ? 100 : v;
     cfg_set_int("voice.volume", v);
     media_volume_changed();
+    radio_volume_changed();
     if (!hal_lid_closed()) {
         char s[32];
         snprintf(s, sizeof(s), tr("Volume %d%%"), v);
@@ -257,6 +260,8 @@ void os_init(void)
     aout_init();  /* where sound goes: what is plugged in and connected now */
     media_init(); /* the music player (os/media.h) */
     pda_media_init();
+    radio_init(); /* the radio receiver (os/radio.h) */
+    pda_radio_init();
 }
 
 void os_set_home(const os_app_t *home)
@@ -361,6 +366,10 @@ static int32_t next_timeout(void)
     if (ca >= 0 && (t < 0 || ca < t)) {
         t = ca;
     }
+    int32_t ra = radio_wait_ms(); /* the radio: powering up, tuning, its signal and RDS */
+    if (ra >= 0 && (t < 0 || ra < t)) {
+        t = ra;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -405,7 +414,7 @@ void os_power_cut(void)
 /* Work that goes on while the device is "off": it dozes instead (a GPS track, music). */
 static bool keeps_going(void)
 {
-    return gps_recording() || media_playing() || hal_lid_closed() /* its small screen */ ||
+    return gps_recording() || media_playing() || radio_playing() || hal_lid_closed() /* its small screen */ ||
            call_busy() /* the screen goes dark at the ear */ || torch_on(); /* its pin stays driven */
 }
 
@@ -415,7 +424,7 @@ static bool keeps_going(void)
 static bool closed_sleeps(void)
 {
     return hal_lid_closed() && cfg_get_bool("lid.sleep", true) && !gps_recording() &&
-           !media_playing() && !call_busy();
+           !media_playing() && !radio_playing() && !call_busy();
 }
 
 static bool s_cant_nap; /* the board can't sleep in place yet: Sleep waits awake */
@@ -624,6 +633,7 @@ static bool doze(void)
     powerlog_note(PWRLOG_OFF);
     LOG_I(TAG, "dozing: %s", gps_recording()   ? "a track is recording"
                              : media_playing() ? "music is playing"
+                             : radio_playing() ? "the radio is playing"
                              : call_busy()     ? "a call is going on"
                              : hal_lid_closed() ? (closed_sleeps() ? "closed, asleep" : "closed")
                                                 : "the flashlight is on");
@@ -638,6 +648,7 @@ static bool doze(void)
         const char *who = nap               ? "Asleep, closed"
                           : gps_recording() ? "GPS"
                           : media_playing() ? "Music"
+                          : radio_playing() ? "Radio"
                           : call_busy()     ? "Calls"
                           : hal_lid_closed() ? "Small screen"
                                             : "Flashlight";
@@ -656,6 +667,7 @@ static bool doze(void)
             LOG_W(TAG, "battery empty: the track ends here");
             gps_record_stop(); /* saved; then off for real */
             media_stop();
+            radio_stop();
             torch_set(false);
             lid_flat_battery();
             break;
@@ -666,6 +678,8 @@ static bool doze(void)
         wait = lid >= 0 && (wait < 0 || lid < wait) ? lid : wait;
         int32_t ca = call_wait_ms();
         wait = ca >= 0 && (wait < 0 || ca < wait) ? ca : wait;
+        int32_t ra = radio_wait_ms(); /* the radio's signal and RDS, once a second */
+        wait = ra >= 0 && (wait < 0 || ra < wait) ? ra : wait;
         if (side != KEY_NONE && !side_used) { /* held long enough: the flashlight */
             uint64_t gone = hal_time_ms() - side_at;
             int32_t left = gone >= SIDE_HOLD_MS ? 0 : (int32_t)(SIDE_HOLD_MS - gone);
@@ -678,6 +692,7 @@ static bool doze(void)
         }
         evt_get(&e, nap ? 0 : wait);
         mail_tick(); /* texts, mail and alerts come in while it is closed */
+        radio_tick();
         cell_tick();
         call_tick();
         wxwatch_tick();
@@ -935,10 +950,16 @@ void os_touch_raw_pause(void)
     }
 }
 
+int32_t os_modal_wait_ms(void)
+{
+    return radio_wait_ms();
+}
+
 bool os_sys_handle(const evt_t *e)
 {
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
+    radio_tick();
     cell_tick();
     call_tick();
     wxwatch_tick(); /* weather alerts in the background, if turned on */
@@ -1006,6 +1027,7 @@ bool os_sys_handle(const evt_t *e)
         return aout_handle(e);
     case EVT_FEATURE:
         aout_handle(e); /* the module's speaker came or went */
+        radio_handle(e); /* the receiver went away */
         return false;
     case EVT_NFC:
         /* A beam written into the NFC inbox (asks the user); else the app's (NFC app). */
@@ -1019,6 +1041,7 @@ bool os_sys_handle(const evt_t *e)
          * the rest goes to the app. */
         pda_mic_handle(e);
         pda_play_handle(e);
+        radio_handle(e); /* a module over the built-in receiver, or back */
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
                fprint_handle(e) || cell_handle(e);
     case EVT_POWER:
@@ -1230,6 +1253,7 @@ static void run_app(const os_app_t *app)
             alarm_check();
             mail_tick();
             fprint_tick();
+            radio_tick();
             cell_tick();
             call_tick();
             wxwatch_tick();
@@ -1255,6 +1279,7 @@ static void run_app(const os_app_t *app)
         }
         if (e.type != EVT_APP_STOP && s_bg_app) {
             mail_tick();
+            radio_tick();
             appnet_tick(); /* its requests */
         }
         if (e.type == EVT_NIL && os_auto_off_due()) {

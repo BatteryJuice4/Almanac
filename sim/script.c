@@ -32,6 +32,7 @@
 #include "cell_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
+#include "radio_fake.h"
 #include "maker_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
@@ -1062,6 +1063,51 @@ static script_result_t maker_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* radio clear | radio add fm|am|sw|lw KHZ RSSI NAME|- [text...] | radio is "fm 101100"|off |
+ * radio volume N: the simulated receiver's stations (radio_fake.c) and what it is doing */
+static script_result_t radio_command(int argc, char **argv)
+{
+    if (argc == 1 && !strcmp(argv[0], "clear")) {
+        sim_radio_clear();
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 5 && !strcmp(argv[0], "add")) {
+        char name[16], text[80] = "";
+        snprintf(name, sizeof(name), "%s", strcmp(argv[4], "-") ? argv[4] : "");
+        for (char *c = name; *c; c++) {
+            *c = *c == '_' ? ' ' : *c;
+        }
+        for (int i = 5; i < argc; i++) {
+            size_t l = strlen(text);
+            snprintf(text + l, sizeof(text) - l, "%s%s", i > 5 ? " " : "", argv[i]);
+        }
+        sim_radio_add(argv[1][0] == 'f' ? 'f' : 'a', (uint32_t)strtoul(argv[2], NULL, 10),
+                      atoi(argv[3]), name, text, argv[1][0] == 'f' ? 10 : 0);
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 2 && !strcmp(argv[0], "is")) {
+        char now[32], want[32];
+        sim_radio_describe(now, sizeof(now));
+        snprintf(want, sizeof(want), "%s%s%s", argv[1], argc > 2 ? " " : "", argc > 2 ? argv[2] : "");
+        if (strcmp(now, want)) {
+            char msg[80];
+            snprintf(msg, sizeof(msg), "'%s', not '%s'", now, want);
+            fail("radio is %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(argv[0], "volume")) {
+        if (sim_radio_volume() != atoi(argv[1])) {
+            char msg[40];
+            snprintf(msg, sizeof(msg), "%d, not %s", sim_radio_volume(), argv[1]);
+            fail("radio volume is %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    fail("%s", "radio: clear | add BAND KHZ RSSI NAME|- [text] | is fm KHZ|am KHZ|off | volume N");
+    return SCRIPT_CONTINUE;
+}
+
 static script_result_t exp_command(int argc, char **argv)
 {
     const char *sub = argv[0];
@@ -1087,6 +1133,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool thermal = !strcmp(what, "thermal");
         bool fingerprint = !strcmp(what, "fingerprint");
         bool cellular = !strcmp(what, "cellular");
+        bool radio = !strcmp(what, "radio");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -1150,6 +1197,14 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 20; /* from EXP_3V3: the level shifters; the modem runs on VBAT */
             m.app[0] = '\0';
             snprintf(m.name, sizeof(m.name), "Cellular Module");
+        } else if (radio) { /* the Radio module (radio_fake.c, docs/radio.md): an Si4735 on the
+                             * I2C, no MCU; its own jack and amplifier */
+            m.product = EXP_PRODUCT_RADIO;
+            m.flags = EXP_FLAG_INT | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
+            m.baud = 0;
+            m.max_ma = 40;
+            snprintf(m.app, sizeof(m.app), "radio");
+            snprintf(m.name, sizeof(m.name), "Radio Module");
         } else if (thermal) { /* the thermal camera (thermal_fake.c, docs/thermal.md) */
             m.product = EXP_PRODUCT_THERMAL;
             m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
@@ -1186,6 +1241,8 @@ static script_result_t exp_command(int argc, char **argv)
             sim_fprint_plugged(true);
         } else if (cellular) {
             sim_cell_plugged(true);
+        } else if (radio) {
+            sim_radio_plugged(true);
         } else if (gps) {
             sim_gps_plugged(true);
         } else if (keyboard) {
@@ -2147,6 +2204,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
          * Sensor module measures (env_fake.c) */
         sim_env_set(argv[1], strtod(argv[2], NULL));
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "radio") == 0 && argc >= 2) {
+        return radio_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "phone") == 0 && argc >= 2) {
         return phone_command(argc - 1, argv + 1);

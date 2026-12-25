@@ -240,7 +240,7 @@ void exp_app_stopped(const char *app)
     }
 }
 
-static void plugged(void)
+static void plugged(bool quiet)
 {
     hal_exp_power(true); /* to read the EEPROM */
     s_powered = true;
@@ -271,7 +271,7 @@ static void plugged(void)
     const pkg_t *pkg = now ? pkg_of(now) : NULL;
     /* Not over an installed app that uses what the module brings: it was waiting for it. */
     bool wanted = pkg && ((pkg->info.needs | pkg->info.uses) & part_module_features(&s_mod));
-    bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now && !wanted;
+    bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now && !wanted && !quiet;
     if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !s_keep && !s_hold &&
         !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
@@ -280,7 +280,7 @@ static void plugged(void)
         power_on();
     }
     tell_app(EXP_EV_READY);
-    if ((s_mod.flags & EXP_FLAG_OPEN) && !wanted) {
+    if ((s_mod.flags & EXP_FLAG_OPEN) && !wanted && !quiet) {
         if (app && app != os_current_app()) {
             os_switch_app(app);
         } else if (!app) {
@@ -353,6 +353,14 @@ void exp_init(void)
     }
 }
 
+void exp_settle(void)
+{
+    if (s_state == EXP_NONE && hal_exp_present()) {
+        plugged(true); /* not opening its app (over an alarm); the waiting HAL_EXP_EV_DETECT
+                          then finds it done */
+    }
+}
+
 bool exp_handle(const evt_t *e)
 {
     if (e->type != EVT_EXP) {
@@ -362,7 +370,7 @@ bool exp_handle(const evt_t *e)
     case HAL_EXP_EV_DETECT: {
         bool in = hal_exp_present(); /* the settled state, not the edge */
         if (in && s_state == EXP_NONE) {
-            plugged();
+            plugged(false);
         } else if (!in && s_state != EXP_NONE) {
             unplugged();
         }

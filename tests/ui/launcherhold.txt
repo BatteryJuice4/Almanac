@@ -28,18 +28,18 @@ key down                    # two pages on: Tiles, from the card
 key down
 wait 50
 check lhold_page2_$THEME
-down 143 180                # hold Tiles, a card app
+down 200 180                # hold Tiles, a card app
 wait 600
 check lhold_tiles_$THEME    # Info, Category..., Beam..., Delete...
-up 143 180
+up 200 180
 tap 160 166                  # Info
 wait 50
 check lhold_tiles_info_$THEME
 tap 30 220                  # OK
 wait 50
-down 143 180
+down 200 180
 wait 600
-up 143 180
+up 200 180
 tap 160 229                  # Delete...
 wait 50
 check lhold_delete_$THEME   # asks first

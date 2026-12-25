@@ -122,6 +122,9 @@ bool os_app_is_busy(void);
 /* For modal loops: ms until auto-off is due (-1: never), and the check when it is due
  * (starts turning off and returns true; the modal then sees EVT_APP_STOP). */
 int32_t os_auto_off_wait(void);
+/* For dialogs' loops (ui_modal_get): when a service that keeps going while one is open is next
+ * due (the radio starting or tuning, os_sys_handle ticks it), -1 for none. */
+int32_t os_modal_wait_ms(void);
 bool os_auto_off_due(void);
 /* Raw pen readings for the current app (the Digitizer), in place of hal_touch_raw(): the OS
  * turns them off while a dialog is open (os_touch_raw_pause, from ui_modal_get) and back

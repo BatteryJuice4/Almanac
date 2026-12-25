@@ -1456,3 +1456,15 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    the user's decisions), `CHANGELOG.md`, `CONTRIBUTING.md`, `NOTICES.txt` from `tools/notices.py` (ctest
    `tools.notices_up_to_date`), and a one-page project site in `site/` with pictures from the simulator
    (`tools/site.sh`).
+
+33. **FM / AM radio (2026-12-25; user: "Your plan sounds perfect", the radio API in `pda.h` and the presets file
+   approved; `docs/radio.md`):** the Si4735 driver from AN332 (`third_party/si4735-driver`, its own MIT repo, an RDS
+   decoder with it; `tests/unit/test_si4735.c`), the service `os/radio.c` (regions and bands, presets in
+   `PDA/radio/presets.json`, the signal and RDS once a second, dozing instead of off while it plays, taking turns with
+   music, the sleep timer, `EVT_RADIO`), `pda.h` revision 69 (`pda_radio_*`, `PDA_FEAT_RADIO`, `PDA_EVT_RADIO`; Lua
+   `pda.radio_*` and `radio(changed)`), the Radio app (`apps/radio`: band, seek and step, presets with Undo, scan,
+   sleep timer, mute, region; its antenna in the title row while it plays), Clock's "Wake to radio" (the buzzer if
+   the receiver fails; `exp_settle()` and `os_modal_wait_ms()` for it), the Radio module (product 0x000B) and a
+   fake Si4735 in the simulator (`sim/radio_fake.c`: `exp insert radio`, script `radio ...`). Tests
+   `tests/ui/radio.txt`, `tests/ui/radio_keys.txt` (the phone) and `tests/ui/radiowake.txt`. No schematic; untested on hardware.
+

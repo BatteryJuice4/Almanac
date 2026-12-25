@@ -19,10 +19,10 @@ wait 50
 key down
 key down
 wait 50
-down 143 180                # hold Tiles
+down 200 180                # hold Tiles
 wait 600
 check beamapp_menu_$THEME   # Info, Category..., Beam..., Delete...
-up 143 180
+up 200 180
 tap 160 214                 # Beam...
 wait 50
 check beamapp_dialog_$THEME

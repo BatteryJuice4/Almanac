@@ -1,0 +1,55 @@
+# themes: both
+# Radio (apps/radio) with the simulated Radio module (sim/radio_fake.c, a fake Si4735 that
+# answers the real driver): plugging it in opens the app; Play starts at the band's bottom,
+# Seek finds a station and its RDS name and text come; Save makes it a preset; the scan
+# finds the rest of the band and a preset takes its station's name when it is played; a
+# preset held, deleted and its Undo; AM; the sleep timer; taking the module out.
+settime 2026-12-25T09:00
+tz America/Chicago              # the Americas: FM in 200 kHz steps, AM in 10
+exp insert radio                # opens Radio
+wait 200
+check radio_off_$THEME
+tap 205 28                      # Play: FM 87.5, nothing there
+wait 1500
+radio is fm 87500
+tap 205 117                     # Seek >>
+wait 3000
+radio is fm 88500
+check radio_station_$THEME      # MEADOW, its text, stereo, bars
+tap 25 229                      # Save
+wait 2500
+key menu
+tap 40 74                       # Station > Scan for Stations
+wait 20000
+tap 60 170                      # the second preset: 93.9, named HARBOR from its RDS
+wait 3000
+radio is fm 93900
+down 60 170                     # held: its menu
+wait 700
+check radio_hold_$THEME
+up 60 170
+wait 10
+tap 70 197                      # Delete: gone, with Undo
+wait 100
+check radio_deleted_$THEME
+tap 210 203                     # Undo: back in its place
+wait 100
+check radio_scanned_$THEME
+tap 50 28                       # AM, from 520 kHz
+wait 2000
+tap 205 117                     # Seek >>
+wait 3000
+radio is am 810
+key menu
+tap 100 10
+tap 120 25                      # Options > Sleep Timer...
+wait 50
+tap 60 147                      # 30 minutes
+tap 25 219                      # OK
+wait 100
+check radio_sleep_$THEME
+wait 1800000
+radio is off                    # the timer turned it off
+exp remove                      # the receiver is gone
+wait 200
+check radio_removed_$THEME

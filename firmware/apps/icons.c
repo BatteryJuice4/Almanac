@@ -714,3 +714,24 @@ void icon_flashlight(int x, int y, bool sel)
     ui_fb_line(x + 24, y + 12, x + 30, y + 6, r);
     ui_fb_line(x + 24, y + 20, x + 30, y + 26, r);
 }
+
+void icon_radio(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), a = ink(sel, UI_RED);
+    bool col = ui_theme_is_color() && !sel;
+    /* A small portable radio: its antenna up at a slant, a speaker grille and a dial. */
+    ui_fb_line(x + 20, y + 11, x + 28, y + 1, k);
+    ui_fill_circle(x + 28, y + 1, 1, k);
+    ui_fb_fill_rect(x + 2, y + 11, 28, 18, k);
+    ui_fb_fill_rect(x + 3, y + 12, 26, 16, p);
+    for (int r = 0; r < 4; r++) { /* the grille */
+        for (int c = 0; c < 4; c++) {
+            ui_fb_fill_rect(x + 5 + c * 3, y + 15 + r * 3, 2, 2, k);
+        }
+    }
+    ui_fb_rect(x + 18, y + 14, 9, 5, k); /* the dial's window and its needle */
+    ui_fb_vline(x + 22, y + 15, 3, col ? a : k);
+    ui_fill_circle(x + 22, y + 24, 2, k); /* the tuning knob */
+    ui_fb_hline(x + 4, y + 29, 4, k);    /* feet */
+    ui_fb_hline(x + 24, y + 29, 4, k);
+}

@@ -21,6 +21,7 @@ void lpda_push_mic_error(lua_State *L, int err);
 void lpda_push_play_error(lua_State *L, int err);
 int lpda_push_ble(lua_State *L, int key, int value); /* -1: no call */
 int lpda_push_media(lua_State *L, int key, int value); /* -1: no call */
+int lpda_push_radio(lua_State *L, int key);
 /* Pushes what else app.control() gets (a table's column, 1-based); returns how many. */
 int lpda_push_control_extra(lua_State *L, int id, int x, int key);
 /* Revision 29: PDA_EVT_NET's arguments after the id: fetched(id, answer) or

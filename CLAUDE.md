@@ -51,6 +51,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
 | Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Sounds (2026-12-12) |
 | Sound (Rev 1) | **TI TLV320DAC3100** codec + small 8 Ω speaker + 3.5 mm headphone jack (user, 2026-12-16; ~$3.50–4.50 together) | I2S from PIO, jack detection; Rev 1 pins chosen with its schematic. Bluetooth headphones (A2DP) on every board with the RM2. `docs/audio-out.md` |
+| FM/AM radio (Rev 1) | **Skyworks Si4735-D60** (I2C 0x11), FM with RDS, AM, SW, LW (user, 2026-12-25) | Audio into the TLV320DAC3100; FM antenna = the headphone cable, AM a ferrite loopstick; power-gated. The cheaper "Lite" and Rev 0 get it as a module (0x000B). `docs/radio.md` |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
@@ -162,7 +163,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
   `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`),
-  `.jsonl` (text messages, `docs/cellular.md`).
+  `.jsonl` (text messages, `docs/cellular.md`), the radio's stations in `radio/presets.json` (`docs/radio.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -346,7 +347,7 @@ section keeps only the state, the rules and what is open.
 
 ### Where things stand (2026-12-21)
 - **Everything that can be done without the parts is done in the simulator:** the OS and its built-in apps,
-  `pda.h` up to revision 68, the Lua runtime and the Rust SDK (`../Almanac-Rust`), card apps in
+  `pda.h` up to revision 69, the Lua runtime and the Rust SDK (`../Almanac-Rust`), card apps in
   `../Almanac-Apps` (new ones in **Rust**, shared code in its `crates/`), Almanac Desktop (`../Almanac-Desktop`),
   Almanac Studio (`../Almanac-Studio`), the store (`../Almanac-Store`), the module firmware that compiles,
   the flip phone's layout (`docs/phone.md`) and the games work (`docs/games.md`). **All of it is untested on

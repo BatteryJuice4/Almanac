@@ -1560,3 +1560,53 @@ int pda_scan_code(const char *title, int kinds, char *out, int cap)
 {
     return pda__api->scan_code(title, kinds, out, cap);
 }
+
+int pda_radio_play(int band, uint32_t khz)
+{
+    return pda__api->radio_play(band, khz);
+}
+
+int pda_radio_tune(uint32_t khz)
+{
+    return pda__api->radio_tune(khz);
+}
+
+int pda_radio_seek(int direction)
+{
+    return pda__api->radio_seek(direction);
+}
+
+int pda_radio_step(int direction)
+{
+    return pda__api->radio_step(direction);
+}
+
+void pda_radio_stop(void)
+{
+    pda__api->radio_stop();
+}
+
+int pda_radio_status(pda_radio_status_t *out)
+{
+    return pda__api->radio_status(out);
+}
+
+int pda_radio_band(int band, uint32_t *lo, uint32_t *hi, uint32_t *step)
+{
+    return pda__api->radio_band(band, lo, hi, step);
+}
+
+int pda_radio_preset_count(void)
+{
+    return pda__api->radio_preset_count();
+}
+
+int pda_radio_preset(int index, pda_radio_preset_t *out)
+{
+    return pda__api->radio_preset(index, out);
+}
+
+int pda_radio_preset_add(int band, uint32_t khz, const char *name)
+{
+    return pda__api->radio_preset_add(band, khz, name);
+}

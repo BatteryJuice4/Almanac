@@ -57,12 +57,12 @@ wait 100
 key down
 key down
 wait 50
-down 200 50
+down 28 115
 wait 600
-up 200 50
+up 28 115
 wait 50
 check records_hold_$THEME
-tap 185 70                      # Info: "Calendar, contacts and to-dos: allowed"
+tap 40 133                      # Info: "Calendar, contacts and to-dos: allowed"
 wait 100
 check records_info_$THEME
 tap 120 220                     # Block Records

@@ -1,0 +1,48 @@
+# themes: both
+# Wake to radio (Clock, os/alarm.c, os/radio.c): with the Radio module in, the daily alarm
+# plays the last station instead of the alarm sound, at half volume at least, even with the
+# volume at 0; Snooze turns it off until the next ring, OK leaves it playing with an hour's
+# sleep timer. Without a receiver the box is hidden; once ticked, the buzzer rings instead.
+tz America/Chicago
+settime 2026-12-25T06:50
+setting voice.volume 0
+exp insert radio                # opens Radio
+wait 200
+tap 205 28                      # Play: FM 87.5
+wait 1500
+tap 205 117                     # Seek >>: 88.5 MEADOW
+wait 3000
+radio is fm 88500
+tap 205 28                      # Stop
+wait 100
+radio is off
+app clock
+wait 50
+tap 12 108                      # Daily alarm on (7:00 am)
+tap 12 160                      # Wake to radio
+wait 50
+check radiowake_clock_$THEME
+app memo
+sound was none
+wait 610000                     # 7:00
+wait 1500                       # the receiver starts
+radio is fm 88500
+radio volume 32                 # half volume although the setting is 0
+sound was none                  # no buzzer
+check radiowake_ringing_$THEME
+tap 80 220                      # Snooze
+wait 100
+radio is off
+wait 300000                     # 7:05
+wait 1500
+radio is fm 88500
+tap 30 220                      # OK: it plays on
+wait 100
+radio is fm 88500
+radio volume 0                  # the user's volume again
+exp remove                      # no receiver: the buzzer
+wait 200
+key home
+app clock
+wait 50
+check radiowake_nomodule_$THEME # still ticked, so it shows

@@ -5,6 +5,7 @@
  * names.
  */
 #include "os/media.h"
+#include "os/radio.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -334,6 +335,7 @@ bool media_play(const char *dir, const char *const *names, int count, int index,
     if (s->state != MEDIA_STOPPED) {
         media_stop();
     }
+    radio_other_sound(); /* music and the radio take turns */
     s->err[0] = '\0';
     if (count <= 0 || index < 0 || index >= count) {
         snprintf(s->err, sizeof(s->err), "%s", "Nothing to play.");

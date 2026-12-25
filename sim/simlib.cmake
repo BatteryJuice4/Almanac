@@ -23,6 +23,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/fs_posix.c
     ${PDA_SIMLIB_DIR}/mesh_fake.c
     ${PDA_SIMLIB_DIR}/env_fake.c
+    ${PDA_SIMLIB_DIR}/radio_fake.c
     ${PDA_SIMLIB_DIR}/serial_fake.c
     ${PDA_SIMLIB_DIR}/maker_fake.c
     ${PDA_SIMLIB_DIR}/camera_fake.c

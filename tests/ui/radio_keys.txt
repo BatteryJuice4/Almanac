@@ -1,0 +1,35 @@
+# themes: both
+# device: phone
+# Radio with keys only (docs/phone.md): the arrows move between the controls and OK presses
+# one; Play, Seek, Menu's Save as Preset, Menu's Scan for Stations, a preset chosen from the list.
+settime 2026-12-25T09:00
+exp insert radio                # opens Radio, FM ringed
+wait 200
+key right
+key right
+key right
+key right
+key ok                          # Play
+wait 1500
+key down                        # Seek >>
+key ok
+wait 3000
+radio is fm 88500
+check radio_keys_seek_$THEME
+key soft1                       # Menu
+wait 50
+check radio_keys_menu_$THEME
+key ok                          # Station > Save as Preset
+wait 2500
+key soft1
+key down
+key down
+key down
+key ok                          # Scan for Stations
+wait 20000
+key down                        # the presets
+key down                        # the second
+key ok
+wait 3000
+radio is fm 93900
+check radio_keys_preset_$THEME

@@ -4595,6 +4595,150 @@ static int l_remove_document(lua_State *L)
     return 1;
 }
 
+/* ---- Radio (revision 69) ---- */
+
+static const char *const k_radio_bands[] = {"fm", "am", "sw", "lw", NULL};
+
+static int radio_band_arg(lua_State *L, int arg)
+{
+    return 1 + luaL_checkoption(L, arg, NULL, k_radio_bands);
+}
+
+static const char *radio_band_str(int band)
+{
+    return band >= PDA_RADIO_FM && band <= PDA_RADIO_LW ? k_radio_bands[band - 1] : "";
+}
+
+static int radio_result(lua_State *L, int rc)
+{
+    if (rc >= 0) {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    luaL_pushfail(L);
+    lua_pushstring(L, rc == PDA_E_NOENT ? "no radio" : rc == PDA_E_NOMEM ? "full" : rc == PDA_E_IO ? "no card"
+                                                                                                       : "bad frequency");
+    return 2;
+}
+
+/* pda.radio_play(band [, khz]) -> true, or nil + why ("no radio", "bad frequency") */
+static int l_radio_play(lua_State *L)
+{
+    int band = radio_band_arg(L, 1);
+    return radio_result(L, pda_radio_play(band, (uint32_t)luaL_optinteger(L, 2, 0)));
+}
+
+/* pda.radio_tune(khz), pda.radio_seek(+1/-1), pda.radio_step(+1/-1) -> true, or nil + why */
+static int l_radio_tune(lua_State *L)
+{
+    return radio_result(L, pda_radio_tune((uint32_t)luaL_checkinteger(L, 1)));
+}
+
+static int l_radio_seek(lua_State *L)
+{
+    return radio_result(L, pda_radio_seek(luaL_optinteger(L, 1, 1) < 0 ? -1 : 1));
+}
+
+static int l_radio_step(lua_State *L)
+{
+    return radio_result(L, pda_radio_step(luaL_optinteger(L, 1, 1) < 0 ? -1 : 1));
+}
+
+static int l_radio_stop(lua_State *L)
+{
+    (void)L;
+    pda_radio_stop();
+    return 0;
+}
+
+static const char *radio_state_name(int s)
+{
+    static const char *const names[] = {"off", "starting", "tuning", "seeking", "playing"};
+    return s >= 0 && s <= PDA_RADIO_PLAYING ? names[s] : "off";
+}
+
+/* pda.radio_status() -> {state=, band=, khz=, rssi=, snr=, station=, stereo=, muted=, sleep=,
+ * pty=, pi=, name=, text=, owner=} */
+static int l_radio_status(lua_State *L)
+{
+    pda_radio_status_t st;
+    pda_radio_status(&st);
+    lua_createtable(L, 0, 14);
+    set_str(L, "state", radio_state_name(st.state));
+    set_str(L, "band", radio_band_str(st.band));
+    set_int(L, "khz", st.khz);
+    set_int(L, "rssi", st.rssi);
+    set_int(L, "snr", st.snr);
+    set_bool(L, "station", st.valid != 0);
+    set_bool(L, "stereo", st.stereo != 0);
+    set_bool(L, "muted", st.muted != 0);
+    if (st.sleep_s >= 0) {
+        set_int(L, "sleep", st.sleep_s);
+    }
+    set_int(L, "pty", st.pty);
+    set_int(L, "pi", st.pi);
+    set_str(L, "name", st.name);
+    set_str(L, "text", st.text);
+    set_str(L, "owner", st.owner);
+    return 1;
+}
+
+/* pda.radio_band(band) -> lo, hi, step (kHz, in the user's region) */
+static int l_radio_band(lua_State *L)
+{
+    uint32_t lo, hi, step;
+    if (pda_radio_band(radio_band_arg(L, 1), &lo, &hi, &step) != PDA_OK) {
+        return 0;
+    }
+    lua_pushinteger(L, lo);
+    lua_pushinteger(L, hi);
+    lua_pushinteger(L, step);
+    return 3;
+}
+
+/* pda.radio_presets() -> {{band=, khz=, name=}, ...} */
+static int l_radio_presets(lua_State *L)
+{
+    int n = pda_radio_preset_count();
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; i++) {
+        pda_radio_preset_t p;
+        if (pda_radio_preset(i, &p) != PDA_OK) {
+            break;
+        }
+        lua_createtable(L, 0, 3);
+        set_str(L, "band", radio_band_str(p.band));
+        set_int(L, "khz", p.khz);
+        set_str(L, "name", p.name);
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.radio_add_preset(band, khz [, name]) -> its place from 1, or nil + why */
+static int l_radio_add_preset(lua_State *L)
+{
+    int rc = pda_radio_preset_add(radio_band_arg(L, 1), (uint32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, ""));
+    if (rc < 0) {
+        return radio_result(L, rc);
+    }
+    lua_pushinteger(L, rc + 1);
+    return 1;
+}
+
+/* The radio(changed) callback's argument: {state=true, tuned=true, ...} for the bits set. */
+int lpda_push_radio(lua_State *L, int key)
+{
+    static const char *const names[] = {"state", "tuned", "signal", "name", "text", "error"};
+    lua_createtable(L, 0, 6);
+    for (int i = 0; i < 6; i++) {
+        if (key & (1 << i)) {
+            set_bool(L, names[i], true);
+        }
+    }
+    return 1;
+}
+
 /* The media(what, value) callback's arguments. */
 int lpda_push_media(lua_State *L, int key, int value)
 {
@@ -5449,6 +5593,15 @@ int luaopen_pda(lua_State *L)
         {"media_status", l_media_status},
         {"media_tags", l_media_tags},
         {"media_saved", l_media_saved},
+        {"radio_play", l_radio_play}, /* revision 69 */
+        {"radio_tune", l_radio_tune},
+        {"radio_seek", l_radio_seek},
+        {"radio_step", l_radio_step},
+        {"radio_stop", l_radio_stop},
+        {"radio_status", l_radio_status},
+        {"radio_band", l_radio_band},
+        {"radio_presets", l_radio_presets},
+        {"radio_add_preset", l_radio_add_preset},
         {"download", l_download},
         {"download_progress", l_download_progress},
         {"remove_document", l_remove_document},

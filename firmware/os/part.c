@@ -38,6 +38,7 @@ static const feat_t s_feat[PDA_FEAT_COUNT] = {
     [PDA_FEAT_MODULES] = {"modules", "Module connector", NULL},
     [PDA_FEAT_SOUND] = {"sound", "Buzzer", NULL},
     [PDA_FEAT_VIBRATE] = {"vibrate", "Vibration", NULL},
+    [PDA_FEAT_RADIO] = {"radio", "Radio", "a radio module"},
 };
 
 static uint8_t s_src[PDA_FEAT_COUNT]; /* PDA_HERE_* */
@@ -269,6 +270,7 @@ uint32_t part_module_features(const exp_module_t *m)
         [EXP_PRODUCT_FINGERPRINT] = HAL_FEAT(PDA_FEAT_FINGERPRINT),
         [EXP_PRODUCT_MAKER] = HAL_FEAT(PDA_FEAT_SERIAL),
         [EXP_PRODUCT_CELLULAR] = HAL_FEAT(PDA_FEAT_CELLULAR),
+        [EXP_PRODUCT_RADIO] = HAL_FEAT(PDA_FEAT_RADIO),
     };
     return m->vendor == EXP_VENDOR_PICO_PDA && m->product < sizeof(of) / sizeof(of[0])
                ? of[m->product]

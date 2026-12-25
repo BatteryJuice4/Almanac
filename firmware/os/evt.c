@@ -191,6 +191,7 @@ static const char *const s_type_names[] = {
     "fldLink",
     "toast",
     "linknet",
+    "radio",
 };
 
 static const char *const s_key_names[] = {

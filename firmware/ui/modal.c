@@ -73,7 +73,13 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         }
         int32_t off = os_auto_off_wait();
         bool off_first = off >= 0 && (wait < 0 || off < wait);
-        evt_get(e, off_first ? off : wait);
+        int32_t svc = os_modal_wait_ms(); /* the radio starting under an alarm's alert */
+        bool svc_first = svc >= 0 && (off_first ? svc < off : (wait < 0 || svc < wait));
+        evt_get(e, svc_first ? svc : off_first ? off : wait);
+        if (e->type == EVT_NIL && svc_first) {
+            os_sys_handle(e); /* its tick; nothing for the dialog */
+            continue;
+        }
         if (e->type == EVT_NIL && off_first && os_auto_off_wait() <= 0) {
             os_auto_off_due(); /* if it turns off, EVT_APP_STOP comes next */
             continue;

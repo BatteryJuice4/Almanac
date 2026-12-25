@@ -24,6 +24,7 @@
 #include "os/templates.h"
 #include "os/tz.h"
 #include "os/media.h"
+#include "os/radio.h"
 #include "os/zip.h"
 
 #define TAG      "backup"
@@ -48,6 +49,7 @@ static const struct {
     {"private-key.txt", SEAL_KEY_FILE, BACKUP_SETTINGS}, /* encrypted records need it (os/seal.h) */
     {"podcast-places.txt", MEDIA_POS_FILE, BACKUP_SETTINGS}, /* os/media.h */
     {"sftp-sites.json", XF_SITES_FILE, BACKUP_SETTINGS},       /* the SFTP app's computers, no passwords */
+    {"radio-presets.json", RADIO_PRESETS, BACKUP_SETTINGS},    /* the radio's stations (os/radio.h) */
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 static const struct {

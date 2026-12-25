@@ -1484,3 +1484,109 @@ The connection was closed.	Se cerró la conexión.	La connexion a été fermée.
 The computer's key was not trusted.	No se confió en la clave del ordenador.	La clé de l'ordinateur n'a pas été acceptée.	Dem Schlüssel des Computers wurde nicht vertraut.	パソコンの鍵を信頼しませんでした。	La chiave del computer non è stata accettata.	A chave do computador não foi aceita.	Nie zaufano kluczowi komputera.	Ключу комп'ютера не довірили.	Το κλειδί του υπολογιστή δεν έγινε αποδεκτό.
 Cancelled.	Cancelado.	Annulé.	Abgebrochen.	取り消しました。	Annullato.	Cancelado.	Anulowano.	Скасовано.	Ακυρώθηκε.
 No user name.	Sin nombre de usuario.	Aucun nom d'utilisateur.	Kein Benutzername.	ユーザー名がありません。	Nessun nome utente.	Sem nome de usuário.	Brak nazwy użytkownika.	Немає імені користувача.	Χωρίς όνομα χρήστη.
+Radio	Radio	Radio	Radio	ラジオ	Radio	Rádio	Radio	Радіо	Ραδιόφωνο
+Radio module	Módulo de radio	Module radio	Radiomodul	ラジオモジュール	Modulo radio	Módulo de rádio	Moduł radiowy	Радіомодуль	Μονάδα ραδιοφώνου
+a radio module	un módulo de radio	un module radio	ein Radiomodul	ラジオモジュール	un modulo radio	um módulo de rádio	moduł radiowy	радіомодуль	μια μονάδα ραδιοφώνου
+FM	FM	FM	UKW	FM	FM	FM	FM	FM	FM
+AM	AM	PO	MW	AM	OM	OM	AM	СХ	MW
+SW	OC	OC	KW	短波	OC	OC	KF	КХ	SW
+LW	OL	GO	LW	長波	OL	OL	DF	ДХ	LW
+<< Seek	<< Buscar	<< Rech.	<< Suchen	<< 選局	<< Cerca	<< Buscar	<< Szukaj	<< Пошук	<< Αναζ.
+Seek >>	Buscar >>	Rech. >>	Suchen >>	選局 >>	Cerca >>	Buscar >>	Szukaj >>	Пошук >>	Αναζ. >>
+Presets	Presintonías	Favoris	Speicher	プリセット	Preselezioni	Favoritas	Zapisane	Збережені	Αποθηκευμένοι
+Station	Emisora	Station	Sender	局	Stazione	Estação	Stacja	Станція	Σταθμός
+Save as Preset	Guardar como presintonía	Ajouter aux favoris	Als Senderspeicher sichern	プリセットに保存	Salva come preselezione	Salvar como favorita	Zapisz stację	Зберегти станцію	Αποθήκευση σταθμού
+Rename Preset...	Cambiar nombre...	Renommer le favori...	Speicher umbenennen...	プリセット名を変更...	Rinomina preselezione...	Renomear favorita...	Zmień nazwę...	Перейменувати...	Μετονομασία...
+Delete Preset	Borrar presintonía	Supprimer le favori	Speicher löschen	プリセットを削除	Elimina preselezione	Apagar favorita	Usuń stację	Видалити станцію	Διαγραφή σταθμού
+Scan for Stations	Buscar emisoras	Chercher les stations	Sender suchen	局をスキャン	Cerca stazioni	Procurar estações	Szukaj stacji	Шукати станції	Αναζήτηση σταθμών
+Sleep Timer...	Temporizador...	Minuterie d'arrêt...	Einschlaf-Timer...	スリープタイマー...	Spegnimento automatico...	Timer para desligar...	Wyłącznik czasowy...	Таймер вимкнення...	Χρονοδιακόπτης...
+Sleep Timer	Temporizador	Minuterie d'arrêt	Einschlaf-Timer	スリープタイマー	Spegnimento automatico	Timer para desligar	Wyłącznik czasowy	Таймер вимкнення	Χρονοδιακόπτης
+Region...	Región...	Région...	Region...	地域...	Regione...	Região...	Region...	Регіон...	Περιοχή...
+Radio Region	Región de la radio	Région de la radio	Radio-Region	ラジオの地域	Regione della radio	Região do rádio	Region radia	Регіон радіо	Περιοχή ραδιοφώνου
+No radio receiver.	No hay receptor de radio.	Pas de récepteur radio.	Kein Radioempfänger.	ラジオ受信機がありません。	Nessun ricevitore radio.	Sem receptor de rádio.	Brak odbiornika radiowego.	Немає радіоприймача.	Δεν υπάρχει δέκτης ραδιοφώνου.
+Plug in %s.	Conecta %s.	Branchez %s.	Stecken Sie %s ein.	%sを差し込んでください。	Collega %s.	Conecte %s.	Podłącz: %s.	Під'єднайте: %s.	Συνδέστε %s.
+Stereo	Estéreo	Stéréo	Stereo	ステレオ	Stereo	Estéreo	Stereo	Стерео	Στερεοφωνικό
+Scanning	Buscando	Recherche	Suche	スキャン中	Ricerca	Procurando	Szukanie	Пошук	Αναζήτηση
+Starting...	Iniciando...	Démarrage...	Startet...	起動中...	Avvio...	Iniciando...	Uruchamianie...	Запуск...	Εκκίνηση...
+Tuning...	Sintonizando...	Réglage...	Stellt ein...	同調中...	Sintonizzazione...	Sintonizando...	Strojenie...	Налаштування...	Συντονισμός...
+Scanning...	Buscando...	Recherche...	Suche...	スキャン中...	Ricerca...	Procurando...	Szukanie...	Пошук...	Αναζήτηση...
+Seeking...	Buscando...	Recherche...	Sucht...	選局中...	Ricerca...	Buscando...	Szukanie...	Пошук...	Αναζήτηση...
+No station here	No hay emisora aquí	Pas de station ici	Hier kein Sender	ここに局はありません	Nessuna stazione qui	Nenhuma estação aqui	Brak stacji	Тут немає станції	Κανένας σταθμός εδώ
+Off in %d min	Se apaga en %d min	Arrêt dans %d min	Aus in %d Min.	%d分後にオフ	Si spegne tra %d min	Desliga em %d min	Wyłączy się za %d min	Вимкнеться за %d хв	Σβήνει σε %d λεπ.
+The radio could not start.	No se pudo iniciar la radio.	La radio n'a pas pu démarrer.	Das Radio konnte nicht starten.	ラジオを起動できませんでした。	Impossibile avviare la radio.	Não foi possível iniciar o rádio.	Nie udało się włączyć radia.	Не вдалося ввімкнути радіо.	Δεν ήταν δυνατή η εκκίνηση του ραδιοφώνου.
+It is a preset already.	Ya es una presintonía.	C'est déjà un favori.	Schon gespeichert.	すでにプリセットです。	È già una preselezione.	Já é uma favorita.	Ta stacja jest już zapisana.	Цю станцію вже збережено.	Ο σταθμός είναι ήδη αποθηκευμένος.
+The list of presets is full.	La lista de presintonías está llena.	La liste des favoris est pleine.	Der Senderspeicher ist voll.	プリセットの一覧がいっぱいです。	L'elenco delle preselezioni è pieno.	A lista de favoritas está cheia.	Lista zapisanych stacji jest pełna.	Список збережених станцій заповнено.	Η λίστα σταθμών είναι γεμάτη.
+The presets could not be saved on the card.	No se pudieron guardar las presintonías en la tarjeta.	Les favoris n'ont pas pu être enregistrés sur la carte.	Die Senderspeicher konnten nicht auf der Karte gesichert werden.	プリセットをカードに保存できませんでした。	Impossibile salvare le preselezioni sulla scheda.	Não foi possível salvar as favoritas no cartão.	Nie udało się zapisać stacji na karcie.	Не вдалося зберегти станції на картці.	Δεν ήταν δυνατή η αποθήκευση των σταθμών στην κάρτα.
+Saved as a preset.	Guardada como presintonía.	Ajoutée aux favoris.	Als Senderspeicher gesichert.	プリセットに保存しました。	Salvata come preselezione.	Salva como favorita.	Zapisano stację.	Станцію збережено.	Ο σταθμός αποθηκεύτηκε.
+Rename Preset	Cambiar nombre	Renommer le favori	Speicher umbenennen	プリセット名を変更	Rinomina preselezione	Renomear favorita	Zmień nazwę stacji	Перейменувати станцію	Μετονομασία σταθμού
+Preset deleted	Presintonía borrada	Favori supprimé	Speicher gelöscht	プリセットを削除しました	Preselezione eliminata	Favorita apagada	Usunięto stację	Станцію видалено	Ο σταθμός διαγράφηκε
+15 minutes	15 minutos	15 minutes	15 Minuten	15分	15 minuti	15 minutos	15 minut	15 хвилин	15 λεπτά
+45 minutes	45 minutos	45 minutes	45 Minuten	45分	45 minuti	45 minutos	45 minut	45 хвилин	45 λεπτά
+60 minutes	60 minutos	60 minutes	60 Minuten	60分	60 minuti	60 minutos	60 minut	60 хвилин	60 λεπτά
+90 minutes	90 minutos	90 minutes	90 Minuten	90分	90 minuti	90 minutos	90 minut	90 хвилин	90 λεπτά
+The radio is not playing.	La radio no está sonando.	La radio n'est pas allumée.	Das Radio spielt nicht.	ラジオは再生されていません。	La radio non è accesa.	O rádio não está tocando.	Radio nie gra.	Радіо не грає.	Το ραδιόφωνο δεν παίζει.
+Automatic (from the time zone)	Automática (según la zona horaria)	Automatique (selon le fuseau horaire)	Automatisch (nach der Zeitzone)	自動 (タイムゾーンから)	Automatica (dal fuso orario)	Automática (pelo fuso horário)	Automatycznie (wg strefy czasowej)	Автоматично (за часовим поясом)	Αυτόματα (από τη ζώνη ώρας)
+The Americas	América	Amériques	Amerika	南北アメリカ	Americhe	Américas	Ameryka	Америка	Αμερική
+Europe, Africa, Asia, Oceania	Europa, África, Asia, Oceanía	Europe, Afrique, Asie, Océanie	Europa, Afrika, Asien, Ozeanien	ヨーロッパ・アフリカ・アジア・オセアニア	Europa, Africa, Asia, Oceania	Europa, África, Ásia, Oceania	Europa, Afryka, Azja, Oceania	Європа, Африка, Азія, Океанія	Ευρώπη, Αφρική, Ασία, Ωκεανία
+Japan	Japón	Japon	Japan	日本	Giappone	Japão	Japonia	Японія	Ιαπωνία
+Stations found: %d	Emisoras encontradas: %d	Stations trouvées : %d	Gefundene Sender: %d	見つかった局: %d	Stazioni trovate: %d	Estações encontradas: %d	Znalezione stacje: %d	Знайдено станцій: %d	Σταθμοί που βρέθηκαν: %d
+The radio stopped.	La radio se detuvo.	La radio s'est arrêtée.	Das Radio wurde beendet.	ラジオが止まりました。	La radio si è fermata.	O rádio parou.	Radio się wyłączyło.	Радіо вимкнулося.	Το ραδιόφωνο σταμάτησε.
+This preset is outside the region's band.	Esta presintonía está fuera de la banda de la región.	Ce favori est hors de la bande de la région.	Dieser Sender liegt außerhalb des Bands der Region.	このプリセットは地域の帯域外です。	Questa preselezione è fuori dalla banda della regione.	Esta favorita está fora da faixa da região.	Ta stacja jest poza pasmem regionu.	Ця станція поза діапазоном регіону.	Αυτός ο σταθμός είναι εκτός της ζώνης της περιοχής.
+This station is not a preset.	Esta emisora no es una presintonía.	Cette station n'est pas un favori.	Dieser Sender ist nicht gespeichert.	この局はプリセットではありません。	Questa stazione non è una preselezione.	Esta estação não é uma favorita.	Ta stacja nie jest zapisana.	Цю станцію не збережено.	Αυτός ο σταθμός δεν είναι αποθηκευμένος.
+Move Up	Subir	Monter	Nach oben	上へ移動	Sposta su	Mover para cima	W górę	Вгору	Πάνω
+Move Down	Bajar	Descendre	Nach unten	下へ移動	Sposta giù	Mover para baixo	W dół	Вниз	Κάτω
+Stop Radio	Detener la radio	Arrêter la radio	Radio beenden	ラジオを止める	Ferma la radio	Parar o rádio	Wyłącz radio	Вимкнути радіо	Διακοπή ραδιοφώνου
+Radio playing	Radio sonando	Radio allumée	Radio spielt	ラジオ再生中	Radio accesa	Rádio tocando	Radio gra	Радіо грає	Το ραδιόφωνο παίζει
+News	Noticias	Informations	Nachrichten	ニュース	Notizie	Notícias	Wiadomości	Новини	Ειδήσεις
+Current Affairs	Actualidad	Actualité	Aktuelles	時事	Attualità	Atualidades	Publicystyka	Актуальне	Επικαιρότητα
+Information	Información	Information	Information	情報	Informazione	Informação	Informacje	Інформація	Ενημέρωση
+Sport	Deportes	Sport	Sport	スポーツ	Sport	Esporte	Sport	Спорт	Αθλητικά
+Education	Educación	Éducation	Bildung	教育	Educazione	Educação	Edukacja	Освіта	Εκπαίδευση
+Drama	Teatro	Théâtre	Hörspiel	ドラマ	Teatro	Dramaturgia	Słuchowisko	Радіотеатр	Θέατρο
+Culture	Cultura	Culture	Kultur	文化	Cultura	Cultura	Kultura	Культура	Πολιτισμός
+Science	Ciencia	Sciences	Wissenschaft	科学	Scienza	Ciência	Nauka	Наука	Επιστήμη
+Varied	Variado	Divers	Unterhaltung	バラエティ	Varietà	Variedades	Rozmaitości	Різне	Ποικίλα
+Pop Music	Música pop	Musique pop	Popmusik	ポップス	Musica pop	Música pop	Muzyka pop	Поп-музика	Ποπ μουσική
+Rock Music	Música rock	Musique rock	Rockmusik	ロック	Musica rock	Música rock	Muzyka rockowa	Рок-музика	Ροκ μουσική
+Easy Listening	Música ligera	Musique légère	Unterhaltungsmusik	イージーリスニング	Musica leggera	Música leve	Muzyka lekka	Легка музика	Ελαφριά μουσική
+Light Classical	Clásica ligera	Classique léger	Leichte Klassik	ライトクラシック	Classica leggera	Clássica leve	Lekka klasyka	Легка класика	Ελαφριά κλασική
+Serious Classical	Clásica	Classique	Klassik	クラシック	Classica	Clássica	Muzyka poważna	Класична музика	Κλασική
+Other Music	Otra música	Autre musique	Andere Musik	その他の音楽	Altra musica	Outras músicas	Inna muzyka	Інша музика	Άλλη μουσική
+Finance	Economía	Économie	Wirtschaft	経済	Economia	Economia	Ekonomia	Економіка	Οικονομία
+Children's	Infantil	Enfants	Kinder	子ども	Bambini	Infantil	Dla dzieci	Дитяче	Παιδικά
+Social Affairs	Sociedad	Société	Soziales	社会	Società	Sociedade	Sprawy społeczne	Суспільство	Κοινωνία
+Religion	Religión	Religion	Religion	宗教	Religione	Religião	Religia	Релігія	Θρησκεία
+Phone-in	Participación	Antenne ouverte	Hörertelefon	電話参加	Telefonate in diretta	Participação	Telefon do studia	Дзвінки в ефір	Τηλεφωνικές συμμετοχές
+Travel	Viajes	Voyages	Reisen	旅行	Viaggi	Viagens	Podróże	Подорожі	Ταξίδια
+Leisure	Ocio	Loisirs	Freizeit	レジャー	Tempo libero	Lazer	Wypoczynek	Дозвілля	Ελεύθερος χρόνος
+Jazz Music	Jazz	Jazz	Jazz	ジャズ	Jazz	Jazz	Jazz	Джаз	Τζαζ
+Country Music	Música country	Musique country	Countrymusik	カントリー	Musica country	Música country	Muzyka country	Музика кантрі	Κάντρι μουσική
+National Music	Música nacional	Musique nationale	Landesmusik	国内音楽	Musica nazionale	Música nacional	Muzyka krajowa	Національна музика	Εθνική μουσική
+Oldies Music	Clásicos	Rétro	Oldies	懐メロ	Successi del passato	Antigas	Przeboje dawnych lat	Ретро	Παλιές επιτυχίες
+Folk Music	Música folk	Musique folk	Volksmusik	フォーク	Musica folk	Música folk	Muzyka ludowa	Народна музика	Λαϊκή μουσική
+Documentary	Documental	Documentaire	Dokumentation	ドキュメンタリー	Documentario	Documentário	Reportaż	Документальне	Ντοκιμαντέρ
+Alarm Test	Prueba de alarma	Test d'alerte	Alarmtest	警報テスト	Prova di allarme	Teste de alarme	Test alarmu	Тест тривоги	Δοκιμή συναγερμού
+Sports	Deportes	Sport	Sport	スポーツ	Sport	Esportes	Sport	Спорт	Αθλητικά
+Talk	Tertulia	Débats	Talk	トーク	Talk	Entrevistas	Rozmowy	Розмови	Συζητήσεις
+Rock	Rock	Rock	Rock	ロック	Rock	Rock	Rock	Рок	Ροκ
+Classic Rock	Rock clásico	Rock classique	Classic Rock	クラシックロック	Rock classico	Rock clássico	Klasyczny rock	Класичний рок	Κλασικό ροκ
+Adult Hits	Éxitos para adultos	Tubes adultes	Adult Hits	アダルトヒッツ	Successi per adulti	Sucessos adultos	Przeboje dla dorosłych	Хіти для дорослих	Επιτυχίες για ενήλικες
+Soft Rock	Soft rock	Soft rock	Soft Rock	ソフトロック	Soft rock	Soft rock	Soft rock	Софт-рок	Σοφτ ροκ
+Top 40	Top 40	Top 40	Top 40	トップ40	Top 40	Top 40	Top 40	Топ-40	Top 40
+Country	Country	Country	Country	カントリー	Country	Country	Country	Кантрі	Κάντρι
+Oldies	Clásicos	Rétro	Oldies	懐メロ	Successi del passato	Antigas	Przeboje dawnych lat	Ретро	Παλιές επιτυχίες
+Soft	Suave	Douce	Soft	ソフト	Soft	Suave	Łagodna	Легка	Απαλή
+Nostalgia	Nostalgia	Nostalgie	Nostalgie	ノスタルジア	Nostalgia	Nostalgia	Nostalgia	Ностальгія	Νοσταλγία
+Jazz	Jazz	Jazz	Jazz	ジャズ	Jazz	Jazz	Jazz	Джаз	Τζαζ
+Classical	Clásica	Classique	Klassik	クラシック	Classica	Clássica	Muzyka klasyczna	Класична	Κλασική
+Rhythm and Blues	Rhythm and blues	Rhythm and blues	Rhythm and Blues	R&B	Rhythm and blues	Rhythm and blues	Rhythm and blues	Ритм-енд-блюз	Ρυθμ εν μπλουζ
+Soft R&B	R&B suave	R&B doux	Soft R&B	ソフトR&B	R&B soft	R&B suave	Łagodny R&B	Легкий R&B	Απαλό R&B
+Foreign Language	Idioma extranjero	Langue étrangère	Fremdsprachig	外国語	Lingua straniera	Língua estrangeira	Język obcy	Іноземною мовою	Ξένη γλώσσα
+Religious Music	Música religiosa	Musique religieuse	Religiöse Musik	宗教音楽	Musica religiosa	Música religiosa	Muzyka religijna	Релігійна музика	Θρησκευτική μουσική
+Religious Talk	Programas religiosos	Émissions religieuses	Religiöse Sendungen	宗教トーク	Programmi religiosi	Programas religiosos	Audycje religijne	Релігійні програми	Θρησκευτικές εκπομπές
+Personality	Personalidades	Personnalités	Moderation	パーソナリティ	Personaggi	Personalidades	Osobowości	Особистості	Προσωπικότητες
+Public	Pública	Public	Öffentlich	公共	Pubblica	Pública	Publiczne	Суспільне	Δημόσια
+College	Universitaria	Universitaire	Hochschule	大学	Universitaria	Universitária	Akademickie	Студентське	Πανεπιστημιακή
+Emergency Test	Prueba de emergencia	Test d'urgence	Notfalltest	緊急テスト	Prova di emergenza	Teste de emergência	Test ostrzegania	Тест тривоги	Δοκιμή έκτακτης ανάγκης
+Emergency	Emergencia	Urgence	Notfall	緊急	Emergenza	Emergência	Ostrzeżenie	Тривога	Έκτακτη ανάγκη
+Wake to radio	Despertar con la radio	Réveil radio	Mit Radio wecken	ラジオで起きる	Sveglia con la radio	Despertar com o rádio	Budzenie radiem	Будити радіо	Ξύπνημα με ραδιόφωνο

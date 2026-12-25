@@ -38,6 +38,7 @@ void icon_camera(int x, int y, bool selected);
 void icon_gps(int x, int y, bool selected);
 void icon_voice(int x, int y, bool selected);
 void icon_thermal(int x, int y, bool selected);
+void icon_radio(int x, int y, bool selected);
 void icon_photos(int x, int y, bool selected);
 void icon_files(int x, int y, bool selected);
 void icon_transfer(int x, int y, bool selected);

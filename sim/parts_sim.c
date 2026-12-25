@@ -23,6 +23,7 @@
 #include "os/exp.h"
 #include "os/part.h"
 #include "phone_sim.h"
+#include "radio_fake.h"
 #include "sim.h"
 #include "thermal_fake.h"
 
@@ -45,6 +46,7 @@ static const kind_t s_kinds[] = {
     {"fingerprint",
      {"Built-in reader", HAL_FEAT(PDA_FEAT_FINGERPRINT), APP, 57600, "security"}},
     {"keyboard", {"Built-in keyboard", HAL_FEAT(PDA_FEAT_KEYBOARD), EXP_FLAG_UART, 115200, NULL}},
+    {"radio", {"Built-in radio receiver", HAL_FEAT(PDA_FEAT_RADIO), EXP_FLAG_APP_POWER, 0, "radio"}},
 };
 #define KINDS ((int)(sizeof(s_kinds) / sizeof(s_kinds[0])))
 #define RX    1024
@@ -130,6 +132,8 @@ static void plug(int kind, bool on)
         sim_cell_power(on);
     } else if (!strcmp(k, "env")) {
         sim_env_plugged(on, true);
+    } else if (!strcmp(k, "radio")) {
+        sim_radio_plugged(on);
     } else if (!strcmp(k, "thermal")) {
         sim_thermal_plugged(on);
     } else if (!strcmp(k, "fingerprint")) {
@@ -308,5 +312,9 @@ int hal_part_uart_read(int i, uint8_t *buf, int cap)
 
 int hal_part_i2c(int i, uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 {
-    return s_slot[i].on ? sim_env_i2c(addr, tx, ntx, rx, nrx) : -1;
+    if (!s_slot[i].on) {
+        return -1;
+    }
+    return !strcmp(s_kinds[s_slot[i].kind].key, "radio") ? sim_radio_i2c(addr, tx, ntx, rx, nrx)
+                                                         : sim_env_i2c(addr, tx, ntx, rx, nrx);
 }

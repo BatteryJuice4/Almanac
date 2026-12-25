@@ -99,7 +99,8 @@
  * PDA_EVT_FRAME), held buttons (pda_game_pad), tunes (pda_tune_*), saves and high scores,
  * particles. docs/games.md. Revision 67 (2026-12-21) adds tiles (PDA_CTL_TILES, pda_ctl_tiles,
  * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER). Revision 68 (2026-12-21) scans
- * a code or product barcode with the camera (pda_scan_code).
+ * a code or product barcode with the camera (pda_scan_code). Revision 69 (2026-12-25) is the
+ * FM / AM / shortwave / longwave radio (PDA_FEAT_RADIO, pda_radio_*, PDA_EVT_RADIO).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -139,7 +140,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 68
+#define PDA_API_REVISION 69
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -337,6 +338,8 @@ typedef enum {
     PDA_EVT_FRAME = 24,     /* revision 66: the next frame is due (pda_game_frames): x: ms since
                                the last one (more than a frame's time when the app was late; at
                                most 250), value: frames since they started (to 32767, then 0) */
+    PDA_EVT_RADIO = 25,     /* revision 69: key: what changed, PDA_RADIO_EV_* bits (several at
+                               once). For an app that has used a pda_radio_* call. See "Radio" */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1821,6 +1824,7 @@ enum {
     PDA_FEAT_MODULES = 21,     /* "modules": the expansion connector */
     PDA_FEAT_SOUND = 22,       /* "sound": a buzzer (revision 38) */
     PDA_FEAT_VIBRATE = 23,     /* "vibrate": a vibration motor (revision 38) */
+    PDA_FEAT_RADIO = 24,       /* "radio": an FM / AM radio receiver (revision 69) */
     PDA_FEAT_COUNT             /* grows with the list */
 };
 enum { PDA_HERE_NO = 0, PDA_HERE_BUILTIN = 1, PDA_HERE_MODULE = 2 };
@@ -2499,6 +2503,91 @@ int pda_tiles_count(uint16_t id);
 enum { PDA_SCAN_QR = 1, PDA_SCAN_PRODUCT = 2 };
 enum { PDA_CODE_QR = 1, PDA_CODE_EAN13 = 2, PDA_CODE_EAN8 = 4 };
 int pda_scan_code(const char *title, int kinds, char *out, int cap);
+
+/* ---- Revision 69 (2026-12-25): the radio ----------------------------------------------------
+ * FM, AM (medium wave), shortwave and longwave from the radio receiver, built in or the Radio
+ * module (pda_feature(PDA_FEAT_RADIO)). The receiver plays by itself, on the speaker or the
+ * headphones, so it goes on after the app stops and while the device is "off", until an app
+ * or the user stops it (the Radio app, or a sleep timer). One radio for the whole device: the
+ * last call wins, and music and the radio take turns (one starting stops the other). No
+ * permission is needed.
+ *
+ * Frequencies are in kHz in every band: 101.1 MHz FM is 101100, 810 kHz AM is 810. Each band's
+ * limits and step follow the user's region (pda_radio_band). The volume is the device's (the
+ * same as music's).
+ *
+ * pda_radio_play tunes `band` to `khz` (0: where that band was last) and plays: PDA_OK (it is
+ * starting: PDA_EVT_RADIO follows), PDA_E_NOENT (no receiver), PDA_E_INVAL (no such band, or
+ * the frequency is outside it). pda_radio_tune changes the frequency in the band playing (or
+ * starts it); pda_radio_seek(+1 / -1) finds the next station up or down, going round the band's
+ * end (it may take seconds on AM: PDA_RADIO_SEEKING until then; pda_radio_tune or another seek
+ * stops it). pda_radio_step(+1 / -1) moves one step of the band.
+ *
+ * pda_radio_status fills `out`. On FM, stations that send RDS give their name, text and
+ * programme type a few seconds after tuning; "" until then. PDA_EVT_RADIO's key says what
+ * changed: the app draws those parts again.
+ *
+ * The presets are the user's list of stations (the Radio app's, kept in PDA/radio/presets.json
+ * on the card): an app may read them and add to them. pda_radio_preset: PDA_OK, or
+ * PDA_E_NOENT past the end. pda_radio_preset_add: its index (it renames one at the same band
+ * and frequency), PDA_E_INVAL, PDA_E_NOMEM (the list is full: PDA_RADIO_PRESETS_MAX) or
+ * PDA_E_IO (no card). */
+#define PDA_RADIO_PRESETS_MAX 40
+#define PDA_RADIO_NAME_MAX    24 /* a preset's name with its 0, UTF-8 */
+enum { /* bands */
+       PDA_RADIO_FM = 1,
+       PDA_RADIO_AM = 2, /* medium wave */
+       PDA_RADIO_SW = 3, /* shortwave, 2.3-23 MHz */
+       PDA_RADIO_LW = 4, /* longwave, 153-279 kHz */
+};
+enum { /* pda_radio_status_t.state */
+       PDA_RADIO_OFF = 0,
+       PDA_RADIO_STARTING = 1, /* the receiver is powering up */
+       PDA_RADIO_TUNING = 2,
+       PDA_RADIO_SEEKING = 3,
+       PDA_RADIO_PLAYING = 4,
+};
+enum { /* PDA_EVT_RADIO's key: bits */
+       PDA_RADIO_EV_STATE = 0x01,  /* state (or muted, or the sleep timer) */
+       PDA_RADIO_EV_TUNED = 0x02,  /* band or frequency */
+       PDA_RADIO_EV_SIGNAL = 0x04, /* strength, stereo */
+       PDA_RADIO_EV_NAME = 0x08,   /* the station's name or identity (RDS) */
+       PDA_RADIO_EV_TEXT = 0x10,   /* its radio text or programme type (RDS) */
+       PDA_RADIO_EV_ERROR = 0x20,  /* it stopped: the receiver went away or stopped answering */
+};
+typedef struct {
+    int32_t state;     /* PDA_RADIO_* */
+    int32_t band;      /* PDA_RADIO_FM ... (the last one when off) */
+    uint32_t khz;      /* the frequency (the last one when off) */
+    int32_t rssi;      /* signal strength in dBuV, 0 if not known */
+    int32_t snr;       /* signal to noise in dB */
+    int32_t valid;     /* 1: a station, by the receiver's measure */
+    int32_t stereo;    /* 1: FM in stereo */
+    int32_t muted;     /* 1: muted (it still plays) */
+    int32_t sleep_s;   /* seconds until the sleep timer stops it, -1 if none */
+    int32_t pty;       /* RDS programme type 0-31 (0: none); names differ by region */
+    uint32_t pi;       /* RDS station identity, 0 if none */
+    char name[16];     /* RDS station name (up to 8 characters), "" if none */
+    char text[72];     /* RDS radio text (up to 64 characters), "" if none */
+    char owner[32];    /* the id of the app that started it ("" for the system) */
+} pda_radio_status_t;
+typedef struct {
+    int32_t band;
+    uint32_t khz;
+    char name[PDA_RADIO_NAME_MAX];
+} pda_radio_preset_t;
+int pda_radio_play(int band, uint32_t khz);
+int pda_radio_tune(uint32_t khz);  /* PDA_OK, PDA_E_INVAL, PDA_E_NOENT */
+int pda_radio_seek(int direction); /* PDA_OK, PDA_E_NOENT */
+int pda_radio_step(int direction); /* PDA_OK, PDA_E_NOENT */
+void pda_radio_stop(void);
+int pda_radio_status(pda_radio_status_t *out); /* PDA_OK, PDA_E_INVAL */
+/* The band's lowest and highest frequency and its step, in the user's region: PDA_OK or
+ * PDA_E_INVAL. */
+int pda_radio_band(int band, uint32_t *lo, uint32_t *hi, uint32_t *step);
+int pda_radio_preset_count(void);
+int pda_radio_preset(int index, pda_radio_preset_t *out);
+int pda_radio_preset_add(int band, uint32_t khz, const char *name);
 
 #ifdef __cplusplus
 }

@@ -32,6 +32,7 @@
 #include "os/pda_ble.h"
 #include "os/part.h"
 #include "os/scan_dlg.h"
+#include "os/pda_radio.h"
 #include "os/cam_proto.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -332,6 +333,7 @@ void pda_rt_end(void)
     pda_play_app_stopped();
     pda_docread_app_stopped();
     pda_media_app_stopped();
+    pda_radio_app_stopped();
     pda_ble_app_stopped();
     app_perm_app_stopped();
     os_app_busy(false);
@@ -3395,6 +3397,7 @@ static void media_remind(void)
     pda_play_remind();
     pda_ble_remind();
     pda_media_remind();
+    pda_radio_remind();
 }
 
 /* ---- Places for the keys (revision 65) ---- */
@@ -3902,7 +3905,8 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         media_remind(); /* one event at a time */
         return true;
     }
-    return spot_news(out) || pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out) || pda_media_news(out);
+    return spot_news(out) || pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out) || pda_media_news(out) ||
+           pda_radio_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */
