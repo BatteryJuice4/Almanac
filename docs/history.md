@@ -1500,3 +1500,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    code is binary). Chat sends requests waiting for one of its four places as soon as one frees. Chat 676 KB.
    Tests: the Apps repo's `tests/chat_matrix_backup.txt`, 7 more matrixapi tests. Not tested against a real
    server or Element.
+
+39. **pda.h revision 70: QR codes of any bytes (2026-12-25, user):** `pda_ctl_set_qr_bytes(id, data, len)`
+   (`PDA_CTL_QR`'s contents with zeros in them; `pda_ctl_set_long_text` stops at the first); Lua's `pda.qr` and
+   `pda.set` on a code pass the string's bytes; the Rust SDK's `ctl::set_qr_bytes`. Test `tests/ui/qrbytes.txt`
+   (its code read back with zbarimg). For **Chat 1.9** (the Apps repo): Matrix verification by QR code, a Verify
+   screen with the code, Scanned, Emoji and Stop (`tests/chat_matrix_qr.txt`). Not tested against Element.
