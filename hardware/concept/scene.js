@@ -1,5 +1,6 @@
 // Almanac concept render: the Rev 0 placement in an 86 x 136 x 17.5 mm case, with the final board's edges (user,
-// 2026-12-25): USB-C centred on the bottom between two speaker grilles, power and volume on the right side.
+// 2026-12-25): USB-C centred on the bottom between two speaker grilles, the headphone jack near the bottom-left
+// corner, power and volume on the right side.
 // Units: mm. x right (seen from the front), y up, z toward the viewer of the front. Origin: the case's centre.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -128,6 +129,11 @@ decal(W - 8, 30, (g) => {
   for (const side of [-1, 1]) for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) {
     const h = new THREE.Mesh(holeG, darkMat);
     h.position.set(side * (11 + i * 1.9 + (j ? 0.95 : 0)), -TOP - 0.05, -1.6 + (j ? -0.85 : 0.85)); scene.add(h); } }
+// 3.5 mm headphone jack: bottom edge near the left corner, 10 mm in from the side (user, 2026-12-25)
+{ const ring = new THREE.CylinderGeometry(3.0, 3.0, 0.3, 32); const r = new THREE.Mesh(ring, metalMat);
+  r.position.set(-W / 2 + 10, -TOP - 0.02, -1.6); scene.add(r);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.4, 32), darkMat);
+  hole.position.set(-W / 2 + 10, -TOP - 0.1, -1.6); scene.add(hole); }
 // side keys on the right: vol + and vol - above, power below (user, 2026-12-25)
 for (const [y, len] of SIDE_KEYS) {
   const k = new THREE.Mesh(rbox(1.6, len, 2.8, 0.7, 3), y === 66 ? new THREE.MeshStandardMaterial({ color: 0x5a1f22, roughness: 0.45 }) : btnMat);

@@ -335,7 +335,8 @@ schematic" works from here on); the board file is now the source and `place.py` 
   y 46 mm, vol − at 54, power at 66), three Omron B3U-3000P side-pressed switches on the back with their plungers
   at the board edge (hand-fitted); SW1 left the front. The buzzer BZ1 moved to the bottom edge near the centre
   (44, 123) for a grille in the case's bottom. J4 (front light) moved up to (72, 30) to make room. The USB-C stays at
-  the bottom right: it is the module's own port (the final board centres it).
+  the bottom right: it is the module's own port (the final board centres it). Rev 0 has no headphone jack (no
+  codec); the final board puts it on the bottom edge near the left corner (user, 2026-12-25).
 - J9 sits on the back, the hand-fitted side: hand-soldering a 0.8 mm socket works but is fiddly; JLCPCB's
   two-sided assembly is the other choice.
 

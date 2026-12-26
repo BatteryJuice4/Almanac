@@ -4784,3 +4784,12 @@ the user's approval with the new pictures.
   face without a slot board. **Left for the user to choose:** the socket straight on the main board (as drawn, no extra
   parts) or the approved slot board (taller inner-face parts, about 1.5-2.5 mm more under the card, but a 40-pin
   board-to-board connector and a second small board, and less room on the outer face in 17.5 mm).
+
+## 2026-12-25: The headphone jack's place (user)
+The final board's 3.5 mm headphone jack goes on the **bottom edge near the left corner**, about 10 mm in from the
+side (seen from the front), beside the left speaker grille. It had been planned since 2026-12-16 but never placed.
+Why there: the bottom edge has about 15 mm free at each end beside the USB-C and the grilles (a jack needs 6-7 mm
+of width, 5 mm of thickness and 12-14 mm of depth); the cable leads down into a pocket, as on most phones; it
+hangs straight as the FM radio's antenna; and on the left it is away from the power and volume keys on the right.
+Rev 0 has no codec, so no jack (its sound goes through the audio module or Bluetooth). Shown in the concept
+renders (`hardware/concept/`).

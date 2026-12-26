@@ -49,6 +49,10 @@ stock, against the DAC3100's $1.88 and 329). The register map is the same plus t
 side), so Rev 1's schematic is drawn for the DAC3101. The text below was written for the DAC3100; the rest of it
 holds for both.
 
+**The jack (user, 2026-12-25):** on the bottom edge near the left corner, about 10 mm in from the side, beside
+the left speaker grille: the cable leads down into a pocket, away from the side keys on the right, and hangs
+straight as the FM radio's antenna (`docs/radio.md`). The final board only; Rev 0 has no codec and no jack.
+
 **TI TLV320DAC3100** (SLAS671C): stereo DAC, a headphone driver with headset detection, a 1.3 W
 mono class-D speaker amplifier; I2C control (address 0x18), I2S audio in. About **$2.50-3.50**
 (to check on JLCPCB), plus a small 8 Ω speaker (about $1) and a 3.5 mm jack with its switch: over
