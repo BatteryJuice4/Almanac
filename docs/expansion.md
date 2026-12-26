@@ -97,6 +97,9 @@ Known modules (vendor 0x0001):
    settle, and reads the EEPROM (a few tries, as the contacts may still be bouncing).
 2. If the EEPROM is valid, the module is "ready": the PDA enables what the flags ask for
    (the UART at its speed; EXP_INT as a wake source) and, with flag bit 3, opens its app.
+   A module that was already in when the PDA started or woke from off does not open its app:
+   the user's app comes back, unless Settings > Parts > "Open a module's app on waking" is on
+   (`EXP_OPEN_ON_WAKE`, user 2026-12-25).
    Otherwise EXP_3V3 goes off again and the user is told "Unknown module".
 3. EXP_DET going high is a removal: the PDA turns EXP_3V3 off, releases the pins, and
    tells the module's app (which, if open, says so and goes back to the launcher).

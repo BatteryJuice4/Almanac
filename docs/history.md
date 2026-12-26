@@ -1467,4 +1467,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    the receiver fails; `exp_settle()` and `os_modal_wait_ms()` for it), the Radio module (product 0x000B) and a
    fake Si4735 in the simulator (`sim/radio_fake.c`: `exp insert radio`, script `radio ...`). Tests
    `tests/ui/radio.txt`, `tests/ui/radio_keys.txt` (the phone) and `tests/ui/radiowake.txt`. No schematic; untested on hardware.
+34. **Waking with a module in (2026-12-25, user):** the Almanac goes back to the app the user had instead of opening
+   the module's app again; Settings > Parts > "Open a module's app on waking" (off as it comes) brings the old way
+   back (`os/exp.c`, `apps/parts`). Test `tests/ui/expwake.txt`. Untested on hardware.
 

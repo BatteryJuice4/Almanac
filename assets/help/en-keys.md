@@ -260,6 +260,9 @@ How the device works and looks.
   in or connected is used; choose its name to pick another.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then choose one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
+- **Parts** lists what the device can do and where each thing comes from. With **Open a module's
+  app on waking** off (as it comes), the Almanac wakes to the app you were using; on, a module that is
+  plugged in opens its app each time the Almanac wakes from off.
 - **Software Update** installs a new version of the Almanac over Wi-Fi.
 - **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or
   in **safe mode**: card apps, their background runs and reminders stay off until the next

@@ -426,6 +426,7 @@ static const sub_t k_subs[] = {
     {"Small Screen", &closed_app, "lid outer clock", has_lid},
     {"Flashlight Brightness", &closed_app, "torch light", has_lid},
     {"Lid Light", &closed_app, "front light outer screen dark night", has_lid_light},
+    {"Open a module's app on waking", &parts_app, "expansion module wake turn on open app"},
     {"Battery History", &power_app, "chart"},
     {"Auto-off", &power_app, "sleep timeout minutes"},
     {"While It Is Off", &power_app, "background wake"},

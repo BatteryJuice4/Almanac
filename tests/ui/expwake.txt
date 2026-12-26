@@ -1,0 +1,22 @@
+# themes: both
+# Waking from off with a module plugged in (os/exp.c, Settings > Parts): as it comes, the
+# Almanac goes back to the app the user had; with "Open a module's app on waking" ticked the
+# module's app opens, as when it is plugged in.
+settime 2026-12-26T09:00
+exp insert radio                # plugged in now: opens Radio
+wait 200
+app memo
+wait 125000                     # auto-off
+tap 120 100                     # wakes: Memo Pad again, not Radio
+wait 300
+check expwake_back_$THEME
+app parts
+wait 50
+tap 12 186                      # Open a module's app on waking
+wait 50
+check expwake_parts_$THEME
+app memo
+wait 125000
+tap 120 100                     # wakes: Radio opens
+wait 300
+check expwake_opened_$THEME

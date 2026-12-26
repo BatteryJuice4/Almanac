@@ -4698,3 +4698,10 @@ AM, power-gated), and **a module** (product 0x000B: the chip, its own amplifier 
 for both, found with `part_src()`. **Approved by the user:** card apps get a radio API in `pda.h` (revision 69, with
 Lua and the Rust SDK), and a new presets file, `PDA/radio/presets.json`. The driver is its own public MIT repository
 (`github.com/BatteryJuice4/si4735-driver`, `third_party/si4735-driver`). Details: `docs/radio.md`.
+
+## 2026-12-25: waking with a module in goes back to the user's app (user)
+
+A module with the "open its app" flag that is already plugged in when the Almanac wakes from off used to open its app
+again on every wake. The user: waking goes back to the app they were using, with an OS setting to change it.
+**Settings > Parts > "Open a module's app on waking"**, off as it comes (`exp.open_on_wake`, `EXP_OPEN_ON_WAKE` in
+`os/exp.h`); plugging a module in still opens its app. Test `tests/ui/expwake.txt`.

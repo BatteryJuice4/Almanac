@@ -69,6 +69,9 @@ typedef enum {
 } exp_state_t;
 
 void exp_init(void); /* at boot: a module may already be in */
+/* Setting (bool, off by default): a module that is in when the device starts or wakes from
+ * off opens its app (EXP_FLAG_OPEN) as a new one would; off, the app the user had comes back. */
+#define EXP_OPEN_ON_WAKE "exp.open_on_wake"
 /* A module found at boot is identified when the first app's loop gets to it; this does it
  * now (an alarm that wakes the device and wants the Radio module, os/alarm.c). */
 void exp_settle(void);

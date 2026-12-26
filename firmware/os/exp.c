@@ -6,6 +6,7 @@
 
 #include "apps/apps.h"
 #include "hal.h"
+#include "os/cfg.h"
 #include "os/crc32.h"
 #include "os/os.h"
 #include "os/part.h"
@@ -18,6 +19,7 @@
 static exp_state_t s_state = EXP_NONE;
 static exp_module_t s_mod;
 static bool s_powered; /* EXP_3V3 on for the ready module */
+static bool s_at_start; /* the module was in when the OS started (a boot, or waking from off) */
 static bool s_keep;    /* exp_keep_on(): powered even with its app closed */
 static bool s_keep_boot; /* exp_keep_on_from_boot(): left on through exp_init() */
 static bool s_hold;    /* exp_app_hold(): powered for the running app (pda_module_*) */
@@ -242,6 +244,7 @@ void exp_app_stopped(const char *app)
 
 static void plugged(bool quiet)
 {
+    s_at_start = false; /* plugged in later: a real insertion */
     hal_exp_power(true); /* to read the EEPROM */
     s_powered = true;
     bool ok = false;
@@ -348,7 +351,8 @@ void exp_init(void)
     if (!s_keep) {
         hal_exp_power(false);
     }
-    if (hal_exp_present()) { /* handled once the first app runs */
+    s_at_start = hal_exp_present();
+    if (s_at_start) { /* handled once the first app runs */
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
     }
 }
@@ -369,8 +373,11 @@ bool exp_handle(const evt_t *e)
     switch (e->ctl.id) {
     case HAL_EXP_EV_DETECT: {
         bool in = hal_exp_present(); /* the settled state, not the edge */
+        s_at_start = s_at_start && in; /* out before it was handled: the next one is new */
         if (in && s_state == EXP_NONE) {
-            plugged(false);
+            /* In since the start (waking from off): back to the app the user had, unless
+             * Settings > Parts says to open the module's app (EXP_OPEN_ON_WAKE). */
+            plugged(s_at_start && !cfg_get_bool(EXP_OPEN_ON_WAKE, false));
         } else if (!in && s_state != EXP_NONE) {
             unplugged();
         }
