@@ -322,6 +322,11 @@ schematic" works from here on); the board file is now the source and `place.py` 
   (https://suddendocs.samtec.com/prints/hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf, rev AA): two pad rows, two 1.40 mm
   locating holes and two 0.81 mm solder tabs (paste in hole) that come through on the front, kept clear there.
   The **final board uses the -S version** (30 µ" gold, for many insertions; user, 2026-12-25); Rev 0 the in-stock -L.
+- **The slot board (user, 2026-12-25):** the socket now sits on a small board of its own (`hardware/slot`: 30 x 15 mm,
+  1.0 mm, 40 castellated pads at 1.27 mm), soldered by hand onto J9, which is now its land pattern
+  (`almanac:SlotBoard_Land_40`, each pad a socket pin, so the netlist is unchanged) with clearance holes for the
+  socket's posts and tabs. It lifts the cartridge 1 mm: its inner face 3.2 mm above our board, about 2.6 mm for a
+  module's inner-face parts. J9's place is the same (mouth at y 22); the land reaches y 38.4, clear of the battery.
 - **The battery moved down 10 mm** (now 40-74 mm) to make the bay deeper; J1, J10 and J2 moved below it.
 - **NFC + Qi: one combined coil lying on the battery** (drawn on B.Fab, centred on the battery, about 8 mm
   above the board's centre): J7 (NFC) moved beside it at the battery's top-left, J10 (Qi) below it.
@@ -329,8 +334,9 @@ schematic" works from here on); the board file is now the source and `place.py` 
   side; the back's NFC and card test points beside the slot.
 - Note for the case: the infrared receiver's three through-hole pins (U14) come through inside the bay: trim
   them short; the bay's floor (a plastic sheet) covers them. The socket holds the cartridge's board with its centre
-  line 3.00 mm above ours, so its inner face is about 2.2 mm up (Samtec's drawing; an earlier note here said
-  1.25 mm, which was wrong).
+  line 3.00 mm above its seat (Samtec's drawing; an earlier note here said 1.25 mm, which was wrong); with the slot
+  board, 4.0 mm above ours. The case's back covers the bay's lower 10 mm (a lip, user 2026-12-25) and holds the
+  springy tabs of the click detent (`docs/expansion.md`).
 - **Side keys and buzzer (user, 2026-12-25):** power, volume + and volume − are on the right edge (vol + at
   y 46 mm, vol − at 54, power at 66), three Omron B3U-3000P side-pressed switches on the back with their plungers
   at the board edge (hand-fitted); SW1 left the front. The buzzer BZ1 moved to the bottom edge near the centre

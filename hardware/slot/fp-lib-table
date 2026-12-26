@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "almanac") (type "KiCad") (uri "${KIPRJMOD}/../rev0/almanac.pretty") (options "") (descr "Almanac's own footprints (rev0/footprints.py)"))
+)

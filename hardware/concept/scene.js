@@ -9,6 +9,7 @@ import { Brush, Evaluator, SUBTRACTION, ADDITION } from 'three-bvh-csg';
 const P = new URLSearchParams(location.search);
 const VIEW = P.get('view') || 'front';
 const MODULE = P.get('module') || 'flush';     // flush | long | none
+const LIFT = +(P.get('lift') || 0);            // mm the cartridge is drawn pulled out
 const W = 86, H = 136, D = 17.5;
 const TOP = H / 2, BACK = -D / 2, FRONT = D / 2;
 // case coordinates from the top-left corner seen from the front -> scene
@@ -48,6 +49,9 @@ let body = brush(rbox(W, H, D, 3.2, 6), 0, 0, 0, caseMat);
 const BAY_W = 60, BAY_H = 26, BAY_FLOOR = BACK + 10.0;     // 10 mm deep behind the board (user: 17-18 mm thick)
 body = ev.evaluate(body, brush(box(BAY_W, BAY_H + 10, (BAY_FLOOR - BACK) + 10), 0, TOP - BAY_H / 2 + 5,
     (BAY_FLOOR + BACK - 10) / 2, caseMat), SUBTRACTION);
+// the case lip (user, 2026-12-25): the back covers the bay's lower 10 mm, like a GBA over its cartridges; 1.2 mm thick
+const LIP_H = 10, LIP_T = 1.2;
+body = ev.evaluate(body, brush(box(BAY_W + 0.4, LIP_H, LIP_T), 0, TOP - BAY_H + LIP_H / 2, BACK + LIP_T / 2, caseMat), ADDITION);
 // screen window (LS044Q7DH01 active area 67.2 x 89.6, centred on the panel glass)
 const SCR_X = bx(40.0), SCR_Y = by(57.4), SCR_W = 67.2, SCR_H = 89.6;
 body = ev.evaluate(body, brush(box(SCR_W + 2.2, SCR_H + 2.2, 4), SCR_X, SCR_Y, FRONT, caseMat), SUBTRACTION);
@@ -174,17 +178,27 @@ decal(40, 8, (g) => {
 function cartridge(kind) {
   const g = new THREE.Group();
   const mat = kind === 'long' ? cart2Mat : cartMat;
-  const inH = BAY_H - 0.6, depth = BAY_FLOOR - BACK - 0.3;
-  const lower = new THREE.Mesh(rbox(BAY_W - 0.6, inH, depth, 1.0, 3), mat);
-  lower.position.set(0, TOP - inH / 2, BACK + depth / 2); g.add(lower);
+  // the part showing above the lip at full depth; under the lip 1.4 mm thinner (docs/expansion.md)
+  const inH = BAY_H - 0.6, depth = BAY_FLOOR - BACK - 0.3, upH = BAY_H - LIP_H, loH = LIP_H - 0.6, loD = depth - 1.4;
+  const upper0 = new THREE.Mesh(rbox(BAY_W - 0.6, upH + 1, depth, 1.0, 3), mat);
+  upper0.position.set(0, TOP - (upH + 1) / 2, BACK + depth / 2); g.add(upper0);
+  const lower = new THREE.Mesh(rbox(BAY_W - 0.6, loH + 1, loD, 0.6, 3), mat);
+  lower.position.set(0, TOP - BAY_H + 0.6 + (loH + 1) / 2, BAY_FLOOR - 0.3 - loD / 2); g.add(lower);
+  // the detent notches, one in each side, 5 mm above the shell's bottom end; and the plug below the shell
+  for (const sx of [-1, 1]) { const n = new THREE.Mesh(box(0.5, 2.0, loD - 1.2), darkMat);
+    n.position.set(sx * ((BAY_W - 0.6) / 2 - 0.2), TOP - BAY_H + 5.6, lower.position.z); g.add(n); }
+  const plug = new THREE.Mesh(box(17.25, 7, 1.6), new THREE.MeshStandardMaterial({ color: 0x2e6b3a, roughness: 0.6 }));
+  plug.position.set(0, TOP - BAY_H + 0.6 - 3.5, BAY_FLOOR - 4.0); g.add(plug);
+  const fingers = new THREE.Mesh(box(16.4, 3.8, 1.62), new THREE.MeshStandardMaterial({ color: 0xc9a23a, roughness: 0.3, metalness: 0.8 }));
+  fingers.position.set(0, TOP - BAY_H + 0.6 - 7 + 1.9, BAY_FLOOR - 4.0); g.add(fingers);
   if (kind === 'flush') {
     // finger grip ridges at the top and a label
-    decal(BAY_W - 12, 5, (c) => { c.fillStyle = '#21485b'; for (let i = 0; i < 4; i++) c.fillRect(0, 0.6 + i * 1.2, BAY_W - 12, 0.45); },
-      0, TOP - 2.6, BACK - 0.03, Math.PI);
-    decal(36, 12, (c) => { c.fillStyle = '#e8ecef'; c.fillRect(0, 0, 36, 12);
-      c.fillStyle = '#1d3e4f'; c.font = '600 3.4px Helvetica, Arial, sans-serif'; c.textAlign = 'center';
-      c.fillText('FM / AM Radio', 18, 5.6); c.font = '2px Helvetica, Arial, sans-serif'; c.fillText('Almanac module', 18, 9); },
-      0, TOP - inH / 2 - 2.5, BACK - 0.06, Math.PI);
+    g.add(decal(BAY_W - 12, 5, (c) => { c.fillStyle = '#21485b'; for (let i = 0; i < 4; i++) c.fillRect(0, 0.6 + i * 1.2, BAY_W - 12, 0.45); },
+      0, TOP - 2.6, BACK - 0.03, Math.PI));
+    g.add(decal(34, 8, (c) => { c.fillStyle = '#e8ecef'; c.fillRect(0, 0, 34, 8);
+      c.fillStyle = '#1d3e4f'; c.font = '600 3.2px Helvetica, Arial, sans-serif'; c.textAlign = 'center';
+      c.fillText('FM / AM Radio', 17, 3.9); c.font = '1.8px Helvetica, Arial, sans-serif'; c.fillText('Almanac module', 17, 6.6); },
+      0, TOP - 10.3, BACK - 0.06, Math.PI));
   } else {
     // a longer module: the same lower part, a bigger outside part above the device's top edge
     const outH = 34, outD = 21, outW = 70;
@@ -196,18 +210,21 @@ function cartridge(kind) {
     cap.position.copy(ant.position).y += 21; g.add(cap);
     const sma = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 3, 6), metalMat);
     sma.position.set(outW / 2 - 7, TOP + outH + 0.5, ant.position.z); g.add(sma);
-    decal(40, 14, (c) => { c.fillStyle = '#efeaf3'; c.fillRect(0, 0, 40, 14);
+    g.add(decal(40, 14, (c) => { c.fillStyle = '#efeaf3'; c.fillRect(0, 0, 40, 14);
       c.fillStyle = '#3d2a52'; c.font = '600 3.4px Helvetica, Arial, sans-serif'; c.textAlign = 'center';
       c.fillText('LoRa Mesh', 20, 6); c.font = '2px Helvetica, Arial, sans-serif'; c.fillText('Almanac module', 20, 10); },
-      -6, TOP + outH / 2, upper.position.z - outD / 2 - 0.06, Math.PI);
+      -6, TOP + outH / 2, upper.position.z - outD / 2 - 0.06, Math.PI));
   }
   return g;
 }
-if (MODULE !== 'none') scene.add(cartridge(MODULE));
-// the slot: an opening in the bay's bottom wall at the module board's height (the socket is behind it); the
-// socket holds the card's centre line 3.00 mm above our board (Samtec HSEC8-RA drawing), its board 1.6 mm thick
+if (MODULE !== 'none') { const c = cartridge(MODULE); c.position.y = LIFT; scene.add(c); }
+// the slot: an opening in the bay's bottom wall at the module board's height (the socket is behind it, on the
+// slot board); the card's centre line 4.0 mm above our board (Samtec's 3.00 mm plus the 1.0 mm slot board)
 { const slit = new THREE.Mesh(box(27.5, 0.6, 2.4), darkMat);
-  slit.position.set(0, TOP - BAY_H + 0.29, BAY_FLOOR - 3.0); scene.add(slit); }
+  slit.position.set(0, TOP - BAY_H + 0.29, BAY_FLOOR - 4.0); scene.add(slit); }
+// the click detent: a springy tab on each side wall of the bay, 5 mm above the bay's bottom (under the lip)
+for (const sx of [-1, 1]) { const t = new THREE.Mesh(box(0.8, 2.0, 2.4), darkMat);
+  t.position.set(sx * (BAY_W / 2 - 0.4), TOP - BAY_H + 5, BACK + 4.5); scene.add(t); }
 
 // ---------- lights and camera ----------
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
@@ -218,7 +235,7 @@ const under = new THREE.DirectionalLight(0xffffff, 1.6); under.position.set(30, 
 const over = new THREE.DirectionalLight(0xffffff, 0.8); over.position.set(-30, 160, -30); scene.add(over);
 
 const aspect = innerWidth / innerHeight;
-const extraTop = MODULE === 'long' ? 70 : 0;
+const extraTop = MODULE === 'long' ? 70 : LIFT ? LIFT + 6 : 0;
 let cam;
 const ortho = (halfH, cyc = 0) => { const c = new THREE.OrthographicCamera(-halfH * aspect, halfH * aspect, halfH + cyc, -halfH + cyc, 1, 2000); return c; };
 const span = (H + extraTop) / 2 + 8, mid = extraTop / 2;
@@ -230,7 +247,7 @@ switch (VIEW) {
   case 'top': cam = ortho(D / 2 + 14 + (MODULE === 'long' ? 8 : 0)); cam.position.set(0, 500, 0); cam.up.set(0, 0, -1); break;
   case 'bottom': cam = ortho(D / 2 + 14); cam.position.set(0, -500, 0); cam.up.set(0, 0, 1); break;
   case 'front34': cam = new THREE.PerspectiveCamera(24, aspect, 1, 3000); cam.position.set(170, 120, 330).multiplyScalar(MODULE === 'long' ? 1.3 : 1); break;
-  case 'back34': cam = new THREE.PerspectiveCamera(24, aspect, 1, 3000); cam.position.set(-190, 140, -320).multiplyScalar(MODULE === 'long' ? 1.3 : 1); break;
+  case 'back34': cam = new THREE.PerspectiveCamera(24, aspect, 1, 3000); cam.position.set(-190, 140, -320).multiplyScalar(MODULE === 'long' ? 1.3 : LIFT ? 1.15 : 1); break;
 }
 if (VIEW === 'top' || VIEW === 'bottom') cam.lookAt(0, VIEW === 'top' ? 200 : -200, 0);
 else cam.lookAt(0, VIEW.endsWith('34') ? extraTop / 2 : 0, 0);

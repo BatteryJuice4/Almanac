@@ -69,7 +69,9 @@ _SOURCING = {
     ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)", hand=True),
     ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)", hand=True),
     "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)", hand=True),
-    "J2": _src("C42431798", hand=True), "J9": _src("C4808067", "HSEC8-120-01-L-RA-TR", hand=True),  # back side
+    "J2": _src("C42431798", hand=True),  # back side
+    "J9": _src("", "Almanac slot board (hardware/slot)", note="our own small board: the socket (LCSC C4808067) on it",
+               hand=True),  # back side
     "J5": _src("C563728"), "J6": _src("C114218"),
     # not at LCSC
     "J3": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)", hand=True),
@@ -1502,11 +1504,14 @@ def block11(path, page):
     R("R60", "10k", (228.6, 160.02), VX, glab("X_INT"), "the module's open-drain INT", lcsc="C25744")
 
     # The connector (user, 2026-12-25): a card-edge cartridge slot at the top of the back; the module's board
-    # edge is the plug. Samtec HSEC8-120-01-L-RA, 2 x 20 at 0.8 mm. Grounds between the groups; 25-38 reserved.
+    # edge is the plug. Samtec HSEC8-120-01-L-RA, 2 x 20 at 0.8 mm, on the slot board (hardware/slot), which is
+    # soldered here by its castellated edge, pin for pin: J9's pads are the socket's pins. Grounds between the
+    # groups; 25-38 reserved.
     J = "Connector_Generic:Conn_02x20_Odd_Even"
     j9 = (88.9, 139.7)
-    s.symbol(J, "J9", "module slot", j9, footprint="almanac:Samtec_HSEC8-120-01-x-RA",
-             props={"Note": "pin order in docs/expansion.md; final board: -S (30 u-inch gold)"},
+    s.symbol(J, "J9", "module slot", j9, footprint="almanac:SlotBoard_Land_40",
+             props={"Note": "the slot board (hardware/slot: HSEC8-120-01-L-RA on 1.0 mm, castellated) soldered "
+                            "here; pin order in docs/expansion.md"},
              ref_at=(j9[0] + 1.27, j9[1] - 27.94), val_at=(j9[0] + 1.27, j9[1] + 27.94))
     pins = {"1": "GND", "2": "GND", "3": "VBAT", "4": "VBAT", "5": "EXP_3V3", "6": "EXP_3V3", "7": "GND",
             "8": "GND", "9": "X_SDA", "10": "X_SCL", "11": "X_INT", "12": "X_DET", "13": "GND", "14": "GND",

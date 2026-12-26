@@ -4793,3 +4793,16 @@ of width, 5 mm of thickness and 12-14 mm of depth); the cable leads down into a 
 hangs straight as the FM radio's antenna; and on the left it is away from the power and volume keys on the right.
 Rev 0 has no codec, so no jack (its sound goes through the audio module or Bluetooth). Shown in the concept
 renders (`hardware/concept/`).
+
+## 2026-12-25: The slot board, the case lip and the click detent (user)
+- **The slot board is built** (the user: if it gives module makers more freedom). It is **soldered**, not plugged
+  in: a 1.0 mm board carrying the socket, with 40 castellated pads soldered to the main board's J9. It lifts the
+  cartridge 1 mm (inner-face parts up to about 2.6 mm), and a later socket needs only a new slot board. A plug-in
+  slot board (a board-to-board connector) was set aside: about 4 mm inner but a 19 mm device, or 3 mm outer at
+  17.5 mm. **The device stays 17.5 mm.** Estimated $1.50 a board (over the $1 line: accepted with the choice).
+  `hardware/slot`.
+- **The back of the case covers the lower half of the bay (about 10 mm)**, like a Game Boy Advance over its
+  cartridges, so a heavy module can't lever on the socket or the board. Under the lip a cartridge is 1.4 mm
+  thinner (outer-face parts up to 3.1 mm there, 4.5 mm above it).
+- **A click detent holds a module in**: springy tabs on the bay's side walls catch a notch in each side of the
+  cartridge's shell; it clicks in and comes out with a firm pull, no button. Sizes in `docs/expansion.md`.

@@ -44,7 +44,7 @@ def pad(num, x, y, w, h, layers=("F.Cu", "F.Paste", "F.Mask"), shape="roundrect"
 def footprint(name, descr, tags, body, court, pads, extra=(), attr="smd"):
     """body / court: (x0, y0, x1, y1) of the part's outline and its courtyard."""
     bx0, by0, bx1, by1 = body
-    cx0, cy0, cx1, cy1 = court
+    cx0, cy0, cx1, cy1 = court or body  # None: no courtyard (a footprint that is a board's own edge)
     items = [
         f'(footprint "{name}"', '\t(version 20260206)', '\t(generator "almanac_footprints")', '\t(layer "F.Cu")',
         f'\t(descr "{descr}")', f'\t(tags "{tags}")',
@@ -54,7 +54,7 @@ def footprint(name, descr, tags, body, court, pads, extra=(), attr="smd"):
         text("Description", descr, (0, 0), "F.Fab", hide=True),
         f'\t(attr {attr})',
         rect(bx0, by0, bx1, by1, "F.Fab", 0.1),
-        rect(cx0, cy0, cx1, cy1, "F.CrtYd", 0.05),
+        *([rect(cx0, cy0, cx1, cy1, "F.CrtYd", 0.05)] if court else []),
         f'\t(fp_text user "${{REFERENCE}}" (at 0 {f((by0 + by1) / 2)} 0) (layer "F.Fab")'
         ' (effects (font (size 0.5 0.5) (thickness 0.08))))',
         *extra, *pads, ')']
@@ -145,8 +145,70 @@ def hsec8_120_ra():
               (-12.3, -0.3, 12.3, 11.75), (-12.55, -0.55, 12.55, 12.0), pads, extra, attr="smd")
 
 
+# ---- The slot board (user, 2026-12-25): the HSEC8 socket on a 1.0 mm board of its own, 30 x 15 mm, soldered to the
+# main board by 40 castellated pads (half holes) along its three closed edges. It lifts the cartridge 1 mm, so a
+# module has about 2.6 mm for parts on its inner face. Same frame as hsec8_120_ra(): the mouth edge at y 0, x
+# centred, the board toward +y. Pins 1-9 on the +x side (front to back), 10-31 along the back edge (+x to -x),
+# 32-40 on the -x side (back to front): each socket pin's own pad, so the boards' netlists match pin for pin.
+SLOT_W, SLOT_D, SLOT_PITCH = 30.0, 15.0, 1.27
+
+
+def slot_positions():
+    """(pin, x, y, side) of each castellation's centre, on the slot board's edge."""
+    out = []
+    for j in range(9):
+        out.append((str(1 + j), SLOT_W / 2, 3.0 + SLOT_PITCH * j, "R"))
+    for k in range(22):
+        out.append((str(10 + k), SLOT_PITCH * (10.5 - k), SLOT_D, "B"))
+    for j in range(9):
+        out.append((str(32 + j), -SLOT_W / 2, 3.0 + SLOT_PITCH * (8 - j), "L"))
+    return out
+
+
+def _edge_pad(num, x, y, side, along, across, out=0.0, kind="smd", drill=None):
+    dx, dy = {"R": (1, 0), "L": (-1, 0), "B": (0, 1)}[side]
+    w, h = (across, along) if side in "RL" else (along, across)
+    x, y = x + dx * out, y + dy * out
+    if kind == "smd":
+        return pad(num, x, y, w, h)
+    return (f'\t(pad "{num}" thru_hole roundrect (at {f(x)} {f(y)}) (size {f(w)} {f(h)}) (drill {f(drill)})'
+            f' (property pad_prop_castellated) (layers "*.Cu" "*.Mask") (roundrect_rratio 0.25))')
+
+
+def slot_board_castellated_40():
+    # No courtyard: this footprint is the slot board's own edge, with the socket inside it.
+    # On the slot board: 0.6 mm plated holes cut in half by the board edge (JLCPCB's castellated holes: hole >= 0.5,
+    # hole to hole >= 0.5 at this 1.27 pitch). The board edge itself is drawn in the slot board's own .kicad_pcb.
+    pads = [_edge_pad(n, x, y, sd, 0.85, 1.6, kind="pth", drill=0.6) for n, x, y, sd in slot_positions()]
+    footprint("SlotBoard_Castellated_40", "Almanac slot board edge: 40 castellated pads, 1.27 mm, around a 30 x 15 "
+              "mm board (hardware/slot)", "Almanac castellated slot board",
+              (-SLOT_W / 2, 0, SLOT_W / 2, SLOT_D), None, pads, attr="through_hole")
+
+
+def slot_board_land_40():
+    # On the main board: the slot board's land pattern, pads 0.85 x 1.8 reaching 0.8 mm under its edge and 1.0 mm
+    # out for the solder fillet; clearance holes for what comes through the slot board's underside: the socket's
+    # locating posts (1.40 mm, about 1.5 mm below its seat: Samtec's drawing) and its two soldered tabs.
+    pads = [_edge_pad(n, x, y, sd, 0.85, 1.8, out=0.1) for n, x, y, sd in slot_positions()]
+    for x in (-10.70, 10.70):
+        pads.append(f'\t(pad "" np_thru_hole circle (at {f(x)} 9) (size 1.9 1.9) (drill 1.9) (layers "*.Cu" "*.Mask"))')
+    for x in (-9.75, 9.75):
+        pads.append(f'\t(pad "" np_thru_hole circle (at {f(x)} 2) (size 1.6 1.6) (drill 1.6) (layers "*.Cu" "*.Mask"))')
+    extra = [rect(-SLOT_W / 2, 0, SLOT_W / 2, SLOT_D, "F.SilkS", 0.12),
+             line((-12.3, -0.3), (12.3, -0.3), "Dwgs.User", 0.1),
+             f'\t(fp_text user "slot board here; cartridge mouth this edge" (at 0 1.2 0) (layer "F.Fab")'
+             ' (effects (font (size 0.7 0.7) (thickness 0.1))))',
+             circle((SLOT_W / 2 - 1.6, 1.6), 0.25, "F.SilkS", 0.12, fill=True)]  # pin 1's side
+    footprint("SlotBoard_Land_40", "Land pattern for the Almanac slot board (hardware/slot): 40 pads at 1.27 mm "
+              "around 30 x 15 mm, soldered to its castellations; holes for the HSEC8 socket's posts and tabs",
+              "Almanac slot board land castellated",
+              (-SLOT_W / 2, -0.3, SLOT_W / 2, SLOT_D), (-SLOT_W / 2 - 1.3, -0.55, SLOT_W / 2 + 1.3, SLOT_D + 1.3),
+              pads, extra)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra):
+    for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra, slot_board_castellated_40,
+               slot_board_land_40):
         fn()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.kicad_mod"))))

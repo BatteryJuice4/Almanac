@@ -8,10 +8,12 @@ bay at the top of the back (10 mm deep behind the board, user 2026-12-25). The s
 (`tests/ui/ref/ls044_launcher.png`).
 
 - `img/sheet-views.png`: front, back (a flush module), both sides, top and bottom edges.
-- `img/sheet-34.png`: three-quarter views, and the empty bay with the slot at its bottom.
+- `img/sheet-34.png`: three-quarter views, and the empty bay (the case's lip covers its lower half).
 - `img/sheet-long.png`: a longer module that stands up past the top edge (an antenna).
+- `img/sheet-lip.png`: a module pulled out: the case's lip over the bay's lower half (user, 2026-12-25), the
+  cartridge thinner under it, a click-detent notch in each side, the plug below the shell.
 
 Rebuild: `npm install three three-bvh-csg three-mesh-bvh` in a scratch folder with these files and `screen.png`,
 serve it (`python3 -m http.server 8765`), then `node shoot.cjs '[["front","view=front&module=flush",700,1000]]'`
-(views: front, back, left, right, top, bottom, front34, back34; module: flush, long, none). Uses Playwright with
+(views: front, back, left, right, top, bottom, front34, back34; module: flush, long, none; lift: mm pulled out). Uses Playwright with
 the system Chromium.

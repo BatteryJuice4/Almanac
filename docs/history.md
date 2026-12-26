@@ -1521,3 +1521,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    clean, DRC with no overlaps, new pictures and STEP. Parts workbook: $157.58. The cartridge's size rules in
    `docs/expansion.md` from Samtec's drawings (card 2.2 mm above our board, not 1.25: the slot board is left for the
    user to confirm).
+
+42. **The slot board, the case lip, the click detent; the headphone jack (2026-12-25, user):** `hardware/slot`
+   (gen.py: schematic and first board; the HSEC8 socket on a 30 x 15 mm, 1.0 mm board with 40 castellated pads),
+   footprints `SlotBoard_Castellated_40` and `SlotBoard_Land_40` (rev0/footprints.py); Rev 0's J9 is now the land
+   pattern (netlist unchanged). ERC 0 on both boards; DRC: no overlaps (unrouted). The case covers the bay's lower
+   10 mm and a click detent holds a module (`docs/expansion.md` size rules). The final board's headphone jack on the
+   bottom edge near the left corner. Concept renders: the lip, a pulled-out view (`sheet-lip.png`), the jack.
+   Parts workbook: the slot board, $159.08.

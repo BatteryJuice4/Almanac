@@ -51,23 +51,32 @@ runs shortest, so the Almanac sees a module only when it is fully in. The edge n
 bevelled), and Samtec's recommended mating card layout (`hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf` sheet 3, Fig. 5);
 the 14 reserved places leave room for later modules (audio, a second UART, USB) without a new connector.
 
-### The cartridge's size (from Samtec's drawings, 2026-12-25)
+### The cartridge's size (from Samtec's drawings; user, 2026-12-25)
 
 - **The plug:** the module board's edge, **17.25 mm wide** (dimension "M" for 20 positions), inserted **6.4 mm**,
   1.575 ± 0.152 mm thick (a 1.6 mm board), the edge chamfered 30° down to 0.45 mm. Fingers 0.55 mm wide at
-  0.8 mm, 3.8 mm long (the short ones 2.8 mm: EXP_DET's). **No key slot:** Samtec's 10-, 20- and 30-position cards
-  have none, so the **cartridge's shell keys it** (shaped so it only goes in one way round), not the board.
-- **Its height in the device:** the socket holds the card's centre line **3.00 mm** above the Almanac's board
-  (`hsec8-1xx-xx-x-ra-xx-xx-mkt.pdf` Fig. 1; body 5.20 mm tall, slot opening 1.75 mm), so the module board's
-  inner face is about **2.2 mm** above ours. Under it: an insulating floor (a 0.2-0.5 mm plastic sheet lying on
-  our board, which has nothing on its back in the bay) and 0.3 mm of air, which leaves **about 1.4-1.7 mm for parts
-  on the module's inner face** (0402 parts, QFN, SOT-23; not tall connectors or cans). This replaces the 1.25 mm
-  figure first written in `hardware/rev0/README.md`.
-- **Its outer face:** in a 17.5 mm device (user, 2026-12-25) the bay is 10 mm deep behind our board: card from
-  2.2 to 3.8 mm, **parts on the outer face up to about 5.4 mm**, then the cartridge's 0.7 mm shell.
-- **Flush or longer (user, 2026-12-25):** a flush cartridge fills the bay (about 60 x 21 mm seen from the back) and
-  ends at the case's top edge; a longer one (a radio with its antenna, a camera) carries on past the top edge with
-  the same plug and the same depth, and may be thicker above the case.
+  0.8 mm, 3.8 mm long (the short ones 2.8 mm: EXP_DET's). The plug sticks out **about 7 mm below the shell's
+  bottom end** (6.4 mm in the socket, a little clearance). **No key slot:** Samtec's 10-, 20- and 30-position
+  cards have none, so the **cartridge's shell keys it** (shaped so it only goes in one way round).
+- **The slot board** (`hardware/slot`): the socket sits on a 1.0 mm board soldered onto the main board's back, so
+  the card's centre line is **4.0 mm** above our board (3.00 mm above the socket's seat, Samtec's
+  `hsec8-1xx-xx-x-ra-xx-xx-mkt.pdf` Fig. 1, plus the slot board). The module board's **inner face is 3.2 mm** up.
+  Under it: an insulating floor (a 0.3 mm plastic sheet on our board, which has nothing on its back in the bay)
+  and 0.3 mm of air, which leaves **about 2.6 mm for parts on the module's inner face**.
+- **Its outer face:** in the 17.5 mm device the bay is 10 mm deep behind our board: card from 3.2 to 4.8 mm,
+  **parts on the outer face up to 4.5 mm**, then the cartridge's 0.7 mm shell.
+- **The case lip** (like a Game Boy Advance; user, 2026-12-25): the back of the case covers the **lower 10 mm** of
+  the bay (from the socket's mouth up), so a heavy module can't lever on the socket or the main board. The lip is
+  1.2 mm of plastic with 0.2 mm of clearance, so **under it the cartridge is 1.4 mm thinner: outer-face parts up
+  to 3.1 mm** there, the full 4.5 mm above it.
+- **The click detent** (user, 2026-12-25): a springy tab on each side wall of the bay, under the lip, catches a
+  notch in each side of the cartridge's shell: **2.0 mm long, 0.8 mm deep, sloped both ways (45°), centred 5 mm
+  above the shell's bottom end**, so it clicks in and comes out with a firm pull. The force is tuned with printed
+  samples (it should hold more than the socket's own grip).
+- **Flush or longer:** a flush cartridge fills the bay (about 60 x 21 mm seen from the back: the lower 10 mm under
+  the lip, the top 11 mm showing, its label there) and ends at the case's top edge; a longer one (a radio with its
+  antenna, a camera) carries on past the top edge with the same plug, lip zone and detent, and may be thicker
+  above the case.
 
 The board keeps an unpowered module off its buses by itself: I2C passes through two 2N7002
 switches gated by EXP_3V3 (with 4.7k pull-ups to EXP_3V3 on the module's side), and SPI, the
