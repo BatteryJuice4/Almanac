@@ -1,7 +1,7 @@
 # Expansion modules (version 1)
 
-A module plugs into the expansion connector on the back of the Almanac (in the spirit of
-Springboard). The PDA powers it, reads its ID EEPROM, and opens the app that goes with it.
+A module slides into the **cartridge slot at the top rear** of the Almanac (a card-edge connector; the module's
+board edge is the plug: `docs/decisions.md` 2026-12-25). The PDA powers it, reads its ID EEPROM, and opens the app that goes with it.
 The first module is the Meshtastic radio (`docs/meshtastic.md`, later in Phase 8); ideas
 for more are in `docs/modules.md`.
 

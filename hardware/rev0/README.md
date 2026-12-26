@@ -312,6 +312,9 @@ from the schematic (every pad has its net, each footprint is linked to its symbo
 schematic" works from here on); the board file is now the source and `place.py` refuses to run over it without
 `--force`. Pictures: `img/placement-front.png` (the screen side) and `img/placement-back.png` (seen from behind).
 **The outline, connector positions and holes are a proposal: they wait for the user's say (CLAUDE.md §10 rule 7).**
+**To redraw (user, 2026-12-25, `docs/decisions.md`):** J9 becomes a card-edge cartridge slot at the top of the
+back, behind the infrared parts; the NFC antenna moves from the top of the back to a combined NFC + Qi coil centred
+over the battery. USB-C stays at the bottom edge.
 - **Board 80 x 130 mm**, 2 layers, 1.6 mm, 3 mm corners: the 4.4" panel portrait (75.2 x 94.8) with 10 mm above it
   for the infrared parts and card socket and 25 mm below for the buttons; a case about 86 x 136 mm. Four M2 holes:
   three corners and (52.5, 126.5), since the module takes the bottom-right corner.

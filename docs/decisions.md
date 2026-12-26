@@ -4731,3 +4731,20 @@ figure: they load into the app heap only while they run (Chat 1.9's 677 KB passe
   almanac.computer, almanac.tools. A first look found no live "Almanac" registration for software or handhelds in
   the US (Apple's VISUAL ALMANAC, 1989, and Accrue's ALMANAC, 2016, both cancelled; Trademarkia, to confirm in the
   USPTO's own search); the EU, UK and Canada are still to search.
+
+## 2026-12-25: Modules slot in like cartridges; NFC and Qi stacked on the back (user)
+- **The expansion connector is a card-edge slot** at the **top rear**, behind the infrared parts, so a module slides
+  in like a game cartridge; the module's own board edge is the plug. (No USB-C module connector was ever recorded;
+  the parts list had it "TBD". A USB-C one was set aside: a charger or PC cable plugged in by mistake would put
+  5-20 V on the bus pins, and a port shaped like USB that isn't USB breaks USB-IF's rules.) The 18 signals of
+  `docs/expansion.md` stay; on the module's edge the GND fingers are longest (they meet first) and EXP_DET's
+  shortest (it meets last), so a module is powered only once it is fully in. Still to choose: the socket part
+  (parallel to the board, opening at the top edge), the cartridge's size and the case's slot.
+- **The main USB-C stays at the bottom edge** (as drawn).
+- **NFC and Qi share one place: a combined coil, centred on the back over the battery** (user), so two Almanacs held
+  back to back, or an Almanac and a phone, line up for beaming. This **replaces the 2026-11-26 placement** (separate,
+  the NFC loop at the top of the back, which the cartridge slot now takes). Ready-made combined coils exist:
+  Würth WE-WPCC (760308 series, Qi 5/15 W + NFC on one ferrite) and TDK's WR...-NF receivers (one listed as being
+  discontinued). The clamps, the four-state check and "NFC listening off on a pad" stay. Rev 0: its Qi part is a
+  ready-made module with its own coil, so either the module's coil is replaced by a combined coil's Qi winding, or
+  Rev 0 keeps the module's coil with an NFC loop laid around it; chosen with the parts in hand.

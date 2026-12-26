@@ -53,7 +53,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Sound (Rev 1) | **TI TLV320DAC3100** codec + small 8 Ω speaker + 3.5 mm headphone jack (user, 2026-12-16; ~$3.50–4.50 together) | I2S from PIO, jack detection; Rev 1 pins chosen with its schematic. Bluetooth headphones (A2DP) on every board with the RM2. `docs/audio-out.md` |
 | FM/AM radio (Rev 1) | **Skyworks Si4735-D60** (I2C 0x11), FM with RDS, AM, SW, LW (user, 2026-12-25) | Audio into the TLV320DAC3100; FM antenna = the headphone cable, AM a ferrite loopstick; power-gated. The cheaper "Lite" and Rev 0 get it as a module (0x000B). `docs/radio.md` |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
-| Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
+| Expansion | **Card-edge cartridge slot at the top rear** (user, 2026-12-25): I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
 | Wireless charging | Qi receiver with 5 V out (e.g. TI BQ51013B, Renesas P9222), internal (2026-11-24) | Feeds the BQ25185 input, ORed with USB VBUS; a status pin tells the firmware. Coil and NFC antenna share the back: needs care (NFC detuning near the coil) |
 
@@ -426,7 +426,8 @@ Record the outcome in `docs/decisions.md` when resolved.
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
-3. **NFC antenna and Qi coil** (Phase 12): placement decided 2026-11-26 (below); still
+3. **NFC antenna and Qi coil** (Phase 12): **stacked as one combined coil, centred on the back** (user, 2026-12-25;
+   replaces the 2026-11-26 placement below); still
    open: the Qi receiver part, the induced-voltage check and NFC protection near the
    coil, and the NFC/Qi pins in `pins.h`. **Decided 2026-12-25 (user):** BQ51013C on the final board; NFC clamps
    (voltage to choose from the antenna's swing) and the four-state check at bring-up (`docs/parts-proposals.md`).
