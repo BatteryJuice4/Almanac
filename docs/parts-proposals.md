@@ -1,5 +1,7 @@
 # Parts proposals: front light, Qi receiver, NFC near the coil
 
+**All three accepted by the user, 2026-12-25** (`docs/decisions.md`); the NFC clamp's voltage is still to choose.
+
 Written 2026-12-25 (the no-hardware plan, item 2) for the user to choose from: CLAUDE.md §8's open items 1 and 3.
 **Nothing here is decided**; prices are from web searches on 2026-12-25 and change often. Each part says
 what has to be checked on a board.

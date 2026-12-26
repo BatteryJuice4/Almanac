@@ -4711,3 +4711,23 @@ The 8 MB build has about 0.68 MB of static PSRAM free (`docs/memory-audit.md`). 
 PSRAM until it would actually affect the **16 MB** version (Rev 1; 1.4 MB free there). The four ways to win room
 back in the audit stay listed but are not to be raised or built until then. Card apps are not part of this
 figure: they load into the app heap only while they run (Chat 1.9's 677 KB passes its tests with the 8 MB profile).
+
+## 2026-12-25: The final chip, the parts proposals, an own web address (user)
+- **Final chip: the Espressif ESP32-S31, provisionally** (§8 item 4; `docs/speed.md`). Confirmed only after a
+  development board has run the OS's port and given real speed and sleep figures; Rev 1 is not redrawn around it
+  before then. Boards seen: Espressif's ESP32-S31-Function-CoreBoard-1 (no price found yet), Waveshare's
+  ESP32-S31-Touch-LCD-4.3C (about $46-55). Rev 0 with the Pico Plus 2 W stays the test board.
+- **Parts proposals accepted** (`docs/parts-proposals.md`):
+  - **Front light: QT Brightek QBLP617-IW** (side view, 5 mA sort), four in series on the TPS61160, 22 Ω sense
+    resistor (9.1 mA, tuned on the board). Azumo's front-lit panel is asked for a quote only for a batch of 100+.
+  - **Qi receiver for the final board: TI BQ51013C** (Rev 0 keeps the ready-made 5 V module on J10).
+  - **NFC beside the Qi coil:** a low-capacitance clamp pair on the antenna lines, ST's reference matching values,
+    and the four-state scope check at Rev 0 bring-up. Open before it is drawn: the clamp's voltage. The antenna
+    side of the matching network rings well above the 3.3 V supply, so a 5 V part at J7 would clip the NFC signal;
+    the part is chosen from the antenna's swing (ST's matching tool, AN5592), or the clamp sits on the chip's side.
+- **Web address: the project gets its own** (rather than GitHub Pages' address). Before buying: the trademark search
+  (`docs/licensing.md` §3). Free on 2026-12-25: almanacpda.com, almanacpda.org, almanacpda.dev, almanacdevice.com,
+  almanachandheld.com, almanacos.org, almanacos.dev, getalmanac.org. Taken: almanac.com, almanac.dev,
+  almanac.computer, almanac.tools. A first look found no live "Almanac" registration for software or handhelds in
+  the US (Apple's VISUAL ALMANAC, 1989, and Accrue's ALMANAC, 2016, both cancelled; Trademarkia, to confirm in the
+  USPTO's own search); the EU, UK and Canada are still to search.

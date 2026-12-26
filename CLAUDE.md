@@ -355,7 +355,7 @@ section keeps only the state, the rules and what is open.
 - **Waiting for the board (Pimoroni Pico Plus 2 W):** Phase 0's run on the board, Phase 1's drivers on real
   parts, Phase 2 (power: written with the board in hand, `docs/power.md`), sleep-current measurements, core 1
   and the clock on Rev 0, Studio's Run on Device over USB.
-- **Waiting for the user:** signed downloads and releases (prepared: `docs/releasing.md`, `CHANGELOG.md`, `site/`), signing certificates (when sold), the real store's
+- **Waiting for the user:** the project's own web address (candidates in `docs/decisions.md` 2026-12-25), signed downloads and releases (prepared: `docs/releasing.md`, `CHANGELOG.md`, `site/`), signing certificates (when sold), the real store's
   address, hosting and key, the final chip (§8 item 4).
 - **The plan being worked through:** see the memory notes and the newest entries of `docs/decisions.md`.
 
@@ -419,7 +419,8 @@ Record the outcome in `docs/decisions.md` when resolved.
 
 1. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
    whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), and
-   the LED part and current, at the Rev 0 schematic. Proposals: `docs/parts-proposals.md` (2026-12-25).
+   the LED part and current, at the Rev 0 schematic. **Decided 2026-12-25 (user):** QBLP617-IW side-view LEDs,
+   9.1 mA (22 Ω); Azumo's panel only for a quote at 100+ (`docs/parts-proposals.md`).
 2. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
@@ -427,9 +428,10 @@ Record the outcome in `docs/decisions.md` when resolved.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
 3. **NFC antenna and Qi coil** (Phase 12): placement decided 2026-11-26 (below); still
    open: the Qi receiver part, the induced-voltage check and NFC protection near the
-   coil, and the NFC/Qi pins in `pins.h`. Proposals (BQ51013C; clamps and a measuring plan):
-   `docs/parts-proposals.md` (2026-12-25).
+   coil, and the NFC/Qi pins in `pins.h`. **Decided 2026-12-25 (user):** BQ51013C on the final board; NFC clamps
+   (voltage to choose from the antenna's swing) and the four-state check at bring-up (`docs/parts-proposals.md`).
 4. **The final board's chip** (reopened by the user 2026-12-11: the RP2350 may be too slow).
+   **Provisionally the ESP32-S31 (user, 2026-12-25), confirmed after a development board runs the port.**
    Candidates in `docs/speed.md`: the Espressif ESP32-S31 is the best so far (user; cheaper than the RP2350B
    with its radio and PSRAM), then SiFli SF32LB56; the Alif Ensemble E3 is a possible option. **Ruled out
    (user): Pine64's Ox64 / "Ox128" (Bouffalo BL808)**, reasons there; don't propose it again. Fixed already (user): **Rev 0
