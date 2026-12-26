@@ -39,6 +39,16 @@ with `pda_play` as before, and the sound goes where the user wants it.
 
 ## The codec (Rev 1)
 
+**Changed 2026-12-25 (user): the TLV320DAC3101, with two speakers.** The speakers go on the bottom edge, one
+either side of the centred USB-C, where a hand doesn't cover them. TI's **TLV320DAC3101** (SLAS666B) is the same
+chip with a **stereo** class-D amplifier (two 1.29 W BTL drivers into 8 Ω), the same headphone driver and jack
+detection, in the same 5 x 5 mm QFN-32. It is cheaper and easier to buy (LCSC C2651664, $1.78, about 11,800 in
+stock, against the DAC3100's $1.88 and 329). The register map is the same plus the right driver's registers
+(page 1 / registers 32 D6, 39 and 43). The driver handles both (`dac3100_set_chip`, `AOUT_DAC3101` in a device's
+`pins.h`). **Not a pin-for-pin swap:** the speaker pins differ (SPLP/SPLM, SPRP/SPRM, and a supply pair for each
+side), so Rev 1's schematic is drawn for the DAC3101. The text below was written for the DAC3100; the rest of it
+holds for both.
+
 **TI TLV320DAC3100** (SLAS671C): stereo DAC, a headphone driver with headset detection, a 1.3 W
 mono class-D speaker amplifier; I2C control (address 0x18), I2S audio in. About **$2.50-3.50**
 (to check on JLCPCB), plus a small 8 Ω speaker (about $1) and a 3.5 mm jack with its switch: over

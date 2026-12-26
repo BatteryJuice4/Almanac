@@ -166,7 +166,10 @@
     X(1, 2, KEY_UP)         \
     X(2, 0, KEY_DOWN)       \
     X(2, 1, KEY_LEFT)       \
-    X(2, 2, KEY_RIGHT)      /* DRAWN (block 6): the same positions as gen.py KEYS */
+    X(2, 2, KEY_RIGHT)      \
+    X(0, 3, KEY_VOL_UP)     \
+    X(1, 3, KEY_VOL_DOWN)   /* DRAWN (block 6): the same positions as gen.py KEYS; power and the volume
+                             * keys on the right side, pressed from the edge (user, 2026-12-25) */
 
 /* On the TCA8418 (spare inputs): charger and wireless-charging status, and USB power
  * (BQ25185 STAT1/2 cannot tell "on battery" from "full on USB", SLUSF65B Table 6-2). */

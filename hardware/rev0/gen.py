@@ -886,7 +886,9 @@ def block5(path, page):
 # Block 6: buttons
 
 KEYS = {(0, 0): "POWER", (0, 1): "APP1", (0, 2): "APP2", (1, 0): "APP3", (1, 1): "APP4", (1, 2): "UP",
-        (2, 0): "DOWN", (2, 1): "LEFT", (2, 2): "RIGHT"}  # pins.h KEYPAD_MAP
+        (2, 0): "DOWN", (2, 1): "LEFT", (2, 2): "RIGHT", (0, 3): "VOL_UP", (1, 3): "VOL_DOWN"}  # pins.h KEYPAD_MAP
+# On the right side, pressed from the edge (user, 2026-12-25): power and the volume keys, Omron B3U-3000P
+SIDE_KEYS = {"POWER", "VOL_UP", "VOL_DOWN"}
 
 
 def block6(path, page):
@@ -946,9 +948,14 @@ def block6(path, page):
             x, y = 167.64 + c * 50.8, 50.8 + r * 33.02
             key = KEYS.get((r, c))
             sw, d = f"SW{n + 1}", f"D{n + 5}"
-            s.symbol("Switch:SW_Push", sw, key or "spare", (x, y), footprint="Button_Switch_SMD:SW_SPST_PTS810",
-                     props={"MPN": "PTS810 SJM 250 SMTR LFS", "Note": f"row {r}, column {c}" +
-                            ("" if key else ": not fitted")}, in_bom=bool(key), dnp=not key,
+            side = key in SIDE_KEYS
+            s.symbol("Switch:SW_Push", sw, key or "spare", (x, y),
+                     footprint="Button_Switch_SMD:SW_SPST_B3U-3000P" if side else "Button_Switch_SMD:SW_SPST_PTS810",
+                     props={**({"MPN": "B3U-3000P", "LCSC": "C963349", "Fit": "hand"} if side else
+                               {"MPN": "PTS810 SJM 250 SMTR LFS"}),
+                            "Note": f"row {r}, column {c}" + (": right side, pressed from the edge" if side else
+                                                              "" if key else ": not fitted")},
+                     in_bom=bool(key), dnp=not key,
                      ref_at=(x, y - 5.08), val_at=(x, y + 3.81))
             s.term("Switch:SW_Push", (x, y), "1", "label", f"KROW{r}", length=5.08)
             a = s.pin_at("Switch:SW_Push", (x, y), "2")

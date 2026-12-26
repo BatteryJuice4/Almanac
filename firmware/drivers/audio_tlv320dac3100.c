@@ -13,6 +13,8 @@
  *   PIN_I2S_LRCLK     i2s.lrclk             word clock (BCLK's pin + 1 on the RP2350)
  *   PIN_I2S_DATA      i2s.data              data to the codec's DIN
  *   AOUT_CAPS         value?  =3            HAL_AOUT_SPEAKER | HAL_AOUT_JACK: what is fitted
+ *   AOUT_DAC3101      value?  =0            1: a TLV320DAC3101, two speakers in stereo (the same
+ *                                           driver, dac3100_set_chip; Rev 1, user 2026-12-25)
  *
  * The codec is powered while the device is on, so the jack is watched (headset detection
  * needs AVDD, under 20 µA); its outputs, DACs and PLL only while sound plays. Turning off
@@ -41,6 +43,9 @@
 
 #ifndef AOUT_CAPS
 #define AOUT_CAPS (HAL_AOUT_SPEAKER | HAL_AOUT_JACK)
+#endif
+#ifndef AOUT_DAC3101
+#define AOUT_DAC3101 0
 #endif
 
 static drv_state_t start(void);
@@ -141,6 +146,9 @@ static bool codec_up(void)
     if (dac3100_init(&s_dac, &k_bus) != DAC3100_OK) {
         codec_power(false);
         return false;
+    }
+    if (AOUT_DAC3101) {
+        dac3100_set_chip(&s_dac, DAC3100_CHIP_3101);
     }
     if (AOUT_CAPS & HAL_AOUT_JACK) {
         dac3100_jack_watch(&s_dac, true);

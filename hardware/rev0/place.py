@@ -63,20 +63,22 @@ FIXED = {
     "SW10": (32.0, 116.0, 0, "F"), "SW11": (48.0, 116.0, 0, "F"),
     "SW9": (40.0, 122.5, 0, "F"),
     "SW5": (59.0, 110.0, 0, "F"), "SW6": (71.0, 110.0, 0, "F"),
-    "SW1": (9.0, 121.0, 0, "F"),
+    # the right side (user, 2026-12-25): volume up, volume down and power, pressed from the edge (B3U-3000P on the
+    # back, plunger out)
+    "SW4": (77.6, 46.0, 90, "B"), "SW8": (77.6, 54.0, 90, "B"), "SW1": (77.6, 66.0, 90, "B"),
     # spare matrix places: a row on the back, fitted only for tests
-    **{f"SW{n}": (6.0 + 7.0 * i, 119.0, 0, "B") for i, n in enumerate((4, 8, 12, 13, 14, 15, 16))},
+    **{f"SW{n}": (6.0 + 7.0 * i, 119.0, 0, "B") for i, n in enumerate((12, 13, 14, 15, 16))},
     # back: battery and Qi connectors below the battery bay, the meter link between battery and charger
     "J1": (8.0, 80.5, 180, "B"),
     "J10": (20.0, 80.5, 180, "B"),
     "J2": (30.5, 80.0, 90, "B"),
     # the cartridge slot: top of the back, centred, mouth up (user, 2026-12-25)
     "J9": (40.0, 22.0, 180, "B"),   # (180: the back side flips it; mouth up)
-    "BZ1": (44.0, 90.0, 0, "B"),
+    "BZ1": (44.0, 123.0, 0, "B"),   # at the bottom edge: the case ducts it to the bottom grille
     # cables: NFC antenna (from the combined coil on the battery), front light (panel corners), wheel (side),
     # vibration motor
     "J7": (16.0, 36.5, 0, "B"),
-    "J4": (74.0, 44.0, 270, "B"),
+    "J4": (72.0, 30.0, 270, "B"),
     "J11": (4.6, 22.0, 270, "B"),
     "J8": (44.0, 101.0, 0, "B"),
 }

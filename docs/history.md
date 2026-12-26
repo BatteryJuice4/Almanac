@@ -1512,3 +1512,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    reserved; `docs/expansion.md`), NFC and Qi one combined coil on the battery, the battery 10 mm lower for the
    module bay. `hardware/rev0`: gen.py (sheet 11's J9), footprints.py (the socket, pads placeholders), place.py,
    new pictures and STEP; ERC clean, DRC with no overlaps. Parts workbook: the slot priced ($156.21 Rev 0).
+
+41. **The bottom edge, side keys, a stereo codec (2026-12-25, user):** USB-C centred on the final board (Rev 0
+   keeps the module's own port), two speakers either side of it with the **TLV320DAC3101** (the driver gained
+   `dac3100_set_chip`, upstream 47d8866, test `test_dac3101_stereo`; `AOUT_DAC3101` in `pins.h`), power and volume
+   on the right side. Rev 0: `pins.h` KEYPAD_MAP gains KEY_VOL_UP (ROW0/COL3) and KEY_VOL_DOWN (ROW1/COL3); sheet
+   06 and place.py put three B3U-3000P side switches at the right edge and the buzzer at the bottom edge; ERC
+   clean, DRC with no overlaps, new pictures and STEP. Parts workbook: $157.58. The cartridge's size rules in
+   `docs/expansion.md` from Samtec's drawings (card 2.2 mm above our board, not 1.25: the slot board is left for the
+   user to confirm).

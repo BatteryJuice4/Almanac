@@ -327,8 +327,15 @@ schematic" works from here on); the board file is now the source and `place.py` 
   above the board's centre): J7 (NFC) moved beside it at the battery's top-left, J10 (Qi) below it.
 - The module sheet's buffers (U17, U18) and ESD parts moved to the front under the slot; J4 (front light) to the
   side; the back's NFC and card test points beside the slot.
-- Note for the case: the infrared receiver's three through-hole pins (U14) come through inside the bay: the case's
-  bay floor covers them (the cartridge's edge sits 1.25 mm above the board in the socket).
+- Note for the case: the infrared receiver's three through-hole pins (U14) come through inside the bay: trim
+  them short; the bay's floor (a plastic sheet) covers them. The socket holds the cartridge's board with its centre
+  line 3.00 mm above ours, so its inner face is about 2.2 mm up (Samtec's drawing; an earlier note here said
+  1.25 mm, which was wrong).
+- **Side keys and buzzer (user, 2026-12-25):** power, volume + and volume − are on the right edge (vol + at
+  y 46 mm, vol − at 54, power at 66), three Omron B3U-3000P side-pressed switches on the back with their plungers
+  at the board edge (hand-fitted); SW1 left the front. The buzzer BZ1 moved to the bottom edge near the centre
+  (44, 123) for a grille in the case's bottom. J4 (front light) moved up to (72, 30) to make room. The USB-C stays at
+  the bottom right: it is the module's own port (the final board centres it).
 - J9 sits on the back, the hand-fitted side: hand-soldering a 0.8 mm socket works but is fiddly; JLCPCB's
   two-sided assembly is the other choice.
 
@@ -341,12 +348,12 @@ schematic" works from here on); the board file is now the source and `place.py` 
   receiver and LED. Right edge, mid-height: J3, its opening facing the edge, for the panel's FPC folded back
   under the glass (the FPC leaves the panel's long edge; portrait with it on the right is `LCD_ROT` MIP_ROT_90 or
   270, set at bring-up). J5 under the panel's bottom edge, for the touch tail folded round it. Below the panel:
-  APP1 APP2 | a d-pad | APP3 APP4, POWER at the bottom left.
+  APP1 APP2 | a d-pad | APP3 APP4 (power moved to the right side, 2026-12-25).
 - **Back (B)**: only hand-fitted parts. The module, USB-C at the bottom edge (bottom right seen from the front),
   its radio's end up; a rule area keeps copper off both layers past that end and between its rows of pads (its
   pads stay reachable), and the front stays empty there. The battery bay (53 x 34, nothing on the board there),
   J1 battery and J10 Qi below it, J2 meter link, J9 module connector, buzzer, J8 vibration, J7 NFC antenna at the
-  top (the loop goes at the top of the back, the Qi coil over the battery), J4 front light, J11 wheel, the seven
+  top (the loop goes at the top of the back, the Qi coil over the battery), J4 front light, J11 wheel, the five
   spare buttons in a row (fit only for tests) and the 13 test points.
 - The chips sit by block (power mid-left, display and front light by J3, clock top right, NFC top middle by J7,
   card by its socket, infrared at the top, keypad scanner and its diodes above the buttons, touch by J5, module

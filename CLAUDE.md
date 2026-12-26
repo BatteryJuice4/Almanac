@@ -42,7 +42,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Display | **Sharp LS044Q7DH01** 4.4", 320×240, black-and-white memory LCD (reflective) (since 2026-11-24; was the JDI LPM027M128C 2.7" color, too small to read) | Used **portrait: 240×320**, ~0.28 mm pixels. 5 V supply (TI TPS61099 boost, 2026-11-26), 3 V logic, SPI 1–2 MHz, EXTCOMIN from the RTC. Firmware supports other panels too (`docs/display.md`) |
 | Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
 | Touch | 4-wire resistive + TSC2007 (I2C) | PENIRQ wakes the MCU |
-| Buttons | Rev 0: 9 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU |
+| Buttons | Rev 0: 11 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU. **Power, volume + and volume − on the right side** (vol +, vol −, power below; no power button on the front), brightness wheel on the left (user, 2026-12-25) |
 | RTC | **Micro Crystal RV-3032-C7** (temperature-compensated, built-in crystal) | ±1.5 ppm at 0–50 °C (< 4 s/month), 160 nA. Alarms wake MCU; 1 Hz CLKOUT drives LCD EXTCOMIN; backup switchover + trickle charger for the **Seiko CPH3225A** supercap (MS621R cell as the replacement). Still sync time over Wi-Fi/USB when available |
 | Power | BL-5C-style Li-ion, **BQ25185** power-path charger (runs from USB while charging), TPS63802 buck-boost | Fallback charger: TP4056 + P-MOSFET + Schottky load sharing |
 | Battery % | Gated 1M/1M divider into an RP2350 ADC pin | No fuel-gauge chip; divider is switched off while asleep |
@@ -50,9 +50,9 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO. Remote control |
 | IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
 | Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Sounds (2026-12-12) |
-| Sound (Rev 1) | **TI TLV320DAC3100** codec + small 8 Ω speaker + 3.5 mm headphone jack (user, 2026-12-16; ~$3.50–4.50 together) | I2S from PIO, jack detection; Rev 1 pins chosen with its schematic. Bluetooth headphones (A2DP) on every board with the RM2. `docs/audio-out.md` |
+| Sound (Rev 1) | **TI TLV320DAC3101** codec (stereo class-D; replaced the mono DAC3100 2026-12-25) + **two small 8 Ω speakers on the bottom edge, either side of the USB-C** (user, 2026-12-25) + 3.5 mm headphone jack (user, 2026-12-16) | I2S from PIO, jack detection; Rev 1 pins chosen with its schematic. Bluetooth headphones (A2DP) on every board with the RM2. `docs/audio-out.md` |
 | FM/AM radio (Rev 1) | **Skyworks Si4735-D60** (I2C 0x11), FM with RDS, AM, SW, LW (user, 2026-12-25) | Audio into the TLV320DAC3100; FM antenna = the headphone cable, AM a ferrite loopstick; power-gated. The cheaper "Lite" and Rev 0 get it as a module (0x000B). `docs/radio.md` |
-| USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
+| USB | USB-C, device mode only, **centred on the bottom edge on the final board** (for docking stations; user, 2026-12-25). Rev 0: the module's own port, bottom right | Charging, mass-storage sync, firmware |
 | Expansion | **Card-edge cartridge slot at the top rear** (user, 2026-12-25): I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
 | Wireless charging | Qi receiver with 5 V out (e.g. TI BQ51013B, Renesas P9222), internal (2026-11-24) | Feeds the BQ25185 input, ORed with USB VBUS; a status pin tells the firmware. Coil and NFC antenna share the back: needs care (NFC detuning near the coil) |

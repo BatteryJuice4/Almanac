@@ -4760,3 +4760,27 @@ the user's approval with the new pictures.
 - **Plating (user, 2026-12-25):** the final board's slot is the **-S** version (30 µ" gold on the contacts) for
   cartridges swapped often; Rev 0 may use the in-stock -L (10 µ"). Footprint from Samtec's recommended PCB layout
   (`hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf`, rev AA), which replaced the placeholder pads.
+
+## 2026-12-25: The bottom edge, the side keys and the thickness (user)
+- **USB-C centred on the bottom edge on the final board**, for desktop docking stations later. **Rev 0 keeps its
+  port at the bottom right:** it is the Pico Plus 2 W module's own USB-C, and centring it would put the module's
+  RM2 antenna under the battery.
+- **Two speakers on the bottom edge, one either side of the USB-C** (so a hand doesn't cover them), driven in stereo by
+  a **TI TLV320DAC3101** in place of the mono TLV320DAC3100 (checked: SLAS666B, two 1.29 W class-D drivers into
+  8 Ω, the same headphone driver and jack detection; LCSC C2651664, $1.78, ~11,800 in stock, against $1.88 and 329).
+  Not pin-for-pin with the DAC3100 (the speaker pins and supplies differ): Rev 1's schematic is drawn for it. The
+  driver runs both chips (`dac3100_set_chip`, upstream 47d8866; `AOUT_DAC3101` in `pins.h`). Rev 0 keeps its
+  buzzer, moved to the bottom edge near the centre so the case can lead it to a bottom grille.
+- **Power, volume + and volume − on the right side**: vol + at the top, vol − below, power below them, like most
+  phones; **no power button on the front**; the brightness wheel stays on the left. Rev 0: three Omron B3U-3000P
+  side-pressed switches (LCSC C963349, $0.46) at the board's right edge on the back, on matrix places
+  ROW0/COL3 (vol +) and ROW1/COL3 (vol −) as well as the power key's ROW0/COL0 (`pins.h` KEYPAD_MAP). The OS already
+  had `KEY_VOL_UP`/`KEY_VOL_DOWN` (used by the phone and the voice volume).
+- **The device is 17-18 mm thick** (17.5 mm drawn), for a 10 mm module bay behind the board.
+- **The slot board, checked against Samtec's drawing:** the HSEC8-RA holds the card's centre line 3.00 mm above the
+  board it sits on (`hsec8-1xx-xx-x-ra-xx-xx-mkt.pdf` Fig. 1), so a module's inner face is already about 2.2 mm
+  above ours. The first estimate (about 1.25 mm) was wrong, and the slot board was proposed to make up the
+  difference. With a 0.2-0.5 mm plastic sheet as the floor, a module still has 1.4-1.7 mm for parts on its inner
+  face without a slot board. **Left for the user to choose:** the socket straight on the main board (as drawn, no extra
+  parts) or the approved slot board (taller inner-face parts, about 1.5-2.5 mm more under the card, but a 40-pin
+  board-to-board connector and a second small board, and less room on the outer face in 17.5 mm).
