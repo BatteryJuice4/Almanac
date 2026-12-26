@@ -1475,3 +1475,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    on the next start); `tools/bringup.py --card-log --ppk2-csv` measures each state from the PPK2 app's
    recording; `port_wake_note()` in `port.h` (all four ports). `docs/bringup.md`. Untested on hardware.
 
+36. **The no-hardware plan, items 2-4 (2026-12-25):** proposals for the front light, the Qi receiver and NFC near
+   the coil (`docs/parts-proposals.md`); notes for the Radio module's board (`modules/radio/README.md`, no
+   schematic: `hardware/` waits for the user); **encrypted Matrix rooms in Chat 1.6** (the Apps repo): vodozemac
+   0.12 and matrix-pickle copied into `crates/matrixapi` and made to build without std (Apache-2.0, changes in their
+   `ALMANAC.md`; 145 tests, among them vodozemac's checks against libolm), then `crates/matrixapi/src/e2ee.rs`:
+   device and one-time keys, room keys by Olm, reading and writing Megolm lines, lines waiting for their key, saved
+   sealed. Not yet: verification, cross-signing, key backup. Chat grew from 267 to 585 KB. `docs/licensing.md`.
