@@ -4757,3 +4757,6 @@ groups and 25-38 reserved (`docs/expansion.md`). Over $1: for the final board, l
 card-edge socket (or 2 x 10, HSEC8-110, $8.52) before the pin-out is frozen. Rev 0's placement is redrawn around
 it (`hardware/rev0/README.md` "Redrawn 2026-12-25"); the outline, holes and USB-C are unchanged, and still wait for
 the user's approval with the new pictures.
+- **Plating (user, 2026-12-25):** the final board's slot is the **-S** version (30 µ" gold on the contacts) for
+  cartridges swapped often; Rev 0 may use the in-stock -L (10 µ"). Footprint from Samtec's recommended PCB layout
+  (`hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf`, rev AA), which replaced the placeholder pads.

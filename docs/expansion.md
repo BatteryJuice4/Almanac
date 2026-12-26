@@ -25,7 +25,7 @@ Rev 0's assignments are drawn in `hardware/rev0/sheets/11_modules.kicad_sch` (20
 
 ### The cartridge slot (block 11; user, 2026-12-25)
 
-A right-angle card-edge socket, **Samtec HSEC8-120-01-L-RA** (2 x 20 contacts at 0.8 mm, for a 1.6 mm board),
+A right-angle card-edge socket, **Samtec HSEC8-120-01-S-RA** on the final board (30 µ" gold; Rev 0: the -L) (2 x 20 contacts at 0.8 mm, for a 1.6 mm board),
 on the back at the top: the module's own board edge is the plug, its fingers on both faces. Odd pins on one face
 (the face toward the Almanac's board), even on the other:
 

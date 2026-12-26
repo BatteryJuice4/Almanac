@@ -117,27 +117,32 @@ def cph3225a():
 
 
 def hsec8_120_ra():
-    # Samtec HSEC8-120-01-L-RA, right-angle card-edge socket for a 1.6 mm card lying parallel to the board (the
-    # module's cartridge). OUTLINE ONLY from Samtec's catalogue page F-224: 20 positions a row x 0.8 + 8.61 =
-    # 24.61 wide, 12.05 deep, 5.20 tall. The mouth is the -y edge (put it toward the board's top edge).
-    # THE PADS ARE PLACEHOLDERS (two rows of 20 at 0.8 at the back): Samtec's footprint drawing
-    # (HSEC8-1XX-01-XX-RA) could not be fetched; replace them from it before routing.
-    hw = 24.61 / 2
+    # Samtec HSEC8-120-01-x-RA, right-angle card-edge socket, 20 a row at 0.8 mm, 1.6 mm card. Land pattern from
+    # Samtec's "Recommended PCB layout for HSEC8-1XX-XX-X-RA-XX-XX" rev AA (2022-11-23), Fig. 1 and Detail A,
+    # Table 1 row "20": D 15.20 (pad span), C 3.10, E 19.50, F 21.40, A 24.60 (outline), B 0.95.
+    # y = distance from the board edge the mouth sits at (y 0; the body overhangs it by 0.30), body toward +y.
+    # Even pins: the row away from the edge, pads 0.50 x 1.65 from y 9.10 to 10.75; odd pins: the row toward the
+    # edge, 0.50 x 1.35 from y 7.25 to 8.60; the same columns. Two 1.40 NPTH locating holes at y 9.00, x +-10.70;
+    # two 0.81 PTH solder tabs (paste in hole, Samtec's stencil sheet: 0.15 mm stencil) at y 2.00, x +-9.75.
+    # Seen from the top, Samtec draws the edge at the bottom with pin 1 left: here the edge is at the top, so
+    # pin 1 is on the right (+x).
     pads = []
-    for i in range(20):
-        x = (i - 9.5) * 0.8
-        pads.append(pad(str(2 * i + 1), x, 11.0, 0.45, 1.2))
-        pads.append(pad(str(2 * i + 2), x, 12.7, 0.45, 1.2))
-    extra = [line((-hw, 0), (hw, 0), "F.SilkS", 0.12),
-             f'\t(fp_text user "MOUTH: module slides in here" (at 0 1.2 0) (layer "F.SilkS")'
-             ' (effects (font (size 0.8 0.8) (thickness 0.12))))',
-             f'\t(fp_text user "PLACEHOLDER PADS: use Samtec HSEC8-1XX-01-XX-RA footprint" (at 0 6 0) (layer "F.Fab")'
+    for k in range(20):
+        x = 7.6 - 0.8 * k
+        pads.append(pad(str(2 * k + 1), x, 7.925, 0.50, 1.35, shape="rect"))
+        pads.append(pad(str(2 * k + 2), x, 9.925, 0.50, 1.65, shape="rect"))
+    for x in (-10.70, 10.70):
+        pads.append(f'\t(pad "" np_thru_hole circle (at {f(x)} 9) (size 1.4 1.4) (drill 1.4) (layers "*.Cu" "*.Mask"))')
+    for x in (-9.75, 9.75):
+        pads.append(f'\t(pad "MP" thru_hole circle (at {f(x)} 2) (size 1.3 1.3) (drill 0.81) (layers "*.Cu" "*.Mask" "F.Paste"))')
+    extra = [line((-12.3, 0), (12.3, 0), "Dwgs.User", 0.1),
+             f'\t(fp_text user "board edge here: mouth" (at 0 1.0 0) (layer "F.Fab")'
              ' (effects (font (size 0.7 0.7) (thickness 0.1))))',
-             circle((-8.2, 13.9), 0.15, "F.SilkS", 0.12, fill=True)]  # pin 1
-    footprint("Samtec_HSEC8-120-01-L-RA_PLACEHOLDER", "Samtec HSEC8-120-01-L-RA right-angle card-edge socket, 2x20, "
-              "0.8 mm, 1.6 mm card; outline from catalogue page F-224, pads are placeholders (replace from Samtec's "
-              "footprint drawing before routing)", "Samtec HSEC8 card edge right angle cartridge",
-              (-hw, 0.0, hw, 12.05), (-hw - 0.25, -0.25, hw + 0.25, 13.55), pads, extra)
+             circle((7.6, 6.6), 0.15, "F.SilkS", 0.12, fill=True)]  # pin 1
+    footprint("Samtec_HSEC8-120-01-x-RA", "Samtec HSEC8-120-01-L-RA / -S-RA right-angle card-edge socket, 2x20, "
+              "0.8 mm, 1.6 mm card; land pattern from Samtec's recommended PCB layout HSEC8-1XX-XX-X-RA-XX-XX rev AA",
+              "Samtec HSEC8 card edge right angle cartridge",
+              (-12.3, -0.3, 12.3, 11.75), (-12.55, -0.55, 12.55, 12.0), pads, extra, attr="smd")
 
 
 if __name__ == "__main__":

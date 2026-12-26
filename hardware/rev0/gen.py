@@ -1498,8 +1498,8 @@ def block11(path, page):
     # edge is the plug. Samtec HSEC8-120-01-L-RA, 2 x 20 at 0.8 mm. Grounds between the groups; 25-38 reserved.
     J = "Connector_Generic:Conn_02x20_Odd_Even"
     j9 = (88.9, 139.7)
-    s.symbol(J, "J9", "module slot", j9, footprint="almanac:Samtec_HSEC8-120-01-L-RA_PLACEHOLDER",
-             props={"Note": "pin order in docs/expansion.md; pads are placeholders until Samtec's drawing"},
+    s.symbol(J, "J9", "module slot", j9, footprint="almanac:Samtec_HSEC8-120-01-x-RA",
+             props={"Note": "pin order in docs/expansion.md; final board: -S (30 u-inch gold)"},
              ref_at=(j9[0] + 1.27, j9[1] - 27.94), val_at=(j9[0] + 1.27, j9[1] + 27.94))
     pins = {"1": "GND", "2": "GND", "3": "VBAT", "4": "VBAT", "5": "EXP_3V3", "6": "EXP_3V3", "7": "GND",
             "8": "GND", "9": "X_SDA", "10": "X_SCL", "11": "X_INT", "12": "X_DET", "13": "GND", "14": "GND",

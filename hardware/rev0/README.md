@@ -318,8 +318,10 @@ schematic" works from here on); the board file is now the source and `place.py` 
   module board lying parallel to ours; LCSC C4808067, about $11.47), on the back, centred, its mouth up at
   y 22 mm. Above it the **module bay** (10-70 x 0.8-21.5 mm) stays empty on the back; the cartridge slides down
   into it from the top edge and may stick out above it, as a game cartridge does. Body 24.6 x 12.05 mm, 5.2 mm tall.
-  **Its pads are placeholders** (`almanac:Samtec_HSEC8-120-01-L-RA_PLACEHOLDER`): Samtec's footprint drawing
-  could not be fetched; the outline is from their catalogue page F-224. Replace the pads before routing.
+  Footprint `almanac:Samtec_HSEC8-120-01-x-RA` from Samtec's recommended PCB layout
+  (https://suddendocs.samtec.com/prints/hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf, rev AA): two pad rows, two 1.40 mm
+  locating holes and two 0.81 mm solder tabs (paste in hole) that come through on the front, kept clear there.
+  The **final board uses the -S version** (30 µ" gold, for many insertions; user, 2026-12-25); Rev 0 the in-stock -L.
 - **The battery moved down 10 mm** (now 40-74 mm) to make the bay deeper; J1, J10 and J2 moved below it.
 - **NFC + Qi: one combined coil lying on the battery** (drawn on B.Fab, centred on the battery, about 8 mm
   above the board's centre): J7 (NFC) moved beside it at the battery's top-left, J10 (Qi) below it.

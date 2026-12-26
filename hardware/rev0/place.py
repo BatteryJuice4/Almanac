@@ -39,7 +39,7 @@ BATTERY = (2.0, 40.0, 55.0, 74.0)     # BL-5C (53 x 34 x 5.5) on the back: no pa
 # The cartridge (user, 2026-12-25): a module slides down into the top of the back, over the board, into J9 (a
 # right-angle card-edge socket, its mouth up at y 22). The bay above it stays empty on the back; the cartridge
 # may stick out above the top edge, as a game cartridge does.
-MODULE_BAY = (10.0, 0.8, 70.0, 21.5)
+MODULE_BAY = (10.0, 0.8, 70.0, 21.2)
 # NFC + Qi as one combined coil (user, 2026-12-25), lying on the battery, centred on it: two Almanacs back to back
 # (or an Almanac and a phone) line up there. Off the board: only its two cables, J7 (NFC) and J10 (Qi).
 COIL = (10.5, 42.0, 46.5, 72.0)
@@ -84,7 +84,7 @@ FIXED = {
 # Chips placed by hand: ref -> (x, y, rotation); all on the front, under the panel
 CHIPS = {
     "U7": (66.0, 22.0, 0),     # clock
-    "U11": (30.0, 20.0, 0),    # NFC, near J7
+    "U11": (30.0, 18.5, 0),    # NFC (clear of J9's solder tabs, which come through)
     "U12": (18.0, 26.0, 0),
     "U10": (27.0, 10.0, 0),    # card power
     "U13": (60.0, 12.0, 0),    # infrared power
@@ -230,10 +230,11 @@ class Board:
     def claim(self, b, side, fp=None):
         self.used[side].append(b)
         # through-hole pins come out on the other side
-        if fp is not None and any(p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for p in fp.Pads()):
+        holes = (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
+        if fp is not None and any(p.GetAttribute() in holes for p in fp.Pads()):
             other = "F" if side == "B" else "B"
             for p in fp.Pads():
-                if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+                if p.GetAttribute() in holes:
                     c = p.GetPosition(); r = pcbnew.ToMM(max(p.GetSize(pcbnew.F_Cu).x, p.GetSize(pcbnew.F_Cu).y)) / 2 + 0.3
                     cx, cy = pcbnew.ToMM(c.x) - OX, pcbnew.ToMM(c.y) - OY
                     self.used[other].append((cx - r, cy - r, cx + r, cy + r))
