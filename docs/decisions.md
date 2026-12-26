@@ -4748,3 +4748,12 @@ figure: they load into the app heap only while they run (Chat 1.9's 677 KB passe
   discontinued). The clamps, the four-state check and "NFC listening off on a pad" stay. Rev 0: its Qi part is a
   ready-made module with its own coil, so either the module's coil is replaced by a combined coil's Qi winding, or
   Rev 0 keeps the module's coil with an NFC loop laid around it; chosen with the parts in hand.
+
+## 2026-12-25: The cartridge slot's part; Rev 0 placement redrawn
+The slot is a **Samtec HSEC8-120-01-L-RA** right-angle card-edge socket (2 x 20 at 0.8 mm, a 1.6 mm module board
+lying parallel to ours; LCSC C4808067, about $11.47; KiCad has only the vertical HSEC8, and the MECF "Horizontal"
+footprints are vertical sockets too). The 18 signals of version 1 keep their meaning, with grounds between the
+groups and 25-38 reserved (`docs/expansion.md`). Over $1: for the final board, look for a cheaper right-angle
+card-edge socket (or 2 x 10, HSEC8-110, $8.52) before the pin-out is frozen. Rev 0's placement is redrawn around
+it (`hardware/rev0/README.md` "Redrawn 2026-12-25"); the outline, holes and USB-C are unchanged, and still wait for
+the user's approval with the new pictures.

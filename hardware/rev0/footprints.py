@@ -116,8 +116,32 @@ def cph3225a():
               (-1.6, -1.25, 1.6, 1.25), (-2.05, -1.5, 2.05, 1.5), pads, extra)
 
 
+def hsec8_120_ra():
+    # Samtec HSEC8-120-01-L-RA, right-angle card-edge socket for a 1.6 mm card lying parallel to the board (the
+    # module's cartridge). OUTLINE ONLY from Samtec's catalogue page F-224: 20 positions a row x 0.8 + 8.61 =
+    # 24.61 wide, 12.05 deep, 5.20 tall. The mouth is the -y edge (put it toward the board's top edge).
+    # THE PADS ARE PLACEHOLDERS (two rows of 20 at 0.8 at the back): Samtec's footprint drawing
+    # (HSEC8-1XX-01-XX-RA) could not be fetched; replace them from it before routing.
+    hw = 24.61 / 2
+    pads = []
+    for i in range(20):
+        x = (i - 9.5) * 0.8
+        pads.append(pad(str(2 * i + 1), x, 11.0, 0.45, 1.2))
+        pads.append(pad(str(2 * i + 2), x, 12.7, 0.45, 1.2))
+    extra = [line((-hw, 0), (hw, 0), "F.SilkS", 0.12),
+             f'\t(fp_text user "MOUTH: module slides in here" (at 0 1.2 0) (layer "F.SilkS")'
+             ' (effects (font (size 0.8 0.8) (thickness 0.12))))',
+             f'\t(fp_text user "PLACEHOLDER PADS: use Samtec HSEC8-1XX-01-XX-RA footprint" (at 0 6 0) (layer "F.Fab")'
+             ' (effects (font (size 0.7 0.7) (thickness 0.1))))',
+             circle((-8.2, 13.9), 0.15, "F.SilkS", 0.12, fill=True)]  # pin 1
+    footprint("Samtec_HSEC8-120-01-L-RA_PLACEHOLDER", "Samtec HSEC8-120-01-L-RA right-angle card-edge socket, 2x20, "
+              "0.8 mm, 1.6 mm card; outline from catalogue page F-224, pads are placeholders (replace from Samtec's "
+              "footprint drawing before routing)", "Samtec HSEC8 card edge right angle cartridge",
+              (-hw, 0.0, hw, 12.05), (-hw - 0.25, -0.25, hw + 0.25, 13.55), pads, extra)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a):
+    for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra):
         fn()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.kicad_mod"))))

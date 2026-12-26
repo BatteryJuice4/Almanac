@@ -23,21 +23,33 @@ for more are in `docs/modules.md`.
 Rev 0's assignments are drawn in `hardware/rev0/sheets/11_modules.kicad_sch` (2026-12-21;
 `firmware/devices/rev0/pins.h`). Rev 1 (RP2350B) has the pins to give every signal its own GPIO.
 
-### Rev 0's connector (block 11)
+### The cartridge slot (block 11; user, 2026-12-25)
 
-A 2 x 9 pin header, 2.54 mm (a test board: easy to wire a module by hand). Odd pins on one row:
+A right-angle card-edge socket, **Samtec HSEC8-120-01-L-RA** (2 x 20 contacts at 0.8 mm, for a 1.6 mm board),
+on the back at the top: the module's own board edge is the plug, its fingers on both faces. Odd pins on one face
+(the face toward the Almanac's board), even on the other:
 
 | Pin | Signal | Pin | Signal |
 |---|---|---|---|
-| 1 | VBAT | 2 | GND |
-| 3 | EXP_3V3 | 4 | EXP_3V3 |
-| 5 | GND | 6 | EXP_DET |
-| 7 | I2C SDA | 8 | I2C SCL |
-| 9 | EXP_INT | 10 | EXP_GPIO (not wired on Rev 0) |
-| 11 | UART TX (PDA → module) | 12 | UART RX |
-| 13 | GND | 14 | EXP_CS |
-| 15 | SPI SCK | 16 | SPI MOSI |
-| 17 | SPI MISO | 18 | GND |
+| 1 | GND | 2 | GND |
+| 3 | VBAT | 4 | VBAT |
+| 5 | EXP_3V3 | 6 | EXP_3V3 |
+| 7 | GND | 8 | GND |
+| 9 | I2C SDA | 10 | I2C SCL |
+| 11 | EXP_INT | 12 | EXP_DET |
+| 13 | GND | 14 | GND |
+| 15 | UART TX (PDA → module) | 16 | UART RX |
+| 17 | EXP_GPIO (not wired on Rev 0) | 18 | EXP_CS |
+| 19 | GND | 20 | GND |
+| 21 | SPI SCK | 22 | SPI MOSI |
+| 23 | SPI MISO | 24 | GND |
+| 25-38 | reserved: leave unconnected on modules | | |
+| 39 | GND | 40 | GND |
+
+**On the module's edge:** the GND fingers (1, 2, 39, 40 at least) run longest, so they meet first; EXP_DET's (12)
+runs shortest, so the Almanac sees a module only when it is fully in. The edge needs gold fingers (hard gold,
+bevelled), a card thickness of 1.6 mm, and Samtec's card layout for HSEC8 (finger widths, and any key or notch it needs: to check);
+the 14 reserved places leave room for later modules (audio, a second UART, USB) without a new connector.
 
 The board keeps an unpowered module off its buses by itself: I2C passes through two 2N7002
 switches gated by EXP_3V3 (with 4.7k pull-ups to EXP_3V3 on the module's side), and SPI, the

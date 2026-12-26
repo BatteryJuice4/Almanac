@@ -238,13 +238,14 @@ GP26 with 100 nF. Firmware: `PIN_BUZZER_PWM` 20, `TCA_VIBRATE` 12 (COL4) in plac
 
 **Block 11 (2026-12-21): done as a draft.** EXP_3V3 from a TPS22917 (ON from the TCA8418's COL9, held off by 1M
 until it drives the pin; no current limit on Rev 0), 10 uF + 100 nF at the connector. The connector: a 2 x 9
-2.54 mm header (pin order in `docs/expansion.md`; its position is set with the case). Isolation so that an
+2.54 mm header at first; **since 2026-12-25 the cartridge slot**, a Samtec HSEC8-120-01-L-RA (2 x 20, pin order in
+`docs/expansion.md`). Isolation so that an
 unpowered module takes nothing from the PDA's buses (CLAUDE.md §3 rule 5): I2C through two 2N7002 gated by
 EXP_3V3 (sources on the module's side, so the body diodes block), 4.7k pull-ups to EXP_3V3; SCK, MOSI, CS and TX
 through a 74LVC125A powered from EXP_3V3, MISO (enabled by EXP_CS: the card shares MISO), RX and INT back
 through another (Ioff: high-Z and no input current with VCC at 0 V); 100k on MISO, 100k on RX and 10k on INT to
 the module's side. DET to the TCA8418's ROW5 through 1k. ESD: two SRV05-4 (VP on EXP_3V3) and single TVS
-diodes on MISO, DET and VBAT. EXP_GPIO (pin 10) is not wired. No pin changes.
+diodes on MISO, DET and VBAT. EXP_GPIO (pin 10, now 17) is not wired. No pin changes.
 
 ## The blocks, in order
 
@@ -312,9 +313,23 @@ from the schematic (every pad has its net, each footprint is linked to its symbo
 schematic" works from here on); the board file is now the source and `place.py` refuses to run over it without
 `--force`. Pictures: `img/placement-front.png` (the screen side) and `img/placement-back.png` (seen from behind).
 **The outline, connector positions and holes are a proposal: they wait for the user's say (CLAUDE.md §10 rule 7).**
-**To redraw (user, 2026-12-25, `docs/decisions.md`):** J9 becomes a card-edge cartridge slot at the top of the
-back, behind the infrared parts; the NFC antenna moves from the top of the back to a combined NFC + Qi coil centred
-over the battery. USB-C stays at the bottom edge.
+**Redrawn 2026-12-25 (user: modules as cartridges, NFC and Qi stacked; `docs/decisions.md`).** What changed:
+- **J9 is the cartridge slot:** a Samtec HSEC8-120-01-L-RA right-angle card-edge socket (2 x 20, 0.8 mm, a 1.6 mm
+  module board lying parallel to ours; LCSC C4808067, about $11.47), on the back, centred, its mouth up at
+  y 22 mm. Above it the **module bay** (10-70 x 0.8-21.5 mm) stays empty on the back; the cartridge slides down
+  into it from the top edge and may stick out above it, as a game cartridge does. Body 24.6 x 12.05 mm, 5.2 mm tall.
+  **Its pads are placeholders** (`almanac:Samtec_HSEC8-120-01-L-RA_PLACEHOLDER`): Samtec's footprint drawing
+  could not be fetched; the outline is from their catalogue page F-224. Replace the pads before routing.
+- **The battery moved down 10 mm** (now 40-74 mm) to make the bay deeper; J1, J10 and J2 moved below it.
+- **NFC + Qi: one combined coil lying on the battery** (drawn on B.Fab, centred on the battery, about 8 mm
+  above the board's centre): J7 (NFC) moved beside it at the battery's top-left, J10 (Qi) below it.
+- The module sheet's buffers (U17, U18) and ESD parts moved to the front under the slot; J4 (front light) to the
+  side; the back's NFC and card test points beside the slot.
+- Note for the case: the infrared receiver's three through-hole pins (U14) come through inside the bay: the case's
+  bay floor covers them (the cartridge's edge sits 1.25 mm above the board in the socket).
+- J9 sits on the back, the hand-fitted side: hand-soldering a 0.8 mm socket works but is fiddly; JLCPCB's
+  two-sided assembly is the other choice.
+
 - **Board 80 x 130 mm**, 2 layers, 1.6 mm, 3 mm corners: the 4.4" panel portrait (75.2 x 94.8) with 10 mm above it
   for the infrared parts and card socket and 25 mm below for the buttons; a case about 86 x 136 mm. Four M2 holes:
   three corners and (52.5, 126.5), since the module takes the bottom-right corner.

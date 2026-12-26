@@ -1506,3 +1506,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `pda.set` on a code pass the string's bytes; the Rust SDK's `ctl::set_qr_bytes`. Test `tests/ui/qrbytes.txt`
    (its code read back with zbarimg). For **Chat 1.9** (the Apps repo): Matrix verification by QR code, a Verify
    screen with the code, Scanned, Emoji and Stop (`tests/chat_matrix_qr.txt`). Not tested against Element.
+
+40. **Modules as cartridges; Rev 0 placement redrawn (2026-12-25, user):** the expansion connector is a card-edge
+   cartridge slot at the top rear (Samtec HSEC8-120-01-L-RA, 2 x 20; the 18 signals with grounds between, 25-38
+   reserved; `docs/expansion.md`), NFC and Qi one combined coil on the battery, the battery 10 mm lower for the
+   module bay. `hardware/rev0`: gen.py (sheet 11's J9), footprints.py (the socket, pads placeholders), place.py,
+   new pictures and STEP; ERC clean, DRC with no overlaps. Parts workbook: the slot priced ($156.21 Rev 0).

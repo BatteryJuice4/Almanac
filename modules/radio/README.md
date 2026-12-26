@@ -29,7 +29,7 @@ is no firmware to build here: only the board and its ID EEPROM.
 | 2 ferrite beads (≥ 2.5 kΩ at 100 MHz), LMATCH, C4 | the headphone cable as the FM antenna | **Skyworks AN383 "headphone antenna"**: a bead on each conductor, close to the jack; C passes RF to FMI and blocks audio; LMATCH chosen for the best signal across the band, for a 1.1-1.45 m cable. Values from AN383, tuned on the board |
 | Ferrite loopstick (about 3 × 25 mm) | AM, shortwave, longwave on AMI | at the far end from the PDA, away from the connector's signals; AN383 has its circuit. Directional: turn the device |
 | **Microchip 24AA02** | the ID EEPROM at 0x50 | every module has one (`docs/expansion.md`) |
-| 2 × 9 header, 2.54 mm | the expansion connector | uses EXP_3V3, GND, EXP_DET (tied to GND on the module), I2C, EXP_INT |
+| Card edge, 2 × 20 at 0.8 mm (gold fingers, 1.6 mm board) | the cartridge slot (`docs/expansion.md`, 2026-12-25) | uses EXP_3V3, GND, EXP_DET (tied to GND on the module), I2C, EXP_INT |
 
 Bus mode: the Si4735 picks I2C ("2-wire") from the levels of GPO1 and GPO2/INT when RSTb rises. *Check the
 datasheet's bus-mode table for the levels and whether pull-ups are needed*; EXP_INT's pull-up sits on the PDA.

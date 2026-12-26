@@ -69,7 +69,7 @@ _SOURCING = {
     ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)", hand=True),
     ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)", hand=True),
     "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)", hand=True),
-    "J2": _src("C42431798", hand=True), "J9": _src("C42372517", hand=True),  # through-hole
+    "J2": _src("C42431798", hand=True), "J9": _src("C4808067", "HSEC8-120-01-L-RA-TR", hand=True),  # back side
     "J5": _src("C563728"), "J6": _src("C114218"),
     # not at LCSC
     "J3": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)", hand=True),
@@ -1406,7 +1406,7 @@ def block11(path, page):
     s.comments = ["Block 11 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R"), ("Device", "C"),
                       ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"), ("Transistor_FET", "2N7002"),
-                      ("Power_Protection", "SRV05-4"), ("Connector_Generic", "Conn_02x09_Odd_Even")):
+                      ("Power_Protection", "SRV05-4"), ("Connector_Generic", "Conn_02x20_Odd_Even")):
         s.use(f"{lib}:{name}", stock(lib, name))
     B = "almanac:74LVC125A"
     s.use(B, lvc125())
@@ -1494,18 +1494,21 @@ def block11(path, page):
     R("R59", "100k", (215.9, 160.02), VX, glab("X_RX"), "UART idle high", lcsc="C25741")
     R("R60", "10k", (228.6, 160.02), VX, glab("X_INT"), "the module's open-drain INT", lcsc="C25744")
 
-    # The connector: 2 x 9, 2.54 mm (a test board: easy to wire a module by hand).
-    J = "Connector_Generic:Conn_02x09_Odd_Even"
+    # The connector (user, 2026-12-25): a card-edge cartridge slot at the top of the back; the module's board
+    # edge is the plug. Samtec HSEC8-120-01-L-RA, 2 x 20 at 0.8 mm. Grounds between the groups; 25-38 reserved.
+    J = "Connector_Generic:Conn_02x20_Odd_Even"
     j9 = (88.9, 139.7)
-    s.symbol(J, "J9", "module connector", j9, footprint="Connector_PinHeader_2.54mm:PinHeader_2x09_P2.54mm_Vertical",
-             props={"Note": "pin order in docs/expansion.md; position set with the case"},
-             ref_at=(j9[0] + 1.27, j9[1] - 13.97), val_at=(j9[0] + 1.27, j9[1] + 13.97))
-    pins = {"1": "VBAT", "2": "GND", "3": "EXP_3V3", "4": "EXP_3V3", "5": "GND", "6": "X_DET", "7": "X_SDA",
-            "8": "X_SCL", "9": "X_INT", "10": None, "11": "X_TX", "12": "X_RX", "13": "GND", "14": "X_CS",
-            "15": "X_SCK", "16": "X_MOSI", "17": "X_MISO", "18": "GND"}
+    s.symbol(J, "J9", "module slot", j9, footprint="almanac:Samtec_HSEC8-120-01-L-RA_PLACEHOLDER",
+             props={"Note": "pin order in docs/expansion.md; pads are placeholders until Samtec's drawing"},
+             ref_at=(j9[0] + 1.27, j9[1] - 27.94), val_at=(j9[0] + 1.27, j9[1] + 27.94))
+    pins = {"1": "GND", "2": "GND", "3": "VBAT", "4": "VBAT", "5": "EXP_3V3", "6": "EXP_3V3", "7": "GND",
+            "8": "GND", "9": "X_SDA", "10": "X_SCL", "11": "X_INT", "12": "X_DET", "13": "GND", "14": "GND",
+            "15": "X_TX", "16": "X_RX", "17": None, "18": "X_CS", "19": "GND", "20": "GND", "21": "X_SCK",
+            "22": "X_MOSI", "23": "X_MISO", "24": "GND",
+            **{str(n): None for n in range(25, 39)}, "39": "GND", "40": "GND"}
     for num, net in pins.items():
         if net is None:
-            s.term(J, j9, num, "nc")  # EXP_GPIO: not wired on Rev 0
+            s.term(J, j9, num, "nc")  # 17 EXP_GPIO (not wired on Rev 0); 25-38 reserved
         elif net == "GND":  # sideways, clear of the next row
             s.power("power:GND", s.term(J, j9, num, "wire", length=5.08), rot=270 if int(num) % 2 else 90)
         elif net == "VBAT":
@@ -1540,7 +1543,7 @@ def block11(path, page):
     s.text("Power: EXP_3V3 is off (discharged) unless a module is in and its app needs it; then the buffers and the\n"
            "I2C switches isolate the module's lines (CLAUDE.md §3 rule 5): an unpowered module takes nothing from the\n"
            "PDA's buses, and the card can use spi0 with the module off. VBAT is the battery's, unswitched (docs/expansion.md).\n"
-           "EXP_GPIO (pin 10) is not wired on Rev 0.", (25.4, 241.3))
+           "EXP_GPIO (pin 17) is not wired on Rev 0; 25-38 are reserved.", (25.4, 241.3))
     return s
 
 
