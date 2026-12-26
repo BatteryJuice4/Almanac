@@ -9,7 +9,7 @@ its own board.
 The first public release. **Everything runs in the simulator; nothing has been tested on the final hardware**, and
 the firmware for the Pimoroni Pico Plus 2 W builds but has not been run on a board.
 
-Release set: OS 0.1.0 with `pda.h` revision 69; Almanac Desktop 0.1.0, Almanac Studio 0.8.0, the Rust SDK 0.1.0
+Release set: OS 0.1.0 with `pda.h` revision 70; Almanac Desktop 0.1.0, Almanac Studio 0.8.0, the Rust SDK 0.1.0
 and the Store 0.1.0.
 
 ### The system
@@ -37,9 +37,9 @@ Files, Store, Security, Macros, Trash, Find, Settings, Hardware Test.
 
 ### Apps from other people
 - Card apps in Lua (`sdk/`), native C and Rust (`../Almanac-Rust`) through one versioned interface, `pda.h`
-  (revision 69), with a games runtime (sprites, maps in the Tiled format, scenes, sound).
+  (revision 70), with a games runtime (sprites, maps in the Tiled format, scenes, sound).
 - Over 40 card apps in `../Almanac-Apps`, from Chess and Maps to Home (Home Assistant), Read Later (wallabag) and
-  Chat (IRC, Mastodon, Matrix).
+  Chat (IRC, Mastodon, Matrix with encryption, verification and the key backup).
 - The Store: signed catalogues, extra sources, one-file `.pda` apps.
 
 ### Devices

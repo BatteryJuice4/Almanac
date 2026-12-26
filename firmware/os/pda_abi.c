@@ -447,3 +447,5 @@ ABI(PDA_API_REVISION >= 69 && PDA_FEAT_RADIO == 24 && PDA_EVT_RADIO == 25 &&
     PDA_RADIO_EV_ERROR == RADIO_CH_ERROR && PDA_RADIO_PRESETS_MAX == RADIO_PRESETS_MAX &&
     PDA_RADIO_NAME_MAX == RADIO_NAME_MAX && sizeof(pda_radio_status_t) == 164 &&
     sizeof(pda_radio_preset_t) == 32);
+/* Revision 70: binary QR codes go into the same control */
+ABI(PDA_API_REVISION >= 70 && PDA_CTL_QR == 25);

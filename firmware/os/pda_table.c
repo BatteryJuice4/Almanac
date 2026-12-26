@@ -324,4 +324,5 @@ const pda_api_table_t pda_api_table = {
     pda_radio_preset_count,
     pda_radio_preset,
     pda_radio_preset_add,
+    pda_ctl_set_qr_bytes,
 };

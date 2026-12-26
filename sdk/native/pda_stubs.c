@@ -1610,3 +1610,8 @@ int pda_radio_preset_add(int band, uint32_t khz, const char *name)
 {
     return pda__api->radio_preset_add(band, khz, name);
 }
+
+int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len)
+{
+    return pda__api->ctl_set_qr_bytes(id, data, len);
+}

@@ -1,0 +1,12 @@
+# themes: both
+# QR codes of any bytes, zeros too (pda.h revision 70, pda_ctl_set_qr_bytes), from Lua: a
+# code laid out like a Matrix verification code (94 bytes, 16 of them zeros at the end).
+# Before revision 70 the code stopped at the first zero. tests/unit/test_qrenc.c reads mixed
+# bytes back with a decoder.
+copydir tests/ui/qrbytes/qrbytes.pda /sd/PDA/apps/qrbytes.pda
+usb connect
+usb eject
+wait 100
+app qrbytes
+wait 200
+check qrbytes_$THEME

@@ -1577,12 +1577,17 @@ static int l_textview(lua_State *L)
     return 1;
 }
 
-/* Revision 23: pda.qr{id, x, y, w, h, text = "...", style = "low|quartile|high"}. */
+/* Revision 23: pda.qr{id, x, y, w, h, text = "...", style = "low|quartile|high"}. The text is
+ * any bytes (a Lua string, zeros too: revision 70's pda_ctl_set_qr_bytes). */
 static int l_qr(lua_State *L)
 {
     simple(L, "qr", PDA_CTL_QR, 120, 120);
     int id = (int)lua_tointeger(L, -1);
-    int rc = pda_ctl_set_long_text((uint16_t)id, field_str(L, 1, "text", ""));
+    lua_getfield(L, 1, "text");
+    size_t n = 0;
+    const char *text = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &n) : "";
+    int rc = pda_ctl_set_qr_bytes((uint16_t)id, text, (int)n);
+    lua_pop(L, 1);
     if (rc < 0) {
         pda_ctl_remove((uint16_t)id);
         forget(L, id);
@@ -3087,8 +3092,10 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_value((uint16_t)id, check_secs(L, 2));
     } else if (!strcmp(k, "split")) {
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2) - 1);
-    } else if (!strcmp(k, "qr")) {
-        rc = pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
+    } else if (!strcmp(k, "qr")) { /* any bytes */
+        size_t n = 0;
+        const char *b = luaL_checklstring(L, 2, &n);
+        rc = pda_ctl_set_qr_bytes((uint16_t)id, b, (int)n);
     } else if (!strcmp(k, "picture")) { /* a number zooms; a name loads (nil empties) */
         if (lua_type(L, 2) == LUA_TNUMBER) {
             rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));

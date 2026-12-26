@@ -796,7 +796,9 @@ local c = pda.pick_symbol()  -- the character tapped ("@", "#", ...), or nil
   control says "Too small"; text too long for any code says "Too long" (up to 2,953
   bytes at low correction, 2,331 medium, 1,663 quartile, 1,273 high).
 - The text is bytes as given: UTF-8 or ASCII, a web address, `WIFI:...`, `MECARD:...`
-  or anything else a reader understands (`docs/qr.md` on the device side).
+  or anything else a reader understands (`docs/qr.md` on the device side). Since revision
+  70 any bytes, zeros too: a Lua string with binary in it (`string.pack`, `"\0"`) makes a
+  binary code, such as a Matrix verification code.
 - **Error correction**: a higher level survives more damage or a logo over the code, but
   makes a bigger code for the same text.
 - `pda.pick_symbol()` shows a grid of the punctuation and symbols that are hard to write
@@ -1164,7 +1166,9 @@ Revision 23 adds QR codes: `PDA_CTL_QR` (styles `PDA_STYLE_QR_LOW` / `_QUARTILE`
 `_HIGH`, default medium), its text through `pda_ctl_set_long_text()` (up to
 `PDA_QR_MAX` bytes; the code is made at once, about 4 KB of the app heap), its size in
 modules from `pda_ctl_get_value()`; and `pda_pick_symbol()`, the symbol picker (returns
-the character, or 0).
+the character, or 0). Revision 70 adds `pda_ctl_set_qr_bytes(id, data, len)`: the same
+control's contents as any bytes, zeros too (a binary code, such as Matrix's verification
+code); `pda_ctl_set_long_text()` stops at the first zero.
 Revision 24 adds picture views: `PDA_CTL_PICTURE` (`PDA_STYLE_PICTURE_PLAIN`,
 `PDA_STYLE_PICTURE_FRAME`), `pda_ctl_set_picture(id, name)` (a PNG or baseline JPEG from
 the app's folder, or `"pkg:path"` in its package; NULL empties it), `pda_picture_size()`,

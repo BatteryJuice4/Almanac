@@ -100,7 +100,8 @@
  * particles. docs/games.md. Revision 67 (2026-12-21) adds tiles (PDA_CTL_TILES, pda_ctl_tiles,
  * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER). Revision 68 (2026-12-21) scans
  * a code or product barcode with the camera (pda_scan_code). Revision 69 (2026-12-25) is the
- * FM / AM / shortwave / longwave radio (PDA_FEAT_RADIO, pda_radio_*, PDA_EVT_RADIO).
+ * FM / AM / shortwave / longwave radio (PDA_FEAT_RADIO, pda_radio_*, PDA_EVT_RADIO). Revision
+ * 70 (2026-12-25) gives a QR code any bytes (pda_ctl_set_qr_bytes).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -140,7 +141,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 69
+#define PDA_API_REVISION 70
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -2588,6 +2589,14 @@ int pda_radio_band(int band, uint32_t *lo, uint32_t *hi, uint32_t *step);
 int pda_radio_preset_count(void);
 int pda_radio_preset(int index, pda_radio_preset_t *out);
 int pda_radio_preset_add(int band, uint32_t khz, const char *name);
+
+/* ---- Revision 70 (2026-12-25): QR codes of any bytes -------------------------------------
+ * A QR code control's (PDA_CTL_QR) contents as len bytes of any value, zeros too (one byte-mode
+ * segment), for codes that are not text, such as a Matrix verification code. The code is made
+ * at once, like pda_ctl_set_long_text's (~4 KB on the app heap); draw it again after. data NULL
+ * or len 0 clears it. PDA_E_INVAL if id is not a QR code or len is negative, PDA_E_NOMEM if the
+ * heap is full; more than PDA_QR_MAX bytes shows "Too long". */
+int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len);
 
 #ifdef __cplusplus
 }

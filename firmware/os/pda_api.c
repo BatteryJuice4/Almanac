@@ -4162,9 +4162,11 @@ static int qr_encode(slot_t *s, int style)
     return PDA_OK;
 }
 
-static int qr_set(slot_t *s, const char *text, int style)
+static int qr_set(slot_t *s, const char *text, size_t n, int style)
 {
-    size_t n = text ? strlen(text) : 0;
+    if (!text) {
+        n = 0;
+    }
     if (n > PDA_QR_MAX) {
         n = PDA_QR_MAX + 1; /* kept as too long */
     }
@@ -4188,7 +4190,7 @@ int pda_ctl_set_long_text(uint16_t id, const char *text)
 {
     slot_t *s = slot_of(id, -1);
     if (s && s->kind == PDA_CTL_QR) {
-        return qr_set(s, text, s_w[find(id)].style);
+        return qr_set(s, text, text ? strlen(text) : 0, s_w[find(id)].style);
     }
     if (!s || s->kind != PDA_CTL_TEXTVIEW) {
         return PDA_E_INVAL;
@@ -4213,6 +4215,16 @@ int pda_ctl_set_long_text(uint16_t id, const char *text)
     s->rich.press = 0;
     ui_rich_changed(&s->rich);
     return PDA_OK;
+}
+
+/* Revision 70: the same, any bytes (the encoder works on bytes and a length already). */
+int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len)
+{
+    slot_t *s = slot_of(id, PDA_CTL_QR);
+    if (!s || len < 0) {
+        return PDA_E_INVAL;
+    }
+    return qr_set(s, (const char *)data, (size_t)len, s_w[find(id)].style);
 }
 
 int pda_ctl_get_link(uint16_t id, int n, char *buf, int cap)
