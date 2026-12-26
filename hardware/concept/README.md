@@ -1,8 +1,9 @@
 # Almanac concept renders
 
-How the Rev 0 design would look in a case (not the final enclosure): 86 x 136 x 17.5 mm, the screen and buttons
-where `hardware/rev0/place.py` puts them, the infrared window and card slot on the top edge, USB-C on the bottom,
-the brightness wheel on the left, the battery door with the tap mark over the combined NFC + Qi coil, and the module
+How the design would look in a case (not the final enclosure): 86 x 136 x 17.5 mm, the screen and buttons
+where `hardware/rev0/place.py` puts them, the infrared window and card slot on the top edge, and the final board's
+edges (user, 2026-12-25): **USB-C centred on the bottom between two speaker grilles**, **vol +, vol - and power on
+the right side** (no power key on the front), the brightness wheel on the left, the battery door with the tap mark over the combined NFC + Qi coil, and the module
 bay at the top of the back (10 mm deep behind the board, user 2026-12-25). The screen is the simulator's launcher
 (`tests/ui/ref/ls044_launcher.png`).
 
