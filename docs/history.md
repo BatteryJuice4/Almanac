@@ -1491,3 +1491,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    the way: **dialogs dropped an app's network news** (`EVT_APPNET`), so an app waiting for an answer while showing
    a dialog waited for ever; `ui/modal.c` now keeps up to 12 and posts them again when the dialog closes. Tests:
    the Apps repo's `tests/chat_matrix_keys.txt` and 7 matrixapi tests. Not tested against a real server or Element.
+
+38. **Older Matrix lines and QR codes (2026-12-25; the Apps repo, Chat 1.8):** `crates/matrixapi/src/keys.rs`: a
+   line waiting for its key is asked of the user's other verified devices and read from the server's key backup
+   (one session at a time; its key from the recovery key or another device); keys are given to the user's own
+   verified devices and added to the backup; lines read with a backup key are marked. `verify.rs`: verifying by
+   showing a QR code (the protocol and tests; Chat does not offer it yet, since `PDA_CTL_QR` takes text and the
+   code is binary). Chat sends requests waiting for one of its four places as soon as one frees. Chat 676 KB.
+   Tests: the Apps repo's `tests/chat_matrix_backup.txt`, 7 more matrixapi tests. Not tested against a real
+   server or Element.
