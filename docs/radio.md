@@ -68,6 +68,7 @@ The ID's "power only while its app runs" turns the module off when nothing uses 
 radio plays the OS keeps it on (also with the Radio app closed and the screen off). The OS finds
 the receiver through `part_src(PDA_FEAT_RADIO)` and `part_i2c()`, built in or on the module, so
 one service and one app serve both. Approximate parts cost **$8–12** *(check)*.
+Notes for its board (parts, the antenna circuits, the ID command, what to check): `modules/radio/README.md`.
 
 ## Software
 
