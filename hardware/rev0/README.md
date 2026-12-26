@@ -376,6 +376,40 @@ schematic" works from here on); the board file is now the source and `place.py` 
 
 Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
 
+## Routing (first pass 2026-12-26; not reviewed by the user)
+
+`img/routing-front.png`, `img/routing-back.png`. Done with the tools in `../tools` (Freerouting 2.6 needs Java 25:
+both portable, in `~/.local/opt`):
+
+1. `route.py rev0/rev0.kicad_pcb --exclude GND --exclude-parts U3 L1 C6 C7 J1 --passes 30`: Freerouting on every
+   net but GND, leaving the user's parts unrouted (the TPS63802 loop U3, L1, C6, C7, and the battery connector
+   J1); 30 passes, about 90 minutes on this laptop, the optimizer off (it ran an hour more without finishing).
+   Tracks 0.2 mm, power class 0.4 mm (+3V3, VSYS, EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3,
+   NFC_3V3, VBAT), narrowed to 0.3 mm where they enter fine-pitch pads; seven signal tracks 0.15 mm where they
+   pass a pad (the board's minimum track is 0.15 mm now, JLCPCB's standard rules allow 0.127). Two EXP_CS jogs
+   redrawn by hand at U17 and U18.
+2. `pour.py rev0/rev0.kicad_pcb --net GND`: ground on both layers, 0.2 mm clearance, thermal spokes 0.25 mm with
+   a 0.2 mm gap (they reach 0.5 mm-pitch pins), one spoke allowed where only one fits.
+3. `stitch.py rev0/rev0.kicad_pcb --rounds 4 --grid 3 --ep-vias --skip U2 U3`: about 540 vias 0.6/0.3 mm joining
+   the two pours (a 3 mm grid wherever both layers can be poured, then one in each piece not yet joined), thermal
+   vias in the exposed pads (not U2's, the charger's thermal pad is the user's, nor U3's), and short links or a via
+   beside pads the pour can't reach. Never in a keep-out (the antenna's, the microSD shell's, the module's).
+
+**DRC: no copper violations** (clearance, edge, holes, keep-outs). Still open, 79 items:
+- **The user's** (CLAUDE.md §10): the U3 / L1 / C6 / C7 loop with VSYS, +3V3 and FB at U3, J1 and BAT_CONN, VBAT
+  at the charger, the charger's thermal pad.
+- **14 signals Freerouting could not fit**, in the crowded spots by the keypad scanner U9 (CHG_STAT1, CHG_STAT2,
+  EXP_DET, I2C_SDA to TP5, RTC_INT, KROW3), the NFC chip U11 (NFC_CS, NFC_SCK, NFC_3V3, NFC_VA, NFC_VRF,
+  NFC_AGDC, NFC_RFI1, the crystal's XTI and XTO) and the charger's VCHG_IN.
+- **Ground:** 34 pieces of pour shut in by tracks on both layers, and about 18 ground pins (U4, U17, U18, U7,
+  U12, C5, Y1) the pour or a via can't reach. These need tracks moved, or a 4-layer board with a ground plane.
+- Silkscreen (labels over pads and each other) is left for the end, after the user's changes.
+
+kicad-happy (PCB, layout stage): the unrouted nets above; no fiducials yet (JLCPCB adds them on the panel, or
+three go in at the end); the side keys SW1/SW4/SW8 and U14/U15 at the edge, as placed on purpose (the keys stick
+out through the case); U9 and U11 have 4 and 7 thermal vias of the 5 and 9 it asks for; test points on 10 of
+187 nets.
+
 ## Sources
 - Pimoroni Pico Plus 2 W schematic: https://cdn.shopify.com/s/files/1/0174/1800/files/Pimoroni_Pico_Plus_2_W_Schematic.pdf?v=1727350279
 - Pimoroni Pico Plus 2 W pinout: https://cdn.shopify.com/s/files/1/0174/1800/files/ppico_plus_2_w_pinout_diagram.png?v=1727346318

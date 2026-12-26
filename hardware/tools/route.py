@@ -3,7 +3,7 @@
 nets; the user routes the critical sections).
 
   python3 hardware/tools/route.py hardware/slot/slot.kicad_pcb [--exclude NET ...] [--exclude-parts REF ...]
-      [--passes N] [--keep-tracks] [--ses ROUTED.ses]
+      [--passes N] [--keep-tracks] [--ses ROUTED.ses] [--optimize]
 
 What it does: copies the board, takes the excluded nets off their pads in the copy (so Freerouting sees those pads
 as obstacles and leaves them for the user; --exclude-parts does the same for every pad of those parts), exports a Specctra DSN, runs Freerouting headless, and imports the
@@ -95,6 +95,9 @@ def main():
         sys.exit("DSN export failed")
     print(f"excluded {len(exclude)} nets and {len(parts)} parts ({off} pads); routing in {work}", flush=True)
     r = subprocess.run([JAVA, "-Xmx1000m", "-jar", JAR, "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "1",
+                        # The optimizer only tidies, and on the main board it ran over an hour without finishing:
+                        # it is off unless --optimize is given.
+                        "--router.optimizer.enabled=" + ("true" if "--optimize" in args else "false"),
                         "--gui.enabled=false", "--api_server.enabled=false"], cwd=work)
     if r.returncode != 0 or not os.path.exists(ses):
         sys.exit(f"Freerouting failed ({r.returncode}); files in {work}")

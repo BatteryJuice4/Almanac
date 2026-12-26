@@ -5,7 +5,7 @@
 
 Replaces any earlier pour of that net made by this script (zones named "pour <net>"). The pour covers the board's
 outline; KiCad keeps it the edge clearance away from the edge and out of rule areas that forbid copper (the RM2
-antenna). Thermal reliefs on pads, 0.25 mm clearance, 0.2 mm minimum width.
+antenna). Thermal reliefs on pads (0.2 mm gap, 0.25 mm spokes), 0.2 mm clearance, 0.15 mm minimum width.
 """
 import sys
 
@@ -27,8 +27,11 @@ def main():
     for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer); z.SetNet(ni); z.SetZoneName(name)
-        z.SetLocalClearance(pcbnew.FromMM(0.25)); z.SetMinThickness(pcbnew.FromMM(0.2))
+        # the board's own clearance and small spokes, so the pour reaches pins at 0.5-0.65 mm pitch (KiCad's
+        # default 0.5 mm spokes and gap never fit between them)
+        z.SetLocalClearance(pcbnew.FromMM(0.2)); z.SetMinThickness(pcbnew.FromMM(0.15))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetThermalReliefGap(pcbnew.FromMM(0.2)); z.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.25))
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         ol = z.Outline(); ol.NewOutline()
         for x, y in ((bb.GetX(), bb.GetY()), (bb.GetRight(), bb.GetY()), (bb.GetRight(), bb.GetBottom()),

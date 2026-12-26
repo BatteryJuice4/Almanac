@@ -1529,3 +1529,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    10 mm and a click detent holds a module (`docs/expansion.md` size rules). The final board's headphone jack on the
    bottom edge near the left corner. Concept renders: the lip, a pulled-out view (`sheet-lip.png`), the jack.
    Parts workbook: the slot board, $159.08.
+
+43. **Routing both boards, first pass (2026-12-26, user):** `hardware/tools/route.py` (Freerouting 2.6, portable
+   Java 25 in `~/.local/opt`; leaves named nets and parts for the user, keeps copper off the edge, puts necked
+   tracks back to their class's width), `pour.py` (ground on both layers), `stitch.py` (ground vias: a grid, one per
+   cut-off piece, thermal vias in exposed pads, links to cut-off pins; never in a keep-out). **The slot board**
+   is fully routed with ground poured: DRC 0 violations, 0 unconnected. **Rev 0**: every net but the user's
+   routed except 14 signals in crowded spots, ground poured and stitched (about 540 vias); DRC has no copper
+   violations; 79 items left open (the user's, the 14, and ground pieces shut in by tracks), listed in
+   `hardware/rev0/README.md` "Routing". Not reviewed by the user.
