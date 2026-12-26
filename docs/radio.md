@@ -16,8 +16,10 @@ hardware.**
 
 Skyworks (formerly Silicon Labs) **Si4735-D60**: FM 64–108 MHz, AM 520–1710 kHz, shortwave
 2.3–26.1 MHz, longwave 153–279 kHz, an RDS decoder, I2C control, analog audio out and digital
-(I2S) audio out. 3 × 3 mm QFN-20 (or SSOP-24). About $3–5 *(check the LCSC price and stock
-before the schematic)*. Programmed from **AN332** (Skyworks 207003A, October 2024; saved in
+(I2S) audio out. 3 × 3 mm QFN-20 (or SSOP-24). About $4.50 at 10 (2026-12-25: DigiKey's SSOP $6.45
+at 1, 281 in stock; LCSC's QFN $2.36 at 1 but none in stock: check again before the schematic). With
+its crystal, loopstick, antenna parts and load switch about **$5.80** a device on Rev 1
+(`docs/Almanac_Parts_List.xlsx`, the Radio rows; not in Rev 0's total). Programmed from **AN332** (Skyworks 207003A, October 2024; saved in
 `~/Documents/Almanac/datasheets/`).
 
 - **I2C address 0x11** (SEN tied low); 0x63 with SEN high. 0x11 is free on the main bus and on
