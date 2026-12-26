@@ -1482,3 +1482,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `ALMANAC.md`; 145 tests, among them vodozemac's checks against libolm), then `crates/matrixapi/src/e2ee.rs`:
    device and one-time keys, room keys by Olm, reading and writing Megolm lines, lines waiting for their key, saved
    sealed. Not yet: verification, cross-signing, key backup. Chat grew from 267 to 585 KB. `docs/licensing.md`.
+
+37. **Cross-signing and verification in Chat 1.7 (2026-12-25, user; the Apps repo):** `crates/matrixapi`'s
+   `ssss.rs` (secret storage, recovery keys, passphrases), `xsign.rs` (cross-signing identities, setting them up
+   with the password, signing devices and people, secrets shared between the user's devices) and `verify.rs`
+   (SAS: 7 emoji or numbers, by to-device messages or in a room). Chat: Options ▸ Encryption... (Set Up, Verify,
+   Recovery Key), Matrix ▸ Verify Person..., lines from an unsigned device marked. Chat grew to 655 KB. Found on
+   the way: **dialogs dropped an app's network news** (`EVT_APPNET`), so an app waiting for an answer while showing
+   a dialog waited for ever; `ui/modal.c` now keeps up to 12 and posts them again when the dialog closes. Tests:
+   the Apps repo's `tests/chat_matrix_keys.txt` and 7 matrixapi tests. Not tested against a real server or Element.

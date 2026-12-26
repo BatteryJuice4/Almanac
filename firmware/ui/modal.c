@@ -16,6 +16,7 @@
 #include "ui/utf8.h"
 #include "ui/form.h"
 #include "ui/toast.h"
+#include "pda.h" /* PDA_NET_PROGRESS */
 
 static void close_saved(bool saved)
 {
@@ -44,6 +45,37 @@ void ui_modal_over(void)
 static const uint16_t k_news[] = {EVT_NOTIFY, EVT_WIFI, EVT_BT, EVT_POWER, EVT_FEATURE};
 static unsigned s_missed;
 
+/* An app's network news (EVT_APPNET: a request done, a connection's data) is for one request
+ * each, so each is kept, in order: an app waiting for an answer while it shows a dialog would
+ * otherwise wait for ever. A request's progress is dropped first when there is no room. */
+#define MISSED_NET_MAX 12
+static evt_t s_missed_net[MISSED_NET_MAX];
+static unsigned s_missed_nets;
+
+static void keep_net(const evt_t *e)
+{
+    if (s_missed_nets == MISSED_NET_MAX) {
+        unsigned k = 0;
+        while (k < s_missed_nets && s_missed_net[k].ctl.col != PDA_NET_PROGRESS) {
+            k++;
+        }
+        if (k == s_missed_nets) {
+            k = 0; /* only answers: the oldest goes (twelve at once is far past four requests) */
+        }
+        memmove(&s_missed_net[k], &s_missed_net[k + 1], (s_missed_nets - k - 1) * sizeof(evt_t));
+        s_missed_nets--;
+    }
+    if (e->ctl.col == PDA_NET_PROGRESS) {
+        for (unsigned k = 0; k < s_missed_nets; k++) {
+            if (s_missed_net[k].ctl.id == e->ctl.id && s_missed_net[k].ctl.col == PDA_NET_PROGRESS) {
+                s_missed_net[k] = *e; /* only the latest of a request's progress */
+                return;
+            }
+        }
+    }
+    s_missed_net[s_missed_nets++] = *e;
+}
+
 void ui_modal_post_missed(void)
 {
     ui_toast_post_owed(); /* a short message a dialog closed */
@@ -53,6 +85,10 @@ void ui_modal_post_missed(void)
         }
     }
     s_missed = 0;
+    for (unsigned k = 0; k < s_missed_nets; k++) {
+        evt_post(&s_missed_net[k]); /* a closed request's is dropped when the app reads it */
+    }
+    s_missed_nets = 0;
 }
 
 bool ui_modal_get(evt_t *e, int32_t timeout_ms)
@@ -93,6 +129,9 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         }
         for (unsigned i = 0; i < sizeof(k_news) / sizeof(k_news[0]); i++) {
             s_missed |= e->type == k_news[i] ? 1u << i : 0;
+        }
+        if (e->type == EVT_APPNET) {
+            keep_net(e);
         }
         s_open = true;
         return true;
