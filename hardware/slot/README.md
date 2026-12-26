@@ -17,6 +17,14 @@ of 1.6 mm; and a later socket (another make, more contacts) needs only a new slo
   Fig. 1), so 4.0 mm above the main board.
 
 Files: `gen.py` writes `slot.kicad_sch` and, with `--pcb`, the first `slot.kicad_pcb` (it refuses to overwrite it
-without `--force`); `img/slot-top.png`, `slot.step`. **Draft:** placed, not routed (the socket's pads fan out to
-vias, then to the edge), not reviewed, not ordered. ERC 0; DRC only unrouted connections; kicad-happy: "VBAT has no declared source" (it
-only passes through from the main board) and the BOM notes.
+without `--force`; the board is the source now that it is routed); `img/slot-top.png`, `img/slot-bottom.png`,
+`slot.step`.
+
+**Routed 2026-12-26** with Freerouting (`../tools/route.py`), then by hand: tracks 0.15 mm (power 0.3 mm), 0.15 mm
+gaps, 0.6/0.3 mm vias, tented on both sides (the underside lies on the main board); GND poured on both layers
+(`../tools/pour.py`). Fixes after Freerouting: track ends trimmed back inside their castellations so they keep off
+the edge; six short pieces it ran *outside* the board edge between neighbouring same-net pads replaced by links
+0.6 mm inside. Rules for this board: copper to edge 0.3 mm (JLCPCB's minimum for a routed edge; castellations put
+copper at the edge by design) and one thermal spoke allowed (three edge pads can only get one). **DRC: 0
+violations, 0 unconnected.** ERC 0; kicad-happy: "VBAT has no declared source" (it only passes through from the
+main board) and the BOM notes. Not reviewed by the user, not ordered.
