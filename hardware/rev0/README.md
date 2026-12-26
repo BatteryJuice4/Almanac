@@ -312,7 +312,9 @@ library symbol's footprint when none is named (the custom chips had an empty one
 from the schematic (every pad has its net, each footprint is linked to its symbol, so KiCad's "Update PCB from
 schematic" works from here on); the board file is now the source and `place.py` refuses to run over it without
 `--force`. Pictures: `img/placement-front.png` (the screen side) and `img/placement-back.png` (seen from behind).
-**The outline, connector positions and holes are a proposal: they wait for the user's say (CLAUDE.md §10 rule 7).**
+**The outline (80 x 130 mm, 3 mm corners) and the four M2 holes at (3.5, 3.5), (76.5, 3.5), (3.5, 126.5) and
+(52.5, 126.5) were approved by the user on 2026-12-25.** From now on they change only with the user's say (CLAUDE.md
+§10 rule 7), and so do the connector positions as drawn on that date.
 **Redrawn 2026-12-25 (user: modules as cartridges, NFC and Qi stacked; `docs/decisions.md`).** What changed:
 - **J9 is the cartridge slot:** a Samtec HSEC8-120-01-L-RA right-angle card-edge socket (2 x 20, 0.8 mm, a 1.6 mm
   module board lying parallel to ours; LCSC C4808067, about $11.47), on the back, centred, its mouth up at

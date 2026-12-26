@@ -4806,3 +4806,11 @@ renders (`hardware/concept/`).
   thinner (outer-face parts up to 3.1 mm there, 4.5 mm above it).
 - **A click detent holds a module in**: springy tabs on the bay's side walls catch a notch in each side of the
   cartridge's shell; it clicks in and comes out with a firm pull, no button. Sizes in `docs/expansion.md`.
+
+## 2026-12-25: Rev 0's outline and holes approved (user)
+Rev 0's board outline (80 x 130 mm, 2 layers, 1.6 mm, 3 mm corners) and its four M2 mounting holes at (3.5, 3.5),
+(76.5, 3.5), (3.5, 126.5) and (52.5, 126.5) mm (from the top-left, seen from the front) are **approved**, with the
+placement as drawn that day: the cartridge slot board at the top of the back, the side keys at the right edge, the
+module's USB-C at the bottom right. They change only with the user's say (CLAUDE.md §10 rule 7). Next for Rev 0:
+routing the non-critical nets, the user's critical sections (CLAUDE.md §10), the slot board's routing, then the
+checks before ordering.
