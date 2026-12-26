@@ -1538,3 +1538,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    routed except 14 signals in crowded spots, ground poured and stitched (about 540 vias); DRC has no copper
    violations; 79 items left open (the user's, the 14, and ground pieces shut in by tracks), listed in
    `hardware/rev0/README.md` "Routing". Not reviewed by the user.
+
+44. **Rev 0 on 4 layers, routed again (2026-12-26, user):** the user chose 4 layers after the 2-layer pass
+   (`docs/decisions.md`): In1.Cu a solid ground plane, In2.Cu signals, the antenna keep-out on all layers,
+   clearance 0.15 mm. Freerouting on every net but the user's (2 h 34 min, then passes over the crowded U2 / U9 /
+   U11 areas), new `hardware/tools/reach.py` (one pad to the rest of its net: grid search over the signal layers
+   with vias) and `viagrid.py` (ground stitching and thermal vias on any layer count), ground poured on the outer
+   layers with 724 vias to the plane. DRC: no copper violations; open are the user's sections and two signals left
+   for the user (NFC_XTO at U11, KEY_RESET at U9). Parts workbook: the 4-layer board $3.50, base device $161.58.
+   `hardware/rev0/README.md` "Routing". Not reviewed by the user.

@@ -4814,3 +4814,13 @@ placement as drawn that day: the cartridge slot board at the top of the back, th
 module's USB-C at the bottom right. They change only with the user's say (CLAUDE.md §10 rule 7). Next for Rev 0:
 routing the non-critical nets, the user's critical sections (CLAUDE.md §10), the slot board's routing, then the
 checks before ordering.
+
+## 2026-12-26: Rev 0 becomes a 4-layer board (user)
+The first 2-layer routing left 34 pieces of ground pour shut in by tracks, about 18 ground pins out of reach and
+14 signals unrouted. **Rev 0 is now 4 layers** (the user): F.Cu (parts, signals), **In1.Cu a solid ground plane**
+(layer type power), In2.Cu signals, B.Cu signals and ground pour; 1.6 mm, JLCPCB's standard 4-layer stack. Every
+ground pin gets a via to the plane, and the outer pours only shield. The RM2 antenna keep-out now covers all four
+layers. The outline, holes and placement approved 2026-12-25 are unchanged. Cost: the board row in the parts
+workbook is now $3.50 (about $35 for 10 at JLCPCB; was a $1 2-layer estimate), so the base device is $161.58.
+CLAUDE.md §10's "Rev 0 (2-layer OK)" is updated. Clearance is now 0.15 mm (JLCPCB allows about 0.1): at 0.2 the
+charger's 0.4 mm-pitch pins had no room for a track.

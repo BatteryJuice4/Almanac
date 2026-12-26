@@ -1,6 +1,6 @@
 # Rev 0 carrier board: the plan
 
-Rev 0 is a 2-layer carrier with a **Pimoroni Pico Plus 2 W** soldered on as a module (CLAUDE.md §10). The user
+Rev 0 is a 4-layer carrier (an inner ground plane; 2 layers until 2026-12-26) with a **Pimoroni Pico Plus 2 W** soldered on as a module (CLAUDE.md §10). The user
 gave the go-ahead for the schematic on 2026-12-21. It is drawn **one functional block at a time**, each block
 from its datasheet's reference circuit, checked with ERC and a kicad-happy review before the next.
 
@@ -348,7 +348,7 @@ schematic" works from here on); the board file is now the source and `place.py` 
 - J9 sits on the back, the hand-fitted side: hand-soldering a 0.8 mm socket works but is fiddly; JLCPCB's
   two-sided assembly is the other choice.
 
-- **Board 80 x 130 mm**, 2 layers, 1.6 mm, 3 mm corners: the 4.4" panel portrait (75.2 x 94.8) with 10 mm above it
+- **Board 80 x 130 mm**, 4 layers (since 2026-12-26), 1.6 mm, 3 mm corners: the 4.4" panel portrait (75.2 x 94.8) with 10 mm above it
   for the infrared parts and card socket and 25 mm below for the buttons; a case about 86 x 136 mm. Four M2 holes:
   three corners and (52.5, 126.5), since the module takes the bottom-right corner.
 - **Front (F, the screen side)**: every machine-placed part, so JLCPCB assembles one side only. Behind the panel
@@ -376,39 +376,53 @@ schematic" works from here on); the board file is now the source and `place.py` 
 
 Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
 
-## Routing (first pass 2026-12-26; not reviewed by the user)
+## Routing (4 layers, 2026-12-26; not reviewed by the user)
 
-`img/routing-front.png`, `img/routing-back.png`. Done with the tools in `../tools` (Freerouting 2.6 needs Java 25:
-both portable, in `~/.local/opt`):
+`img/routing-front.png` (F.Cu), `img/routing-inner.png` (In2.Cu), `img/routing-back.png` (B.Cu, seen from the back).
+**Stack** (the user chose 4 layers 2026-12-26, `docs/decisions.md`): F.Cu parts and signals, **In1.Cu a solid
+ground plane** (layer type power, zone "plane GND"), In2.Cu signals, B.Cu signals; ground poured on F.Cu and B.Cu
+too. The RM2 antenna keep-out covers all four layers. Rules: tracks 0.2 mm, power class 0.4 mm (+3V3, VSYS,
+EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3, NFC_3V3, VBAT), **clearance 0.15 mm** (was 0.2: the
+charger's 0.4 mm-pitch pins had no room; JLCPCB's standard is about 0.1 mm), vias 0.6/0.3 mm.
 
-1. `route.py rev0/rev0.kicad_pcb --exclude GND --exclude-parts U3 L1 C6 C7 J1 --passes 30`: Freerouting on every
-   net but GND, leaving the user's parts unrouted (the TPS63802 loop U3, L1, C6, C7, and the battery connector
-   J1); 30 passes, about 90 minutes on this laptop, the optimizer off (it ran an hour more without finishing).
-   Tracks 0.2 mm, power class 0.4 mm (+3V3, VSYS, EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3,
-   NFC_3V3, VBAT), narrowed to 0.3 mm where they enter fine-pitch pads; seven signal tracks 0.15 mm where they
-   pass a pad (the board's minimum track is 0.15 mm now, JLCPCB's standard rules allow 0.127). Two EXP_CS jogs
-   redrawn by hand at U17 and U18.
-2. `pour.py rev0/rev0.kicad_pcb --net GND`: ground on both layers, 0.2 mm clearance, thermal spokes 0.25 mm with
-   a 0.2 mm gap (they reach 0.5 mm-pitch pins), one spoke allowed where only one fits.
-3. `stitch.py rev0/rev0.kicad_pcb --rounds 4 --grid 3 --ep-vias --skip U2 U3`: about 540 vias 0.6/0.3 mm joining
-   the two pours (a 3 mm grid wherever both layers can be poured, then one in each piece not yet joined), thermal
-   vias in the exposed pads (not U2's, the charger's thermal pad is the user's, nor U3's), and short links or a via
-   beside pads the pour can't reach. Never in a keep-out (the antenna's, the microSD shell's, the module's).
+Done with the tools in `../tools` (Freerouting 2.6 on Java 25, both portable in `~/.local/opt`):
 
-**DRC: no copper violations** (clearance, edge, holes, keep-outs). Still open, 79 items:
-- **The user's** (CLAUDE.md §10): the U3 / L1 / C6 / C7 loop with VSYS, +3V3 and FB at U3, J1 and BAT_CONN, VBAT
-  at the charger, the charger's thermal pad.
-- **14 signals Freerouting could not fit**, in the crowded spots by the keypad scanner U9 (CHG_STAT1, CHG_STAT2,
-  EXP_DET, I2C_SDA to TP5, RTC_INT, KROW3), the NFC chip U11 (NFC_CS, NFC_SCK, NFC_3V3, NFC_VA, NFC_VRF,
-  NFC_AGDC, NFC_RFI1, the crystal's XTI and XTO) and the charger's VCHG_IN.
-- **Ground:** 34 pieces of pour shut in by tracks on both layers, and about 18 ground pins (U4, U17, U18, U7,
-  U12, C5, Y1) the pour or a via can't reach. These need tracks moved, or a 4-layer board with a ground plane.
+1. `route.py rev0/rev0.kicad_pcb --exclude-parts U3 L1 C6 C7 J1 --exclude-pads U2:11 --passes 30`: every net,
+   GND included (Freerouting joins each ground pin to the In1 plane with a via), leaving the user's parts: the
+   TPS63802 loop U3, L1, C6, C7, the battery connector J1 and the charger's thermal pad U2:11. 2 h 34 min; 23
+   connections left, all at three fine-pitch chips (U2, U9, U11).
+2. Clearance to 0.15 mm, then more passes with `--keep-tracks`: once as is, once after taking up every track of
+   the 43 nets on U2, U9 and U11 (and the ground vias around them) so the router planned those areas again, and
+   short ones for the last few.
+3. `reach.py` (new: a grid search from one pad to the nearest copper of its net not yet joined to it, on every
+   signal layer, with vias, checked against other nets, edge and keep-outs) for the pins boxed in by others'
+   vias: +3V3 at U9 pin 21 (after moving the KEY_RESET via 0.4 mm and taking up KCOL3, then routed again with it),
+   NFC_3V3 at U11 pin 1, R7's ground; the crystal lines XTI and NFC_VA at U11 placed by hand and with it.
+4. Tracks Freerouting necks down are put back to their class width, then narrowed where DRC finds them too close
+   (power to 0.3 or 0.2 mm into fine-pitch pins; CHG_STAT1 and a few others 0.15 mm; about 2 mm of +3V3 at U9
+   0.15 mm: it feeds only the keypad chip).
+5. `pour.py --net GND` (F.Cu and B.Cu), then `viagrid.py --grid 2.5 --ep U9 U11` (new, any layer count): 724 ground
+   vias on a 2.5 mm grid wherever both outer pours are and every layer has room, so each pour piece reaches the
+   plane, and thermal vias in U9's and U11's exposed pads (only 2 fit: inner and bottom tracks pass under them).
+
+**DRC: no copper violations** (clearance, holes, edge, keep-outs, dangling). **Unconnected, 13 items:**
+- **The user's** (CLAUDE.md §10): the U3 / L1 / C6 / C7 loop (SW1, SW2, FB, VSYS and +3V3 at U3, C7's ground),
+  J1 and BAT_CONN, VBAT at the charger, the charger's thermal pad.
+- **Two signals left for the user to finish by hand:** **NFC_XTO** (U11 pin 4 to the crystal Y1 / C45) and
+  **KEY_RESET** (U9 pin 20 to R28). Both pins sit between neighbours' vias with no room for one of their own;
+  each needs a nearby via or track moved (by U11 pins 4-7: XTI, NFC_VA, C31; by U9 pins 19-21: the +3V3 via, the
+  EXP_PWR_EN track).
 - Silkscreen (labels over pads and each other) is left for the end, after the user's changes.
+- Schematic parity: 225 differences that were there before routing (LCSC and MPN fields not copied onto the
+  footprints, 22 footprint names, 4 board-only footprints); routing changed none.
 
-kicad-happy (PCB, layout stage): the unrouted nets above; no fiducials yet (JLCPCB adds them on the panel, or
-three go in at the end); the side keys SW1/SW4/SW8 and U14/U15 at the edge, as placed on purpose (the keys stick
-out through the case); U9 and U11 have 4 and 7 thermal vias of the 5 and 9 it asks for; test points on 10 of
-187 nets.
+kicad-happy (PCB, layout stage): the unrouted nets above; no fiducials yet (JLCPCB adds them on the panel, or three
+go in at the end); the side keys SW1/SW4/SW8, U1, U14, U15 and D21 at the edge, as placed on purpose; U9 and U11
+with 2 thermal vias of the 5 and 9 it asks for (low power parts: the NFC chip's field is on only briefly); test
+points on 10 of 187 nets; CHG_STAT1 0.15 mm in places.
+
+The first 2-layer pass (same day) is in git history: it left 34 ground pieces shut in by tracks, about 18 ground
+pins out of reach and 14 signals, which is why the user chose 4 layers.
 
 ## Sources
 - Pimoroni Pico Plus 2 W schematic: https://cdn.shopify.com/s/files/1/0174/1800/files/Pimoroni_Pico_Plus_2_W_Schematic.pdf?v=1727350279

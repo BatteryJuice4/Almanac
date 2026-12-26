@@ -3,11 +3,13 @@
 nets; the user routes the critical sections).
 
   python3 hardware/tools/route.py hardware/slot/slot.kicad_pcb [--exclude NET ...] [--exclude-parts REF ...]
-      [--passes N] [--keep-tracks] [--ses ROUTED.ses] [--optimize]
+      [--exclude-pads REF:NUM ...] [--passes N] [--keep-tracks] [--ses ROUTED.ses] [--optimize]
 
 What it does: copies the board, takes the excluded nets off their pads in the copy (so Freerouting sees those pads
-as obstacles and leaves them for the user; --exclude-parts does the same for every pad of those parts), exports a Specctra DSN, runs Freerouting headless, and imports the
-session into the real board, then saves it. Existing tracks are removed first unless --keep-tracks.
+as obstacles and leaves them for the user; --exclude-parts does the same for every pad of those parts, --exclude-pads
+for single pads), exports a Specctra DSN, runs Freerouting headless, and imports the
+session into the real board, then saves it. On a board with an inner plane (a zone on a layer of type power, e.g.
+Rev 0's GND on In1.Cu), Freerouting joins that net's pads to the plane with vias, so don't exclude it. Existing tracks are removed first unless --keep-tracks.
 Freerouting: ~/.local/opt/freerouting-2.6.0.jar on the portable Java 25 in ~/.local/opt/jre25 (installed
 2026-12-25; the laptop has 3.7 GB of RAM, so Java gets at most 1 GB).
 """
@@ -28,7 +30,7 @@ def main():
     pcb = os.path.abspath(args[0])
     if "--ses" in args:  # import a session already routed (and finish), without routing again
         return finish(pcb, args[args.index("--ses") + 1], args)
-    exclude, parts = set(), set()
+    exclude, parts, pads = set(), set(), set()
     passes = 30
     i = 1
     while i < len(args):
@@ -41,6 +43,11 @@ def main():
             i += 1
             while i < len(args) and not args[i].startswith("--"):
                 parts.add(args[i]); i += 1
+            continue
+        if args[i] == "--exclude-pads":  # REF:NUMBER, e.g. U2:11 (a thermal pad the user routes)
+            i += 1
+            while i < len(args) and not args[i].startswith("--"):
+                pads.add(args[i]); i += 1
             continue
         if args[i] == "--passes":
             passes = int(args[i + 1]); i += 2; continue
@@ -59,7 +66,8 @@ def main():
     off = 0
     for fp in copy.GetFootprints():
         for p in fp.Pads():
-            if p.GetNetname().lstrip("/") in exclude or p.GetNetname() in exclude or fp.GetReference() in parts:
+            if p.GetNetname().lstrip("/") in exclude or p.GetNetname() in exclude or fp.GetReference() in parts \
+                    or f"{fp.GetReference()}:{p.GetNumber()}" in pads:
                 p.SetNetCode(0); off += 1
     # Freerouting doesn't know KiCad's copper-to-edge clearance: a keep-out band that wide inside the board's edge
     # (in the copy only), cut around any pad it touches (castellations), so those pads stay reachable.
@@ -80,7 +88,7 @@ def main():
                 pieces.append((cur, ry0, a, ry1) if horiz else (rx0, cur, rx1, a))
             cur = max(cur, b)
     for rx0, ry0, rx1, ry1 in pieces:
-        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        for layer in copy.GetEnabledLayers().CuStack():
             z = pcbnew.ZONE(copy)
             z.SetIsRuleArea(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
             z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False); z.SetDoNotAllowZoneFills(False)

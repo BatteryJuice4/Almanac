@@ -529,7 +529,7 @@ Resolved:
 - Edit KiCad files directly and verify with `kicad-cli`. Do not rely on MCP editing tools.
 
 ### Two-revision plan
-- **Rev 0 — carrier board (2-layer OK).** A Pimoroni Pico Plus 2 W is soldered on as a
+- **Rev 0 — carrier board (4-layer: an inner ground plane; user, 2026-12-26).** A Pimoroni Pico Plus 2 W is soldered on as a
   module (castellated pads; check its footprint and height first), so the RP2350 power,
   flash, PSRAM, crystal, USB, and radio layout are already proven. The carrier holds the display connector, touch, TCA8418 keypad, RTC,
   charger, buck-boost, battery divider, microSD, IR, buzzer, vibration motor, and
