@@ -1470,4 +1470,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 34. **Waking with a module in (2026-12-25, user):** the Almanac goes back to the app the user had instead of opening
    the module's app again; Settings > Parts > "Open a module's app on waking" (off as it comes) brings the old way
    back (`os/exp.c`, `apps/parts`). Test `tests/ui/expwake.txt`. Untested on hardware.
+35. **Bring-up from the card (2026-12-25; the no-hardware plan, item 1):** `PDA/bringup/run.txt` runs the
+   console's `bringup` at the start without USB (beeps, a countdown, a time-stamped `log.txt`, the Pstate result
+   on the next start); `tools/bringup.py --card-log --ppk2-csv` measures each state from the PPK2 app's
+   recording; `port_wake_note()` in `port.h` (all four ports). `docs/bringup.md`. Untested on hardware.
 

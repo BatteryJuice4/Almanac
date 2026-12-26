@@ -5,6 +5,8 @@
    every part, and power-log.md gets one row per measured state, newest first.
 2. A live run over a pseudo-terminal against a fake board that goes quiet in Pstate and answers
    `status` when it is back: the sleep's reading and the retained-RAM line reach the log.
+3. A run from the card (no USB): its time-stamped log and a PPK2 recording exported as CSV, the
+   board's start found in the recording, each state measured without its first second.
 """
 import os
 import pty
@@ -126,11 +128,58 @@ def live(tmp):
     os.close(master)
 
 
+CARD_LOG = """1200 @card 1|2|5|1|30
+31300 @bringup 1|rev0|RP2350|8
+31310 @state awake|5|awake, screen showing, light off, radios off
+36310 @state-end awake
+36320 @state light-50|5|awake, light at 50 %
+41320 @state-end light-50
+41330 @state sleep|5|Pstate, SRAM0 kept, woken by the timer (the board restarts; USB goes away)
+900 last Pstate: 5004 ms (requested 5000 ms), retained SRAM check: PASS
+905 @woke
+"""
+
+
+def card(tmp):
+    (tmp / "log.txt").write_text(CARD_LOG)
+    rows = ["Timestamp(ms),Current(uA)"]
+    power_on = 750.0  # where the board's 0 ms is in the recording
+    for ms in range(0, 50000):
+        b = ms - power_on  # the board's own time
+        if b < 0:
+            ua = 0.3
+        elif b < 31310:
+            ua = 25000
+        elif b < 36310:
+            ua = 90000 if b < 31310 + 500 else 20000  # a spike in the first second: left out
+        elif b < 41330:
+            ua = 35000
+        else:
+            ua = 210
+        rows.append(f"{ms},{ua}")
+    (tmp / "rec.csv").write_text("\n".join(rows) + "\n")
+    log = tmp / "card-log.md"
+    log.write_text(LOG)
+    out = run("--card-log", tmp / "log.txt", "--ppk2-csv", tmp / "rec.csv", "--log", log, "--report-dir",
+              tmp / "card", "--date", "2026-12-25", "--commit", "abc0001", "--supply", "PPK2 source 3.7 V")
+    assert "start at 750.0 ms" in out, out  # the first sample above 1 mA
+    rep = (tmp / "card" / "2026-12-25-rev0.md").read_text()
+    assert "| awake | 5 s | awake, screen showing, light off, radios off | 20.0 mA |" in rep, rep
+    assert "| light-50 | 5 s | awake, light at 50 % | 35.0 mA |" in rep, rep
+    assert "0.210 mA" in rep and "came back; 5004 ms (requested 5000 ms), retained SRAM check: PASS" in rep, rep
+    assert "PPK2 recording" in log.read_text(), log.read_text()
+    # no recording: the readings typed in, as with --replay; the time stamps are not in the transcript
+    run("--card-log", tmp / "log.txt", "--readings", "awake=19", "--log", log, "--report-dir", tmp / "card2",
+        "--date", "2026-12-25")
+    assert "\n@state awake|5|" in (tmp / "card2" / "2026-12-25-rev0.txt").read_text()
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         replay(sys.argv[1], tmp)
         live(tmp)
+        card(tmp)
     print("ok")
 
 

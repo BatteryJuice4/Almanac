@@ -920,6 +920,15 @@ void port_status(void)
            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
 }
 
+/* No deepest sleep that restarts the chip on this port yet. */
+int port_wake_note(char *out, int cap)
+{
+    if (cap > 0) {
+        out[0] = '\0';
+    }
+    return 0;
+}
+
 void port_help(void)
 {
 }

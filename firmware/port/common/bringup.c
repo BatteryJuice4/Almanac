@@ -12,6 +12,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "drivers/drv.h"
@@ -25,7 +26,38 @@
 #define CARD_BYTES (64 * 1024)
 #define CARD_CHUNK 4096
 
+#define CARD_DIR     "/sd/PDA/bringup"
+#define CARD_RUN     CARD_DIR "/run.txt"     /* what to run, put there by a person */
+#define CARD_RAN     CARD_DIR "/run.done"    /* the same after it started: it runs once */
+#define CARD_LOG     CARD_DIR "/log.txt"     /* every line, each after its time in ms */
+#define CARD_PENDING CARD_DIR "/sleep.pending" /* it ended in Pstate: the next start says how it went */
+#define CARD_WAIT_S  30                      /* the countdown, for unplugging USB */
+
 static portcheck_sum_t s_sum;
+static int s_log = -1; /* the card run's log, open while it runs */
+
+/* Every line goes to the console and, in a card run, to the log with the time since the
+ * start in front (tools/bringup.py --card-log lines it up with the meter's recording). */
+static void out(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void out(const char *fmt, ...)
+{
+    char line[200];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    if (n < 0) {
+        return;
+    }
+    fputs(line, stdout);
+    fflush(stdout);
+    if (s_log >= 0) {
+        char stamp[24];
+        int k = snprintf(stamp, sizeof(stamp), "%llu ", (unsigned long long)hal_time_ms());
+        hal_fs_write(s_log, stamp, k);
+        hal_fs_write(s_log, line, (int)strlen(line));
+    }
+}
 /* In big memory (PSRAM), not SRAM: a bench tool's buffers. One command runs at a time. */
 static uint8_t PORT_BIG("bringup") s_buf[CARD_CHUNK];
 static hal_wifi_net_t PORT_BIG("bringup_nets") s_nets[HAL_WIFI_SCAN_MAX];
@@ -44,7 +76,7 @@ static void test_line(portcheck_verdict_t v, const char *what, const char *fmt, 
     va_start(ap, fmt);
     vsnprintf(detail, sizeof(detail), fmt, ap);
     va_end(ap);
-    printf("@test %s|%s|%s\n", what, portcheck_verdict(v), detail);
+    out("@test %s|%s|%s\n", what, portcheck_verdict(v), detail);
     fflush(stdout);
     if (v == PORTCHECK_OK) {
         s_sum.ok++;
@@ -58,7 +90,7 @@ static void test_line(portcheck_verdict_t v, const char *what, const char *fmt, 
 static void check_line(void *ctx, const portcheck_line_t *l)
 {
     (void)ctx;
-    printf("@check %s|%s|%s\n", l->what, portcheck_verdict(l->verdict), l->detail);
+    out("@check %s|%s|%s\n", l->what, portcheck_verdict(l->verdict), l->detail);
     fflush(stdout);
 }
 
@@ -228,13 +260,13 @@ static void test_others(void)
 static void state_begin(const char *id, int hold_s, const char *what)
 {
     os_activity(); /* a person is at the bench: auto-off must not end the state */
-    printf("@state %s|%d|%s\n", id, hold_s, what);
+    out("@state %s|%d|%s\n", id, hold_s, what);
     fflush(stdout);
 }
 
 static void state_end(const char *id)
 {
-    printf("@state-end %s\n", id);
+    out("@state-end %s\n", id);
     fflush(stdout);
 }
 
@@ -313,7 +345,21 @@ static void power_states(int hold_s, bool sleep)
         state_begin("sleep", hold_s,
                     "Pstate, SRAM0 kept, woken by the timer (the board restarts; USB goes away)");
         port_sleep_ms(300); /* the line out over USB first */
-        if (!port_command(2, argv)) { /* only returns if it could not */
+        bool card = s_log >= 0;
+        if (card) { /* everything on the card before the board stops */
+            hal_fs_close(s_log);
+            s_log = -1;
+            int fd = hal_fs_open(CARD_PENDING, HAL_FS_WRITE);
+            if (fd >= 0) {
+                hal_fs_close(fd);
+            }
+        }
+        bool done = port_command(2, argv); /* only returns if it could not sleep */
+        if (card) { /* still here: the log goes on */
+            hal_fs_remove(CARD_PENDING);
+            s_log = hal_fs_open(CARD_LOG, HAL_FS_WRITE | HAL_FS_APPEND);
+        }
+        if (!done) {
             test_line(PORTCHECK_ABSENT, "sleep", "this port has no timed sleep");
         }
         /* it came back without sleeping: a part said no (logged above) */
@@ -324,17 +370,17 @@ static void power_states(int hold_s, bool sleep)
 void bringup_run(bringup_what_t what, int hold_s, bool sleep)
 {
     memset(&s_sum, 0, sizeof(s_sum));
-    printf("@bringup 1|%s|%s|%u\n", PDA_DEVICE_NAME, PORT_NAME, (unsigned)(port_big_size() >> 20));
+    out("@bringup 1|%s|%s|%u\n", PDA_DEVICE_NAME, PORT_NAME, (unsigned)(port_big_size() >> 20));
     fflush(stdout);
     if (!port_big_ok(s_buf, sizeof(s_buf)) || !port_big_ok(s_nets, sizeof(s_nets))) {
-        printf("@test memory|FAILED|no big memory (PSRAM) for the tests' buffers\n@done 0|0|1\n");
+        out("@test memory|FAILED|no big memory (PSRAM) for the tests' buffers\n@done 0|0|1\n");
         return;
     }
     if (what & BRINGUP_PARTS) {
         drv_state_t st;
         const char *note, *name;
         for (int i = 0; (name = drv_info(i, &st, &note)) != NULL; i++) {
-            printf("@part %s|%s|%s\n", name, drv_state_name(st), note);
+            out("@part %s|%s|%s\n", name, drv_state_name(st), note);
         }
         fflush(stdout);
         portcheck_sum_t pc;
@@ -352,6 +398,94 @@ void bringup_run(bringup_what_t what, int hold_s, bool sleep)
     if (what & BRINGUP_POWER) {
         power_states(hold_s, sleep);
     }
-    printf("@done %d|%d|%d\n", s_sum.ok, s_sum.absent, s_sum.failed);
+    out("@done %d|%d|%d\n", s_sum.ok, s_sum.absent, s_sum.failed);
     fflush(stdout);
+}
+
+/* ---- From the card (no USB) ------------------------------------------------------------ */
+
+/* The start after a card run's Pstate: how it went, at the end of the log. */
+static void card_after_sleep(void)
+{
+    hal_fs_entry_t e;
+    if (hal_fs_stat(CARD_PENDING, &e) != 0) {
+        return;
+    }
+    hal_fs_remove(CARD_PENDING);
+    s_log = hal_fs_open(CARD_LOG, HAL_FS_WRITE | HAL_FS_APPEND);
+    if (s_log < 0) {
+        return;
+    }
+    char note[120];
+    if (port_wake_note(note, sizeof(note))) {
+        out("%s\n", note);
+    } else {
+        out("started again, but not from a Pstate wake (power lost, or the sleep failed)\n");
+    }
+    out("@woke\n");
+    hal_fs_close(s_log);
+    s_log = -1;
+}
+
+bool bringup_from_card(void)
+{
+    if (!hal_fs_mounted("/sd")) {
+        return false;
+    }
+    card_after_sleep();
+    char text[64];
+    int fd = hal_fs_open(CARD_RUN, HAL_FS_READ);
+    if (fd < 0) {
+        return false;
+    }
+    int n = hal_fs_read(fd, text, sizeof(text) - 1);
+    hal_fs_close(fd);
+    text[n > 0 ? n : 0] = '\0';
+    /* once only, even if it ends in Pstate or the power goes: run.done holds it for next time */
+    hal_fs_rename(CARD_RUN, CARD_RAN);
+
+    bringup_what_t what = BRINGUP_ALL;
+    int hold_s = 10, wait_s = CARD_WAIT_S;
+    bool sleep = false;
+    char *save = NULL;
+    for (char *t = strtok_r(text, " \t\r\n", &save); t; t = strtok_r(NULL, " \t\r\n", &save)) {
+        if (!strcmp(t, "bringup") || !strcmp(t, "all")) {
+            continue;
+        } else if (!strcmp(t, "parts")) {
+            what = BRINGUP_PARTS;
+        } else if (!strcmp(t, "power")) {
+            what = BRINGUP_POWER;
+        } else if (!strcmp(t, "sleep")) {
+            sleep = true;
+        } else if (!strncmp(t, "wait=", 5)) {
+            wait_s = atoi(t + 5);
+        } else if (t[0] >= '0' && t[0] <= '9') {
+            hold_s = atoi(t);
+        }
+    }
+    s_log = hal_fs_open(CARD_LOG, HAL_FS_WRITE);
+    out("@card 1|%d|%d|%d|%d\n", (int)what, hold_s, sleep, wait_s);
+    /* a beep now and when it begins: unplug USB (and start the meter's recording) between */
+    if (has(PDA_FEAT_SOUND)) {
+        hal_buzzer(2000);
+        port_sleep_ms(150);
+        hal_buzzer(0);
+    }
+    out("bring-up from the card in %d s: unplug USB now\n", wait_s);
+    for (int i = 0; i < wait_s; i++) {
+        os_activity(); /* auto-off must not come first */
+        port_sleep_ms(1000);
+    }
+    if (has(PDA_FEAT_SOUND)) {
+        hal_buzzer(2000);
+        port_sleep_ms(150);
+        hal_buzzer(0);
+        port_sleep_ms(850); /* the beep's own current kept out of the first state */
+    }
+    bringup_run(what, hold_s, sleep);
+    if (s_log >= 0) {
+        hal_fs_close(s_log);
+        s_log = -1;
+    }
+    return true;
 }

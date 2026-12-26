@@ -263,6 +263,11 @@ void port_bootloader(void); /* ready for new firmware, if the chip has such a mo
 /* What only this port knows: printed by `status`, and its own commands (false: not one
  * of its). port_help prints their lines. */
 void port_status(void);
+/* After a start that was a wake from the deepest sleep: one line on it (how long, and whether
+ * the memory kept through it was intact), as `status` prints it; 0 and "" after any other
+ * start, or on a chip without such a sleep. Returns the line's length. (The bring-up kit's
+ * card run writes it to its log: docs/bringup.md.) */
+int port_wake_note(char *out, int cap);
 void port_help(void);
 bool port_command(int argc, char **argv);
 

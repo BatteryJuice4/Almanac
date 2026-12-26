@@ -49,6 +49,7 @@ static void ui_task(void *arg)
     words_builtin_install();
     os_init();
     apps_setup();
+    port_sem_give(g_boot_os_up); /* the console may look at the card now */
     if (!hal_lcd_present()) {
         LOG_I(TAG, "serial-only test mode: the OS runs without a screen");
     }
@@ -64,8 +65,11 @@ static void ui_task(void *arg)
     }
 }
 
+port_sem_t g_boot_os_up;
+
 void boot_start(void)
 {
+    g_boot_os_up = port_sem_new();
     hal_common_init();
     port_task("ui", ui_task, NULL, PORT_UI_STACK_BYTES, PORT_PRIO_NORMAL);
     console_start();

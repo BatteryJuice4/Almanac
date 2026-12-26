@@ -341,6 +341,10 @@ static void console_task(void *param)
     static char line[96];
     size_t len = 0;
 
+    /* a bring-up run from the card, once the OS is up (docs/bringup.md, "No USB at all") */
+    if (port_sem_take(g_boot_os_up, 30000) && bringup_from_card()) {
+        printf("bring-up from the card finished; log in /sd/PDA/bringup/log.txt\n");
+    }
     printf("serial console ready; type 'help'\n> ");
     for (;;) {
         fflush(stdout);

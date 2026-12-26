@@ -45,9 +45,27 @@ USB powers the board, so a meter on the battery line sees nothing while USB is i
    should enumerate without VBUS (it forces the controller's VBUS detect on); the host's USB port must too.
    The awake figures then include the USB interface's own few mA; the sleep figure does not (USB is off
    in Pstate).
-2. **No USB at all:** the PPK2 in source or ampere mode, and the board started from a script on the card
-   (not built: say if wanted) or by a person typing `bringup power 20 sleep` and unplugging USB within the
-   first state. Simplest for the sleep figure alone.
+2. **No USB at all:** the PPK2 in source or ampere mode, and the run started from the card (below), or by a
+   person typing `bringup power 20 sleep` and unplugging USB within the first state.
+
+## A run from the card (no USB)
+Built 2026-12-25 (`bringup_from_card()` in `firmware/port/common/bringup.c`). Untested on hardware.
+1. On the card, `PDA/bringup/run.txt` with one line, the console's arguments: `power 20 sleep`
+   (`wait=45` for a countdown longer than 30 s).
+2. In the Power Profiler app, start recording **before** the board gets power (source mode: start the
+   recording, then turn the output on).
+3. The board starts, the OS comes up, and it finds the file: it renames it `run.done` (so it runs once),
+   **beeps**, counts down 30 s (unplug USB now if it is in), **beeps again**, and runs. Every line goes to
+   `PDA/bringup/log.txt` after its time in ms since the start.
+4. A run ending in Pstate leaves `sleep.pending`; when the board wakes and starts again it adds the
+   `last Pstate: ... retained SRAM check: ...` line and `@woke` to the log.
+5. Stop the recording, export it as CSV (Timestamp(ms), Current(uA)), copy `log.txt` off the card, and:
+   `tools/bringup.py --card-log log.txt --ppk2-csv recording.csv --supply "PPK2 source 3.7 V on VSYS"`.
+   The board's 0 ms is the recording's first sample above 1 mA (`--start-ua` to change it, or
+   `--offset-ms` to give it); each state's mean and peak leave out its first second. Without a recording,
+   `--readings` or the questions work as with `--replay`.
+The few ms between power reaching the board and its clock starting are well inside the first second left
+out of each state.
 Rev 0 could make this easier with a two-pin header in the battery line for the meter: a schematic choice for
 the user (the morning list of 2026-12-21).
 
@@ -67,6 +85,8 @@ CLAUDE.md §10's bring-up order, with the kit:
 ## Tests
 - `unit.test_port` runs `bringup_run` on the simulated board: one `@part` per part, five states each ended,
   64 KB through the card, the light left off.
+- `unit.test_port` also runs `bringup_from_card` there: run.txt once, the stamped log, the note after a sleep.
 - `tools.bringup` (`tests/tools/test_bringup.py`): the simulated board's run read back (report, log rows
   newest first, a second run the same day, `--dry-run`), then a live run over a pseudo-terminal with a fake
-  board that goes quiet in Pstate and answers `status` afterwards.
+  board that goes quiet in Pstate and answers `status` afterwards; and a card run's log with a made-up
+  recording (the start found, a spike in a state's first second left out).

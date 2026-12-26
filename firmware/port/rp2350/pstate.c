@@ -99,11 +99,24 @@ void pstate_status(void)
 {
     printf("Pstate sleeps since cold boot: %lu, last boot %s\n", (unsigned long)s_persist.sleeps,
            s_woke ? "was a Pstate wake" : "was a cold boot");
-    if (s_woke) { /* tools/bringup.py reads this line after the board comes back */
-        printf("last Pstate: %llu ms (requested %lu ms), retained SRAM check: %s\n",
-               (unsigned long long)s_slept_ms, (unsigned long)s_persist.requested_ms,
-               s_retained_ok ? "PASS" : "FAIL");
+    char note[96];
+    if (port_wake_note(note, sizeof(note))) { /* tools/bringup.py reads it after the board comes back */
+        printf("%s\n", note);
     }
+}
+
+int port_wake_note(char *out, int cap)
+{
+    if (!s_woke) {
+        if (cap > 0) {
+            out[0] = '\0';
+        }
+        return 0;
+    }
+    int n = snprintf(out, (size_t)cap, "last Pstate: %llu ms (requested %lu ms), retained SRAM check: %s",
+                     (unsigned long long)s_slept_ms, (unsigned long)s_persist.requested_ms,
+                     s_retained_ok ? "PASS" : "FAIL");
+    return n < 0 ? 0 : n < cap ? n : cap - 1;
 }
 
 /* Error code of a Pstate attempt that failed on the previous boot (0 if none); clears it. */

@@ -35,6 +35,7 @@ extern int (*g_fake_i2c)(const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx)
 extern uint8_t g_fake_i2c_addr;
 
 extern unsigned g_fake_pwm_duty;
+extern const char *g_fake_wake_note; /* port_wake_note()'s line; NULL: a cold start */
 extern unsigned g_fake_sout_bytes;
 /* The last frame the display's bus sent while SCS was high. Sending takes g_fake_sout_us
  * a piece, in the background as on a device. */

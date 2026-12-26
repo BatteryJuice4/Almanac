@@ -10,6 +10,12 @@ state (from a Power Profiler Kit II, or typed in from its window), and writes:
   tools/bringup.py --ppk2 auto --sleep          # the PPK2 measures; ends with Pstate sleep
   tools/bringup.py --what parts                 # only the parts (nothing to measure)
   tools/bringup.py --replay out.txt --readings awake=21.4,sleep=0.21 --dry-run
+  tools/bringup.py --card-log log.txt --ppk2-csv recording.csv   # a run from the card, no USB
+
+Without USB (docs/bringup.md): put one line in the card's PDA/bringup/run.txt ("power 20 sleep"),
+record with the PPK2's own app from before the board gets power, and afterwards give this tool
+the card's PDA/bringup/log.txt and the recording exported as CSV. The board's start is found as
+the first sample above --start-ua (or give --offset-ms: where the board's 0 ms is in the CSV).
 
 Serial: pyserial if it is installed, else the tty directly (Linux, macOS). The PPK2 needs
 `pip install ppk2-api` (IRNAS); untested here: no PPK2 on this machine yet.
@@ -192,6 +198,74 @@ class Ppk2:
             self.ppk.stop_measuring()
         except Exception:
             pass
+
+
+# ---- A recording exported from the PPK2's app (a card run) ----------------------------------
+
+def read_ppk2_csv(path):
+    """(ms, uA) pairs from the Power Profiler app's CSV export: the first two columns,
+    "Timestamp(ms),Current(uA)"; a header line is skipped."""
+    import csv
+    out = []
+    with open(path, newline="", encoding="utf-8", errors="replace") as f:
+        for row in csv.reader(f):
+            if len(row) < 2:
+                continue
+            try:
+                out.append((float(row[0]), float(row[1])))
+            except ValueError:
+                continue  # the header
+    return out
+
+
+def board_start_ms(samples, start_ua):
+    """Where the board got power: the first sample above start_ua."""
+    for t, ua in samples:
+        if ua > start_ua:
+            return t
+    return None
+
+
+def measure_window(samples, t0, t1):
+    """Mean and peak in mA over [t0, t1), leaving out the first second (the change itself)."""
+    if t1 - t0 > 2000:
+        t0 += 1000
+    got = [ua for t, ua in samples if t0 <= t < t1]
+    if not got:
+        return None, None
+    return sum(got) / len(got) / 1000.0, max(got) / 1000.0
+
+
+def read_card_log(path, rep):
+    """A card run's log: each line after its time in ms since the board's start. Returns the
+    transcript (without times) and each state's (start, end) in the board's ms."""
+    transcript, spans, open_id, woke = [], {}, None, False
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            raw = raw.rstrip("\r\n")
+            stamp, _, line = raw.partition(" ")
+            if not stamp.isdigit():
+                stamp, line = None, raw
+            t = int(stamp) if stamp else None
+            transcript.append(line)
+            if line.startswith("@card") or line.startswith("@woke"):
+                woke = woke or line.startswith("@woke")
+                continue
+            ev = rep.feed(line)
+            if ev and ev[0] == "state" and t is not None:
+                spans[ev[1]] = [t, None]
+                open_id = ev[1]
+            elif ev and ev[0] == "end" and ev[1] in spans and t is not None:
+                spans[ev[1]][1] = t
+                open_id = None
+    if open_id:  # ended in Pstate: the state lasted its seconds
+        s = rep.state(open_id)
+        spans[open_id][1] = spans[open_id][0] + 300 + max(s["seconds"], 1) * 1000
+        m = [l for l in transcript if l.startswith("last Pstate:")]
+        rep.sleep_back = ("came back; " + m[0][len("last Pstate: "):]) if m else \
+            ("the next start said it was not a Pstate wake" if woke else
+             "no word yet: start the board once more with the card in, then read the log again")
+    return transcript, spans
 
 
 # ---- Readings typed in ----------------------------------------------------------------------
@@ -430,6 +504,11 @@ def main():
     ap.add_argument("--board", default="", help="for the log, like 'bare Pico Plus 2 W' (default: the device)")
     ap.add_argument("--supply", default="", help="for the log, like 'PPK2 source 3.7 V on VSYS'")
     ap.add_argument("--replay", metavar="FILE", help="read a saved run instead of a board")
+    ap.add_argument("--card-log", metavar="FILE", help="a run from the card: its PDA/bringup/log.txt")
+    ap.add_argument("--ppk2-csv", metavar="FILE", help="with --card-log: the PPK2 app's recording as CSV")
+    ap.add_argument("--offset-ms", type=float, help="where the board's start is in the CSV (default: found)")
+    ap.add_argument("--start-ua", type=float, default=1000.0,
+                    help="the board's start: the first sample above this (µA)")
     ap.add_argument("--log", default=os.path.join(ROOT, "docs", "power-log.md"))
     ap.add_argument("--report-dir", default=os.path.join(ROOT, "docs", "bringup"))
     ap.add_argument("--date", default=datetime.date.today().isoformat())
@@ -443,7 +522,24 @@ def main():
         given[k.strip()] = float(v)
     interactive = sys.stdin.isatty() and not args.ppk2
     rep = Report()
-    if args.replay:
+    if args.card_log:
+        transcript, spans = read_card_log(args.card_log, rep)
+        samples = read_ppk2_csv(args.ppk2_csv) if args.ppk2_csv else []
+        zero = args.offset_ms if args.offset_ms is not None else board_start_ms(samples, args.start_ua)
+        if samples and zero is None:
+            sys.exit(f"bringup: no sample above {args.start_ua:g} µA in {args.ppk2_csv}: give --offset-ms")
+        if samples:
+            print(f"bringup: the board's start at {zero:.1f} ms in the recording")
+        for s in rep.states:
+            span = spans.get(s["id"])
+            if samples and span and span[1] is not None:
+                s["mean_ma"], s["max_ma"] = measure_window(samples, zero + span[0], zero + span[1])
+                s["how"] = "PPK2 recording" if s["mean_ma"] is not None else ""
+                if s["mean_ma"] is None:
+                    print(f"bringup: '{s['id']}' is outside the recording")
+            else:
+                finish_state(s, None, given, interactive)
+    elif args.replay:
         with open(args.replay, encoding="utf-8", errors="replace") as f:
             transcript = f.read().split("\n")
         current = None

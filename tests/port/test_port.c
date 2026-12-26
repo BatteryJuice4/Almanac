@@ -4,6 +4,7 @@
  *   test_port        each part, through hal.h and the event queue
  *   test_port boot   the whole firmware from boot_start(), driven by its console and pen
  */
+#include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -479,6 +480,77 @@ static void test_bringup(void)
     CHECK_EQ(g_fake_pwm_duty, 0u); /* the light is left off */
 }
 
+/* A card's text file, whole (for the card run's log). */
+static int read_card(const char *path, char *buf, int cap)
+{
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    if (fd < 0) {
+        return -1;
+    }
+    int n = hal_fs_read(fd, buf, cap - 1);
+    hal_fs_close(fd);
+    buf[n > 0 ? n : 0] = '\0';
+    return n;
+}
+
+static bool card_has(const char *path)
+{
+    hal_fs_entry_t e;
+    return hal_fs_stat(path, &e) == 0;
+}
+
+/* bringup_from_card: run.txt runs once, its lines in log.txt with their times; after a
+ * sleep the next start adds how it went (the fake port pretends the wake). */
+static void test_bringup_card(void)
+{
+    hal_fs_mkdir("/sd/PDA");
+    hal_fs_mkdir("/sd/PDA/bringup");
+    CHECK(!bringup_from_card()); /* nothing to run */
+    int fd = hal_fs_open("/sd/PDA/bringup/run.txt", HAL_FS_WRITE);
+    CHECK(fd >= 0);
+    hal_fs_write(fd, "power 0 sleep wait=0\n", 21);
+    hal_fs_close(fd);
+
+    fflush(stdout);
+    int keep = dup(1), null = open("/dev/null", O_WRONLY);
+    dup2(null, 1); /* the console's copy of the lines: not wanted here */
+    bool ran = bringup_from_card();
+    fflush(stdout);
+    dup2(keep, 1);
+    close(keep);
+    close(null);
+    CHECK(ran);
+    CHECK(!card_has("/sd/PDA/bringup/run.txt"));
+    CHECK(card_has("/sd/PDA/bringup/run.done"));
+    CHECK(!card_has("/sd/PDA/bringup/sleep.pending")); /* the PC's port cannot sleep: gone again */
+
+    static char log[8192];
+    CHECK(read_card("/sd/PDA/bringup/log.txt", log, sizeof(log)) > 0);
+    int lines = 0, stamped = 0, states = 0;
+    for (char *l = strtok(log, "\n"); l; l = strtok(NULL, "\n")) {
+        lines++;
+        char *sp = strchr(l, ' ');
+        stamped += sp && l[0] >= '0' && l[0] <= '9';
+        states += sp && !strncmp(sp + 1, "@state ", 7);
+        if (lines == 1) {
+            CHECK(sp && !strncmp(sp + 1, "@card 1|2|0|1|0", 15)); /* power, 0 s, sleep, no wait */
+        }
+    }
+    CHECK_EQ(stamped, lines);
+    CHECK_EQ(states, 5);
+
+    /* a run that did sleep: the next start writes the note */
+    fd = hal_fs_open("/sd/PDA/bringup/sleep.pending", HAL_FS_WRITE);
+    hal_fs_close(fd);
+    g_fake_wake_note = "last Pstate: 1003 ms (requested 1000 ms), retained SRAM check: PASS";
+    CHECK(!bringup_from_card()); /* run.done does not run again */
+    g_fake_wake_note = NULL;
+    CHECK(!card_has("/sd/PDA/bringup/sleep.pending"));
+    CHECK(read_card("/sd/PDA/bringup/log.txt", log, sizeof(log)) > 0);
+    CHECK(strstr(log, "last Pstate: 1003 ms") != NULL);
+    CHECK(strstr(log, "@woke") != NULL);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -506,6 +578,7 @@ int main(int argc, char **argv)
     test_files();
     test_off();
     test_bringup();
+    test_bringup_card();
     fflush(stdout);
     if (g_test_failures) {
         fprintf(stderr, "%d failure(s)\n", g_test_failures);

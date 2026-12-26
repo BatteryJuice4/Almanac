@@ -937,6 +937,16 @@ void port_bootloader(void)
 
 void port_status(void) {}
 
+/* The PC's board: g_fake_wake_note pretends the start was a wake (bring-up's card run). */
+const char *g_fake_wake_note;
+int port_wake_note(char *out, int cap)
+{
+    const char *n = g_fake_wake_note ? g_fake_wake_note : "";
+    snprintf(out, (size_t)cap, "%s", n);
+    int len = (int)strlen(n);
+    return len < cap ? len : cap - 1;
+}
+
 void port_help(void) {}
 
 bool port_command(int argc, char **argv)
