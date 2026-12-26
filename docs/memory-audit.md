@@ -36,7 +36,8 @@ macro, hand-off and media areas and the PDA Link buffers. The 16 MB build adds 7
 | Network buffers | 60 KB | radio_net.c `s_bufs` |
 | Firmware update, macros, hand-off, NFC, USB, cell, templates, and smaller | about 140 KB | |
 
-**Ways to win room back** (each needs a decision; none made):
+**Ways to win room back** (none made; the user, 2026-12-25: not until PSRAM would affect the 16 MB build,
+`docs/decisions.md`):
 1. **One beam buffer** for Bluetooth and IrDA (only one beam runs at a time): saves 256 KB.
 2. **Kanji and word lists sharing** the dictionaries' room, loaded by which is in use: saves up to 656 KB, at the
    cost of reloading when switching between Japanese and another language's suggestions.

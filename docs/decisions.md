@@ -4705,3 +4705,9 @@ A module with the "open its app" flag that is already plugged in when the Almana
 again on every wake. The user: waking goes back to the app they were using, with an OS setting to change it.
 **Settings > Parts > "Open a module's app on waking"**, off as it comes (`exp.open_on_wake`, `EXP_OPEN_ON_WAKE` in
 `os/exp.h`); plugging a module in still opens its app. Test `tests/ui/expwake.txt`.
+
+## 2026-12-25: PSRAM savings wait for the 16 MB build (user)
+The 8 MB build has about 0.68 MB of static PSRAM free (`docs/memory-audit.md`). The user: don't spend effort on
+PSRAM until it would actually affect the **16 MB** version (Rev 1; 1.4 MB free there). The four ways to win room
+back in the audit stay listed but are not to be raised or built until then. Card apps are not part of this
+figure: they load into the app heap only while they run (Chat 1.9's 677 KB passes its tests with the 8 MB profile).
