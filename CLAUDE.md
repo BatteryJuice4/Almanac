@@ -419,7 +419,7 @@ Record the outcome in `docs/decisions.md` when resolved.
 
 1. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
    whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), and
-   the LED part and current, at the Rev 0 schematic.
+   the LED part and current, at the Rev 0 schematic. Proposals: `docs/parts-proposals.md` (2026-12-25).
 2. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
@@ -427,7 +427,8 @@ Record the outcome in `docs/decisions.md` when resolved.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
 3. **NFC antenna and Qi coil** (Phase 12): placement decided 2026-11-26 (below); still
    open: the Qi receiver part, the induced-voltage check and NFC protection near the
-   coil, and the NFC/Qi pins in `pins.h`.
+   coil, and the NFC/Qi pins in `pins.h`. Proposals (BQ51013C; clamps and a measuring plan):
+   `docs/parts-proposals.md` (2026-12-25).
 4. **The final board's chip** (reopened by the user 2026-12-11: the RP2350 may be too slow).
    Candidates in `docs/speed.md`: the Espressif ESP32-S31 is the best so far (user; cheaper than the RP2350B
    with its radio and PSRAM), then SiFli SF32LB56; the Alif Ensemble E3 is a possible option. **Ruled out

@@ -30,7 +30,7 @@
 #define CARD_RUN     CARD_DIR "/run.txt"     /* what to run, put there by a person */
 #define CARD_RAN     CARD_DIR "/run.done"    /* the same after it started: it runs once */
 #define CARD_LOG     CARD_DIR "/log.txt"     /* every line, each after its time in ms */
-#define CARD_PENDING CARD_DIR "/sleep.pending" /* it ended in Pstate: the next start says how it went */
+#define CARD_PENDING CARD_DIR "/sleep.pending" /* ended in Pstate: the next start adds how */
 #define CARD_WAIT_S  30                      /* the countdown, for unplugging USB */
 
 static portcheck_sum_t s_sum;
