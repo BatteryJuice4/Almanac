@@ -427,7 +427,30 @@ U9's and U11's pads (was 2 each). BAT_CONN's 18 mm on B.Cu from J1 redrawn at 0.
 **For the user to review** (CLAUDE.md §10's list, now drawn): the TPS63802 loop (locked copper, above); the battery
 connector J1 and BAT_CONN, routed by fastroute at the power class width; the charger's thermal pad (two vias). On
 Rev 0 the module carries the RP2350's regulator, QSPI, RM2 and USB, so nothing else of §10's list is on this board.
-Not checked yet: the kicad-happy PCB review of this routing, and the silkscreen.
+**Silkscreen (2026-12-27):** `../tools/silk.py` (new) keeps a reference label where it is clear and otherwise moves
+it to the nearest clear spot by its part (0 or 90 degrees, 0.8 mm text at the smallest, off pads, other labels,
+graphics and the 0.5 mm edge band); 108 kept, 129 moved, R16 hidden (no room; still on the Fab layer). J9's
+outline was drawn over its own pads: now 1.3 mm outside them (`footprints.py`). U1's antenna keep-out now covers
+In1/In2 too (it had only F/B from the 2-layer days; the board's own "RM2 antenna: no copper" area already covered
+all four). DRC: 0 unconnected, 0 violations, 1 note left: U1 "differs from the library", because the board copy's
+keep-out lists 4 layers where KiCad's lists In1-In30: harmless.
+
+**kicad-happy PCB review (2026-12-27; schematic, PCB `--full`, cross, EMC, thermal, SPICE)**, triaged:
+- **To fix (blocker): decoupling and power parts far from their chips.** The placement draft left them at round
+  numbers some distance away: U2 BQ25185's IN, SYS and BAT caps (C3, C4, C5) 12-17 mm; U5 TPS61099's output caps
+  (C15, C16) 11-16 mm; U6 TPS61160's inductor L3 7-9 mm (the switch node); the load switches U10, U12, U16's
+  output caps 12-22 mm; U17/U18 74LVC125A's 100 nF 12-20 mm; U14 TSOP38238's filter cap C57 13 mm; smaller ones
+  at U4, U8, U9, U13, U15 (4-9 mm). Each wants its datasheet's "close to the pin" (under ~2-3 mm).
+- To fix: a ground via in U1 pad 13's land (B.Cu, the module's castellation: solder would wick); U9's
+  exposed pad has 1 via (add 3-4); three fiducials (JLCPCB doesn't need them, but cheap).
+- Accepted: SW1/SW4/SW8, U1, U14, U15 and D21 at or over the edge (side keys, the module, the IR parts look out
+  of the top edge, all by design); RV1 not on the board (the thumbwheel, off-board); signals at 0.15 mm (necks at
+  fine-pitch pins, µA to mA); 10 test points (bring-up is over the console); layer changes without a ground via
+  within 1 mm (In1 is a solid ground plane; the fast nets are SPI at a few MHz; ~860 stitching vias); the
+  TPS63802's harmonic bands (its switching frequency; the loop is tight); "clocks" on outer layers (1 Hz EVI,
+  VBACKUP is not a clock, NFC SPI); ESD diodes D26/D27/D28/D3 17-19 mm from J9/J7/J10 (inside the case, the
+  slot's contacts are the exposed ones: move closer while fixing placement if room).
+- Thermal: nothing (score 100). SPICE: 27 pass, 12 info, 1 skip, 0 fail. Cross-check: only RV1.
 
 Narrow spots left (under 0.4 mm): +3V3 about 7 mm in all, at U9's fine-pitch pins (down to 0.15 mm), VSYS 4.5 mm
 (3 mm of it the TPS63802's analog VIN, pin 1, 0.25 mm on purpose), VBAT and VCHG_IN under 1 mm each at the

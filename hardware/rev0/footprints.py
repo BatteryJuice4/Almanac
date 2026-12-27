@@ -194,7 +194,8 @@ def slot_board_land_40():
         pads.append(f'\t(pad "" np_thru_hole circle (at {f(x)} 9) (size 1.9 1.9) (drill 1.9) (layers "*.Cu" "*.Mask"))')
     for x in (-9.75, 9.75):
         pads.append(f'\t(pad "" np_thru_hole circle (at {f(x)} 2) (size 1.6 1.6) (drill 1.6) (layers "*.Cu" "*.Mask"))')
-    extra = [rect(-SLOT_W / 2, 0, SLOT_W / 2, SLOT_D, "F.SilkS", 0.12),
+    # the outline 0.3 mm outside the pads (which reach 1.0 mm past the slot board's edge), not on them
+    extra = [rect(-SLOT_W / 2 - 1.3, 0, SLOT_W / 2 + 1.3, SLOT_D + 1.3, "F.SilkS", 0.12),
              line((-12.3, -0.3), (12.3, -0.3), "Dwgs.User", 0.1),
              f'\t(fp_text user "slot board here; cartridge mouth this edge" (at 0 1.2 0) (layer "F.Fab")'
              ' (effects (font (size 0.7 0.7) (thickness 0.1))))',
