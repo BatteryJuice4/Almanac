@@ -66,8 +66,8 @@ make everything fit on Rev 0:
 | **GP28** | **Battery divider (ADC2, through GP42)** | display SCS |
 
 **Expander outputs (8):** display DISP, 5 V boost enable, microSD power, NFC power, IR receiver power, 940 nm LED
-enable, IrDA shutdown, sense enable (battery divider and wheel). **TCA8418 spares:** ROW4 RTC INT, ROW5 module
-detect, ROW6 card detect, COL4 vibration motor (output), **COL8 expansion INT** (block 5: in place of the
+enable, IrDA shutdown, sense enable (battery divider and wheel). **TCA8418 spares:** COL7 RTC INT (ROW4 until 2026-12-27), COL6 module
+detect (ROW5 until 2026-12-27, swapped with CHG_STAT2 for routing), ROW6 card detect, COL4 vibration motor (output), **COL8 expansion INT** (block 5: in place of the
 connector's spare EXP_GPIO, not wired on Rev 0). The keypad, charger, Qi and VBUS pins stay as they are.
 No pin is left over; a second expander or a TCA8418 column can take later additions.
 
@@ -174,7 +174,7 @@ connectors, CLAUDE.md §10 rule 4 covers the external ones).
 
 **Block 4 (2026-12-21): done as a draft.** The RV-3032-C7 (application manual 8.3, a capacitor as the backup):
 100 nF at VDD and at VBACKUP, the Seiko CPH3225A supercap on VBACKUP (charged by the chip's trickle charger, set
-by the firmware), EVI to GND through 10k, test point TP10 on VBACKUP. INT goes to the TCA8418's ROW4 (block 6)
+by the firmware), EVI to GND through 10k, test point TP10 on VBACKUP. INT goes to the TCA8418's COL7 (block 6; ROW4 until 2026-12-27)
 with the TCA8418's own pull-up, so no resistor here; CLKOUT is the display's EXTCOMIN (through 10k, sheet 3).
 Firmware: `TCA_RTC_INT` in pins.h in place of `PIN_RTC_INT`; `clock_rv3032.c` takes either. An alarm wakes
 the board through the keypad's INT, and the RP2350's own timer wakes it on time as well; telling an alarm
@@ -195,9 +195,10 @@ through the keypad's INT), and the TCA8418 driver tells up to four parts about i
 10k, INT open drain pulled up 47k as WAKE_INT on GP3, which the NFC wake also pulls low in block 8) and the
 4 x 4 matrix of the decision of 2026-11-26: a PTS810 switch and a 1N4148W diode at all 16 positions, row to
 column (rows are the pulled-up inputs, columns are driven low in turn, SCPS215G 9.1.1), the 9 buttons of
-`KEYPAD_MAP` fitted and the other 7 marked not fitted. Its spare pins as in the plan: ROW4 RTC_INT, ROW5
-EXP_DET, ROW6 SD_DET, ROW7 VBUS_DET, COL4 VIB_EN, COL5 QI_STAT, COL6/7 CHG_STAT2/1, COL8 EXP_INT, COL9
-EXP_PWR_EN. Firmware: `PIN_KEYPAD_INT` 3; module detect on the TCA8418 (`TCA_EXP_DET`, ROW5), which
+`KEYPAD_MAP` fitted and the other 7 marked not fitted. Its spare pins as in the plan: ROW4 CHG_STAT1, ROW5
+CHG_STAT2, ROW6 SD_DET, ROW7 VBUS_DET, COL4 VIB_EN, COL5 QI_STAT, COL6 EXP_DET, COL7 RTC_INT, COL8 EXP_INT,
+COL9 EXP_PWR_EN (2026-12-27, for routing: EXP_DET swapped with CHG_STAT2, RTC_INT with CHG_STAT1). Firmware: `PIN_KEYPAD_INT` 3; module
+detect on the TCA8418 (`TCA_EXP_DET`, COL6), which
 `modules_conn.c` now reads from there too (a change posts the detect event as before).
 
 **Block 7 (2026-12-21): done as a draft.** The card's supply through a TI TPS22917 load switch (SOT-23-6 in
@@ -244,7 +245,7 @@ unpowered module takes nothing from the PDA's buses (CLAUDE.md §3 rule 5): I2C 
 EXP_3V3 (sources on the module's side, so the body diodes block), 4.7k pull-ups to EXP_3V3; SCK, MOSI, CS and TX
 through a 74LVC125A powered from EXP_3V3, MISO (enabled by EXP_CS: the card shares MISO), RX and INT back
 through another (Ioff: high-Z and no input current with VCC at 0 V); 100k on MISO, 100k on RX and 10k on INT to
-the module's side. DET to the TCA8418's ROW5 through 1k. ESD: two SRV05-4 (VP on EXP_3V3) and single TVS
+the module's side. DET to the TCA8418's COL6 through 1k (ROW5 until 2026-12-27). ESD: two SRV05-4 (VP on EXP_3V3) and single TVS
 diodes on MISO, DET and VBAT. EXP_GPIO (pin 10, now 17) is not wired. No pin changes.
 
 ## The blocks, in order
@@ -374,55 +375,65 @@ schematic" works from here on); the board file is now the source and `place.py` 
   exact reach to J3 and the touch tail's to J5 (with the parts in hand). `rev0.step` is the bare board with its
   holes: KiCad's 3D models aren't installed here (several GB), so the parts are not in it.
 
-Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
+Then the layout. The user asked (2026-12-27) for the whole board to be routed without hand work if possible, the
+critical parts of CLAUDE.md §10 included; those are drawn and **wait for the user's review** (below).
 
-## Routing (4 layers, 2026-12-26; not reviewed by the user)
+## Routing (4 layers, 2026-12-27; not reviewed by the user)
 
 `img/routing-front.png` (F.Cu), `img/routing-inner.png` (In2.Cu), `img/routing-back.png` (B.Cu, seen from the back).
 **Stack** (the user chose 4 layers 2026-12-26, `docs/decisions.md`): F.Cu parts and signals, **In1.Cu a solid
 ground plane** (layer type power, zone "plane GND"), In2.Cu signals, B.Cu signals; ground poured on F.Cu and B.Cu
 too. The RM2 antenna keep-out covers all four layers. Rules: tracks 0.2 mm, power class 0.4 mm (+3V3, VSYS,
-EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3, NFC_3V3, VBAT), **clearance 0.15 mm** (was 0.2: the
-charger's 0.4 mm-pitch pins had no room; JLCPCB's standard is about 0.1 mm), vias 0.6/0.3 mm.
+EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3, NFC_3V3, VBAT, and since 2026-12-27 BAT_CONN, the battery
+connector's side of the meter header, which had been left at 0.2 mm), clearance 0.15 mm, vias 0.6/0.3 mm.
 
-Done with the tools in `../tools` (Freerouting 2.6 on Java 25, both portable in `~/.local/opt`):
+**Result: every net routed, 0 unconnected, 0 copper DRC violations** (left: silkscreen only, 199 over copper, 123
+overlapping, 8 at the edge, for the end). Schematic parity: the 225 differences that were there before routing (LCSC
+and MPN fields not on the footprints, 22 footprint names, 4 board-only footprints), no net conflicts.
 
-1. `route.py rev0/rev0.kicad_pcb --exclude-parts U3 L1 C6 C7 J1 --exclude-pads U2:11 --passes 30`: every net,
-   GND included (Freerouting joins each ground pin to the In1 plane with a via), leaving the user's parts: the
-   TPS63802 loop U3, L1, C6, C7, the battery connector J1 and the charger's thermal pad U2:11. 2 h 34 min; 23
-   connections left, all at three fine-pitch chips (U2, U9, U11).
-2. Clearance to 0.15 mm, then more passes with `--keep-tracks`: once as is, once after taking up every track of
-   the 43 nets on U2, U9 and U11 (and the ground vias around them) so the router planned those areas again, and
-   short ones for the last few.
-3. `reach.py` (new: a grid search from one pad to the nearest copper of its net not yet joined to it, on every
-   signal layer, with vias, checked against other nets, edge and keep-outs) for the pins boxed in by others'
-   vias: +3V3 at U9 pin 21 (after moving the KEY_RESET via 0.4 mm and taking up KCOL3, then routed again with it),
-   NFC_3V3 at U11 pin 1, R7's ground; the crystal lines XTI and NFC_VA at U11 placed by hand and with it.
-4. Tracks Freerouting necks down are put back to their class width, then narrowed where DRC finds them too close
-   (power to 0.3 or 0.2 mm into fine-pitch pins; CHG_STAT1 and a few others 0.15 mm; about 2 mm of +3V3 at U9
-   0.15 mm: it feeds only the keypad chip).
-5. `pour.py --net GND` (F.Cu and B.Cu), then `viagrid.py --grid 2.5 --ep U9 U11` (new, any layer count): 724 ground
-   vias on a 2.5 mm grid wherever both outer pours are and every layer has room, so each pour piece reaches the
-   plane, and thermal vias in U9's and U11's exposed pads (only 2 fit: inner and bottom tracks pass under them).
+**Placement fixes first** (the earlier passes failed where a part sat on the wrong side of the pin it serves):
+- **NFC, U11** turned 270° so its SPI side faces the Pico, and every passive moved beside its own pin: the crystal
+  Y1 and its load caps above XTI/XTO (they were on the far side), VD caps C40/C41 at pin 3, VA, VRF and VAM caps at
+  their pins (C34 stacked over C35), the EMC filter L4/L5 and C46/C47 at RFO1/2, the RFI caps C52/C54 at RFI1/2,
+  AGD caps C42/C43 at pin 24. The matching network by the antenna connector J7 is unchanged.
+- **TPS63802 loop** (U3, L1, C6, C7) as in the data sheet's layout example (TI SLVSEU9, section 10): L1 straight
+  across SW1/SW2 (pins 9/7; it was on the other side of the chip), Cin C6 at VIN (pin 10), Cout C7 at VOUT (pin 6),
+  PGND (pin 8) joined to pins 2/3 under the package, two vias to the plane at each cap's ground; the FB divider
+  R9/R65 moved beside FB (pin 4), D28 and R54 moved to make room. This copper is drawn by hand and **locked**.
+- **Charger, U2**: R7 (ISET), R6 (ILIM) and the thermistor RT1 (TS) in a column on the side of their pins, in pin
+  order (R6 was above R7 although ILIM is below ISET, and RT1 on the other side of the chip). Two vias in the
+  thermal pad (locked). VSYS from the charger to C4 and VCHG_IN redrawn at 0.4 mm (the router had kept them at
+  0.15 mm for 10 and 4 mm).
+- **Keypad chip, U9**: the keypad diode D16 moved up 1.9 mm and KEY_RESET's pull-up R28 moved from U9's left side
+  (in the escape path of pins 1-6) to above pins 20/21. **Pin swaps** (Rev 0 pins are ours to choose): EXP_DET to
+  COL6 and CHG_STAT2 to ROW5, RTC_INT to COL7 and CHG_STAT1 to ROW4, so each signal leaves U9 on the side facing
+  where it goes (`firmware/devices/rev0/pins.h`, gen.py, sheets 04 and 06).
 
-**DRC: no copper violations** (clearance, holes, edge, keep-outs, dangling). **Unconnected, 13 items:**
-- **The user's** (CLAUDE.md §10): the U3 / L1 / C6 / C7 loop (SW1, SW2, FB, VSYS and +3V3 at U3, C7's ground),
-  J1 and BAT_CONN, VBAT at the charger, the charger's thermal pad.
-- **Two signals left for the user to finish by hand:** **NFC_XTO** (U11 pin 4 to the crystal Y1 / C45) and
-  **KEY_RESET** (U9 pin 20 to R28). Both pins sit between neighbours' vias with no room for one of their own;
-  each needs a nearby via or track moved (by U11 pins 4-7: XTI, NFC_VA, C31; by U9 pins 19-21: the +3V3 via, the
-  EXP_PWR_EN track).
-- Silkscreen (labels over pads and each other) is left for the end, after the user's changes.
-- Schematic parity: 225 differences that were there before routing (LCSC and MPN fields not copied onto the
-  footprints, 22 footprint names, 4 board-only footprints); routing changed none.
+**Tools.** The modified fastroute (a Rust Freerouting, improved in the routing project
+`/home/rayd/Projects/Claude/routing`, on this laptop only) through its KiCad driver `route_cli.py`, from a board
+with every unlocked track removed:
 
-kicad-happy (PCB, layout stage): the unrouted nets above; no fiducials yet (JLCPCB adds them on the panel, or three
-go in at the end); the side keys SW1/SW4/SW8, U1, U14, U15 and D21 at the edge, as placed on purpose; U9 and U11
-with 2 thermal vias of the 5 and 9 it asks for (low power parts: the NFC chip's field is on only briefly); test
-points on 10 of 187 nets; CHG_STAT1 0.15 mm in places.
+    route_cli.py rev0.kicad_pcb -o routed.kicad_pcb --clear --threads 2 --max-time 10800 -- \
+      --router.autorouter.max_threads=2 --router.autorouter.min_passes=40 \
+      --router.optimizer.timeout=900 --router.autorouter.protect_escapes=true
 
-The first 2-layer pass (same day) is in git history: it left 34 ground pieces shut in by tracks, about 18 ground
-pins out of reach and 14 signals, which is why the user chose 4 layers.
+Five full runs (20-60 min each); results vary from run to run (1 to 5 left open), each run after a placement fix
+above. The best (1 open: SD_DET at U9 pin 2) was finished by hand: R28 moved, CHG_STAT2's track at U9 moved 0.4 mm
+left to open a lane, then `../tools/reach.py` for SD_DET, KEY_RESET and R28's +3V3 (`--margin 8` for the last).
+Then `../tools/widen.py` (new: necked power tracks back toward 0.4 mm wherever they clear the other nets; 68
+widened) and `../tools/viagrid.py --grid 2.5 --ep U9 U11`: about 700 ground stitching vias and 15 thermal vias in
+U9's and U11's pads (was 2 each). BAT_CONN's 18 mm on B.Cu from J1 redrawn at 0.4 mm by hand.
+
+**For the user to review** (CLAUDE.md §10's list, now drawn): the TPS63802 loop (locked copper, above); the battery
+connector J1 and BAT_CONN, routed by fastroute at the power class width; the charger's thermal pad (two vias). On
+Rev 0 the module carries the RP2350's regulator, QSPI, RM2 and USB, so nothing else of §10's list is on this board.
+Not checked yet: the kicad-happy PCB review of this routing, and the silkscreen.
+
+Narrow spots left (under 0.4 mm): +3V3 about 7 mm in all, at U9's fine-pitch pins (down to 0.15 mm), VSYS 4.5 mm
+(3 mm of it the TPS63802's analog VIN, pin 1, 0.25 mm on purpose), VBAT and VCHG_IN under 1 mm each at the
+charger's pins, BAT_CONN 11 mm at 0.35 mm on In2.Cu.
+
+The earlier Freerouting passes (2 layers, then 4 layers with 13 left open, commit f0961ef) are in git history.
 
 ## Sources
 - Pimoroni Pico Plus 2 W schematic: https://cdn.shopify.com/s/files/1/0174/1800/files/Pimoroni_Pico_Plus_2_W_Schematic.pdf?v=1727350279

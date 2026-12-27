@@ -84,7 +84,8 @@
 #define TCA_EXP_PWR_EN 17 /* DRAWN (block 11): TCA8418 GPIO (COL9): EXP_3V3 load switch, high = on */
 #define TCA_EXP_INT    16 /* DRAWN (block 11): COL8, module -> PDA, active low, open drain; wakes through
                            * the keypad's INT (block 11 draws it) */
-#define TCA_EXP_DET    5  /* DRAWN (block 6): ROW5, grounded by a module (pulled up in the TCA8418) */
+#define TCA_EXP_DET    14 /* DRAWN (block 6): COL6, grounded by a module (pulled up in the TCA8418);
+                           * was ROW5 until 2026-12-27 (swapped with CHG_STAT2 for routing) */
 #define TCA_SD_DET     6  /* DRAWN (block 7): ROW6, the microSD socket's switch to GND, low = card in;
                            * pulled up by 1 MΩ on the board, not the TCA8418's ~105 kΩ (3 µA, not 31,
                            * while a card is in) */
@@ -142,7 +143,7 @@
 #define PIN_BUZZER_PWM     20 /* DRAWN (block 10): the magnetic buzzer's MOSFET, PWM slice 2 A */
 #define PIN_TOUCH_PENIRQ   2  /* DRAWN: TSC2007 PENIRQ, active low (pulled up inside it); wakes */
 #define PIN_KEYPAD_INT     3  /* DRAWN: TCA8418 INT (open drain, 47k pull-up) and the NFC wake's 2N7002 */
-/* RV-3032-C7 INT (block 4, DRAWN): on the TCA8418's ROW4, below, so it wakes through the keypad's INT. */
+/* RV-3032-C7 INT (block 4, DRAWN): on the TCA8418's COL7, below, so it wakes through the keypad's INT. */
 #define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
 #define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
                                * an input with no pull, or it would load the divider */
@@ -173,14 +174,15 @@
 
 /* On the TCA8418 (spare inputs): charger and wireless-charging status, and USB power
  * (BQ25185 STAT1/2 cannot tell "on battery" from "full on USB", SLUSF65B Table 6-2). */
-#define TCA_CHG_STAT1 15 /* DRAWN (blocks 2, 6): COL7, BQ25185 STAT1 (open drain) */
-#define TCA_CHG_STAT2 14 /* DRAWN (blocks 2, 6): COL6, BQ25185 STAT2 (open drain) */
+#define TCA_CHG_STAT1 4  /* DRAWN (blocks 2, 6): ROW4, BQ25185 STAT1 (open drain); COL7 until 2026-12-27 */
+#define TCA_CHG_STAT2 5  /* DRAWN (blocks 2, 6): ROW5, BQ25185 STAT2 (open drain); COL6 until 2026-12-27 */
 #define TCA_VIBRATE   12 /* DRAWN (block 10): COL4, the vibration motor's MOSFET, high = on
                           * (drivers/vibrate_pin.c; pulled down on the board) */
 #define TCA_QI_STAT   13 /* DRAWN (block 12): COL5, Qi "power present" (68k/100k from QI_5V, high = on a pad) */
 #define TCA_VBUS_DET  7  /* DRAWN (blocks 2, 6): ROW7, USB VBUS through a divider (user, 2026-11-26) */
-#define TCA_RTC_INT   4  /* DRAWN: ROW4, RV-3032-C7 INT (open drain, active low; the TCA8418's
-                          * pull-up holds it, also while the board sleeps) */
+#define TCA_RTC_INT   15 /* DRAWN: COL7, RV-3032-C7 INT (open drain, active low; the TCA8418's
+                          * pull-up holds it, also while the board sleeps). ROW4 until 2026-12-27:
+                          * swapped with CHG_STAT1 for routing, as EXP_DET with CHG_STAT2 */
 
 
 /*

@@ -1547,3 +1547,13 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    layers with 724 vias to the plane. DRC: no copper violations; open are the user's sections and two signals left
    for the user (NFC_XTO at U11, KEY_RESET at U9). Parts workbook: the 4-layer board $3.50, base device $161.58.
    `hardware/rev0/README.md` "Routing". Not reviewed by the user.
+
+45. **Rev 0 fully routed with fastroute (2026-12-27, user):** the modified fastroute from the routing project
+   (`route_cli.py`, `--clear`, `protect_escapes`), five full runs with placement fixes between them: U11 (NFC)
+   turned and its passives put beside their pins; the TPS63802 loop as TI's layout example, hand-drawn and locked;
+   the charger's ISET/ILIM/TS parts on their pins' side; D16 and R28 off U9's escape paths; pin swaps on the TCA8418
+   (EXP_DET COL6 / CHG_STAT2 ROW5, RTC_INT COL7 / CHG_STAT1 ROW4) in pins.h, gen.py, sheets 04 and 06. The best run
+   finished with `reach.py`; new `hardware/tools/widen.py` (necked power tracks back toward their class width);
+   VSYS, VCHG_IN and BAT_CONN (now in the Power class) at 0.4 mm; `viagrid.py` stitching and 15 thermal vias.
+   **DRC: 0 unconnected, 0 copper violations**; parity unchanged (225). `hardware/rev0/README.md` "Routing",
+   `docs/decisions.md`. Not reviewed by the user (the TPS63802 loop, J1 and the thermal pad wait for that).

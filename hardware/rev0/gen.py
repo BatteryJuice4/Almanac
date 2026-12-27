@@ -824,7 +824,7 @@ def block4(path, page):
     s.text("Backup (firmware: drivers/clock_rv3032.c, stored in the chip's EEPROM at first boot): Direct Switching\n"
            "Mode; the trickle charger fills the CPH3225A from VDD through the chip's diode and 7 kOhm (about 3.05 V,\n"
            "under its 3.3 V rating; never the charge pump). About 20-32 h of time-keeping without the battery.\n"
-           "INT (open drain) goes to the TCA8418's ROW4 (block 6), whose pull-up holds it: an alarm wakes the board\n"
+           "INT (open drain) goes to the TCA8418's COL7 (block 6), whose pull-up holds it: an alarm wakes the board\n"
            "through the keypad's INT. CLKOUT (1 Hz, off until the firmware starts it) is the display's EXTCOMIN\n"
            "through 10k on sheet 3. I2C pull-ups are on sheet 1. Draw: 160 nA typical.", (25.4, 160.02))
     return s
@@ -915,7 +915,7 @@ def block6(path, page):
     rows = [("8", "KROW0"), ("7", "KROW1"), ("6", "KROW2"), ("5", "KROW3")]
     for num, net in rows:
         s.term(T, u9, num, "label", net, length=10.16)
-    for num, net, shape in (("4", "RTC_INT", "input"), ("3", "EXP_DET", "input"), ("2", "SD_DET", "input"),
+    for num, net, shape in (("4", "CHG_STAT1", "input"), ("3", "CHG_STAT2", "input"), ("2", "SD_DET", "input"),
                             ("1", "VBUS_DET", "input")):
         s.term(T, u9, num, "glabel", net, length=10.16, shape=shape)
     s.term(T, u9, "22", "glabel", "I2C_SDA", length=10.16)
@@ -924,8 +924,8 @@ def block6(path, page):
     s.term(T, u9, "20", "label", "KEY_RESET", length=10.16)
     for num, net in (("9", "KCOL0"), ("10", "KCOL1"), ("11", "KCOL2"), ("12", "KCOL3")):
         s.term(T, u9, num, "label", net, length=10.16)
-    for num, net, shape in (("13", "VIB_EN", "output"), ("14", "QI_STAT", "input"), ("15", "CHG_STAT2", "input"),
-                            ("16", "CHG_STAT1", "input"), ("17", "EXP_INT", "input"),
+    for num, net, shape in (("13", "VIB_EN", "output"), ("14", "QI_STAT", "input"), ("15", "EXP_DET", "input"),
+                            ("16", "RTC_INT", "input"), ("17", "EXP_INT", "input"),
                             ("18", "EXP_PWR_EN", "output")):
         s.term(T, u9, num, "glabel", net, length=10.16, shape=shape)
 
@@ -968,8 +968,8 @@ def block6(path, page):
             s.wire(a, s.pin_at("Device:D", dpos, "2", 180))
             s.term("Device:D", dpos, "1", "label", f"KCOL{c}", rot=180, length=5.08)
 
-    s.text("Spare pins: ROW4 RTC_INT (block 4), ROW5 EXP_DET (block 11), ROW6 SD_DET (block 7), ROW7 VBUS_DET\n"
-           "(block 2), COL4 VIB_EN (block 10), COL5 QI_STAT (block 12), COL6/7 CHG_STAT2/1 (block 2), COL8\n"
+    s.text("Spare pins: ROW4/5 CHG_STAT1/2 (block 2), ROW6 SD_DET (block 7), ROW7 VBUS_DET (block 2), COL4 VIB_EN\n"
+           "(block 10), COL5 QI_STAT (block 12), COL6 EXP_DET (block 11), COL7 RTC_INT (block 4), COL8\n"
            "EXP_INT and COL9 EXP_PWR_EN (block 11). Status inputs use the TCA8418's own pull-ups (pins.h\n"
            "TCA_SPARE_PINS). Idle: the TCA8418 waits for a row to fall with its oscillator off (SCPS215G 8.4.2.1).\n"
            "The switches' places on the board follow the enclosure (the layout).", (25.4, 190.5))

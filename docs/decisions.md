@@ -4824,3 +4824,24 @@ layers. The outline, holes and placement approved 2026-12-25 are unchanged. Cost
 workbook is now $3.50 (about $35 for 10 at JLCPCB; was a $1 2-layer estimate), so the base device is $161.58.
 CLAUDE.md §10's "Rev 0 (2-layer OK)" is updated. Clearance is now 0.15 mm (JLCPCB allows about 0.1): at 0.2 the
 charger's 0.4 mm-pitch pins had no room for a track.
+
+## 2026-12-27: Rev 0 fully routed with fastroute; placement fixes and four keypad-chip pin swaps
+The user asked for the whole board to be routed without hand work if possible, the parts CLAUDE.md §10 leaves to the
+user included, with the user able to route some of it if needed. Rev 0 is now **fully routed: 0 unconnected, 0
+copper DRC violations**, using the modified fastroute from the separate routing project (its note:
+`hardware/rev0/routing-notes.md`, not committed). The connections left open before were placement faults, not
+crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and CAD are ours to choose,
+2026-12-21):
+- **U11 (NFC)** turned so its SPI side faces the Pico, with every passive beside its own pin (crystal, VD/VA/VRF/VAM
+  and AGD caps, EMC filter, RFI caps).
+- **TPS63802 loop** laid out as TI's example (SLVSEU9 section 10): L1 across SW1/SW2, Cin at VIN, Cout at VOUT;
+  drawn by hand and locked. **Charger**: ISET/ILIM/TS parts on their pins' side in pin order; VSYS and VCHG_IN
+  at 0.4 mm. **BAT_CONN** added to the Power net class (it was 0.2 mm, carrying the battery current).
+- **U9 (TCA8418)**: **EXP_DET to COL6 and CHG_STAT2 to ROW5; RTC_INT to COL7 and CHG_STAT1 to ROW4**, so each signal
+  leaves the chip on the side facing its other end (the user approved the first swap; the second is the same fix).
+  `firmware/devices/rev0/pins.h` (`TCA_EXP_DET` 14, `TCA_CHG_STAT2` 5, `TCA_RTC_INT` 15, `TCA_CHG_STAT1` 4),
+  gen.py and sheets 04/06; the drivers read the pins by name, so no other OS code changes; simulator tests pass and
+  the firmware builds. Keypad diode D16 and KEY_RESET's pull-up R28 moved off U9's escape paths.
+- **For the user to review**: the TPS63802 loop, J1 / BAT_CONN and the charger's thermal pad (§10's list as it
+  applies to Rev 0, where the module carries the RP2350's regulator, QSPI, RM2 and USB). Details in
+  `hardware/rev0/README.md` "Routing".
