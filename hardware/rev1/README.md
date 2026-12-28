@@ -88,6 +88,11 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   calibration; current limit 0.49 A; TS 10k; QI_OFF (new processor pin) on EN1 + EN2 ends power transfer;
   QI_STAT divider as Rev 0. C1 and C2 are starting values: measure the coil in the case and recompute.
   ERC clean.
-- Next: the outline; the processor sheet once the chip is chosen.
+- Mechanical layout (2026-12-28): `mech.py`, every place the case touches (`python3 mech.py` checks it against
+  Rev 0's board). Rev 0's outline and places, the fourth hole back in its corner (76.5, 126.5), USB-C centred with its
+  front 1.6 mm past the edge, the speakers either side, the jack 13 mm from the case's left side. Keep free for the
+  case: 5.6 mm round each hole on both faces, the board's centre under the d-pad (40, 116), under 5.2 mm on the
+  front at the top edge. The test case: `../case/case.py`.
+- Next: the outline in KiCad from `mech.py`; the processor sheet once the chip is chosen.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

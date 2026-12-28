@@ -4883,3 +4883,25 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   Radio app stay as they are. The other choices offered were JLCPCB buying the Si4735 elsewhere, or fitting it by hand.
 - Drawn with Skyworks AN383's headphone antenna (LMATCH on the cable's ground, 2.5 kOhm beads on the other
   conductors) and its loopstick circuit; the radio's rail is switched off with its I2C isolated by two BSS138.
+
+## 2026-12-28: Rev 1's mechanical layout and the test case (user)
+- **Everything the case touches is where Rev 0 and the decisions put it** (`hardware/rev1/mech.py`, checked against
+  `rev0.kicad_pcb`): the outline, the screen, the app keys and d-pad, the side keys, the wheel, the card slot, the
+  infrared window, the cartridge slot, bay and lip, the battery and coil. New on Rev 1: USB-C centred, the two
+  speakers either side, the headphone jack.
+- **Mounting holes:** Rev 0's fourth hole at (52.5, 126.5) made room for its plug-in module; Rev 1 has none, so it
+  goes back to the corner (76.5, 126.5), clear of the right speaker. **The headphone jack moves 3 mm further in**,
+  13 mm from the case's left side instead of 10 (user's choice over three screws and a clip): the bottom-left corner
+  can't hold both a screw post and the jack at 10 mm (the Date Book key on the front, the jack on the back).
+- **The case is 18.0 mm thick**, the top of the user's 17-18 mm: the 17.5 mm drawn left no room for the resistive
+  touch layer (about 1 mm) on the panel. Board front 11.6 + 2.2 under the panel + 1.64 panel + 1.0 touch + 0.3
+  gasket + 1.2 front wall.
+- **The screen window moves 1.4 mm left** of the glass's centre: Sharp's fig. 8-1 puts the active area 1.4 mm
+  toward the edge away from the FPC (on the right).
+- **Rules for Rev 1's layout found while modelling:** the USB-C's front 1.6 mm past the board edge (or a plug won't go
+  fully in through the case); the board's centre under the d-pad (40, 116) free of parts (the pad's pivot rests
+  there); 5.6 mm round the four holes free on both faces (the screw posts); the infrared receiver and the parts at
+  the top edge under 5.2 mm on the front.
+- Still open: the speaker part (20 x 15 x 4.2 box modelled), the thumbwheel part (a slot only), a cradle for the AM
+  loopstick, whether the NFC + Qi coil goes on the battery door with spring contacts (needed for battery swaps)
+  or stays on the cell with a lead.

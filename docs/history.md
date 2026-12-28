@@ -1603,3 +1603,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    detection), radio (Si4732-A10, user's choice as the Si4735 isn't stocked). NFC stays the ST25R3916B; the
    BQ51013C stays on Rev 1 (user). Qi on the board (BQ51013C with the coil on a plug, FOD resistor places, QI_OFF to end charging).
    ERC clean. Waiting: the processor once the chip is chosen, then the outline.
+55. **Rev 1's mechanical layout and the first test case** (2026-12-28, user): `hardware/rev1/mech.py` (checked
+   against Rev 0's board), `hardware/case/case.py` (build123d: front shell, back shell with the bay, lip and detent,
+   battery door, keys; STEP + STL in `hardware/case/rev1/`, checked against stand-ins), pictures in
+   `hardware/case/img/`. Fourth hole to its corner, jack 13 mm in, case 18.0 mm (decisions 2026-12-28).
