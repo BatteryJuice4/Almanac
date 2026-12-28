@@ -4876,3 +4876,10 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
 - **Rev 1 gets the BQ51013C Qi receiver on the board** with the stacked NFC + Qi coil, as decided 2026-12-25. Reason:
   Rev 1 is the last test before the final board and the unit shown to backers on a crowdfunding page, so it should
   be the final design. This replaces the Qi half of the entry above; NFC stays the ST25R3916B on both boards.
+
+## 2026-12-28: Rev 1's radio chip is the Si4732-A10 (user)
+- **JLCPCB doesn't stock the Si4735-D60**, so Rev 1 uses its sibling **Si4732-A10** (SOIC-16, LCSC C2155558, about
+  2,600 in stock, $2.73): the same bands (FM with RDS, AM, SW, LW), commands and I2C address, so the driver and the
+  Radio app stay as they are. The other choices offered were JLCPCB buying the Si4735 elsewhere, or fitting it by hand.
+- Drawn with Skyworks AN383's headphone antenna (LMATCH on the cable's ground, 2.5 kOhm beads on the other
+  conductors) and its loopstick circuit; the radio's rail is switched off with its I2C isolated by two BSS138.

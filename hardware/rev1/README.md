@@ -45,7 +45,7 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
 - **USB-C on the board, centred on the bottom edge**, with ESD protection and 5.1 kΩ CC pull-downs, device only.
 - **Two 8 Ω speakers either side of the USB-C, the TLV320DAC3101 stereo codec, the 3.5 mm jack** near the bottom
   left, 10 mm in, with jack detection (`docs/audio-out.md`).
-- **FM / AM radio: Si4735-D60** (I2C 0x11), the headphone cable as FM antenna, a ferrite loopstick for AM, audio
+- **FM / AM radio: Si4732-A10** (the Si4735-D60 is not stocked by JLCPCB; user, 2026-12-28; I2C 0x11), the headphone cable as FM antenna, a ferrite loopstick for AM, audio
   into the codec, power-gated (`docs/radio.md`).
 - **Qi: the BQ51013C on the board** (user, 2026-12-28: Rev 1 is the last test before the final board and the unit
   shown to backers) with the stacked NFC + Qi coil; NFC stays the ST25R3916B as Rev 0. Still to add: NFC clamps
@@ -76,7 +76,11 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   1.8 V DVDD; speakers on SPLVDD/SPRVDD from VSYS, two JST SH plugs; a 4-pole PJ-320D-4A jack with headset
   detection (MICBIAS through 2.2k), 100 uF coupling, ferrite beads so the cable's ground is the FM antenna
   (FM_ANT), bidirectional ESD; the radio's audio into AIN1/AIN2 (RADIO_L/R: ERC warns until the radio sheet).
-- Next, one block per commit: sheet 12 (BQ51013C),
-  the Si4735 radio; then the outline.
+- Sheet 14, radio (2026-12-28): Si4732-A10 (C2155558) on its own TPS22917 rail (RADIO_EN), its I2C through two
+  BSS138 pass gates so the bus never reaches it unpowered, RST pulled down, SEN low (0x11), 32.768 kHz crystal,
+  FMI from FM_ANT through 100 pF and AMI from a loopstick on J120 through 470 nF (AN383). Sheet 13 changed to
+  AN383's headphone antenna: LMATCH 270 nH on the cable's ground, 2.5 kOhm beads on L, R and mic, ESD over 1 pF
+  behind the beads, 0.6 pF on the antenna. ERC clean.
+- Next: sheet 12 (BQ51013C and the stacked coil); then the outline.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

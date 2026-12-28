@@ -49,8 +49,26 @@ _SOURCING = {
     "U103": {"LCSC": "C882824", "MPN": "TLV73318PDBVR"},  # E, 1.8 V for DVDD
     "J101": {"LCSC": "C95562", "MPN": "PJ-320D-4A"},  # E, 3.5 mm 4-pole jack, SMD
     ("J102", "J103"): {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, Rev 0's 2-pin JST SH
-    ("FB100", "FB101", "FB102"): {"LCSC": "C76884", "MPN": "BLM15AG601SN1D"},  # E, 600 ohm at 100 MHz
+    ("FB100", "FB101", "FB103"): {"LCSC": "C77668", "MPN": "BLM18BD252SN1D"},  # E, 2.5k at 100 MHz (AN383)
+    "L100": {"LCSC": "C162661", "MPN": "LQW2BASR27J00L"},  # E, LMATCH 270 nH wire-wound, 1 ohm (AN383)
     ("D101", "D102", "D103"): {"LCSC": "C314264", "MPN": "PESD5V0S1BBN"},  # E, bidirectional, 8 pF
+    "D104": {"LCSC": "C316041", "MPN": "ESD9L5.0ST5G"},  # E, 0.6 pF on the antenna conductor (AN383: < 1 pF)
+    # Sheet 14, radio (looked up 2026-12-28; the Si4735 is not stocked: the Si4732, user 2026-12-28)
+    "U120": {"LCSC": "C2155558", "MPN": "SI4732-A10-GSR"},  # E
+    "U121": {"LCSC": "C2681320", "MPN": "TPS22917DBVR"},  # E, the same switch as the codec's
+    ("Q120", "Q121"): {"LCSC": "C7420339", "MPN": "BSS138"},  # P
+    "Y120": {"LCSC": "C32346", "MPN": "Q13FC13500004"},  # B, FC-135 32.768 kHz 12.5 pF 20 ppm
+    ("C124", "C125"): {"LCSC": "C1549"},  # 18 pF C0G 0402, B
+    "C126": {"LCSC": "C1546"},  # 100 pF C0G 0402, B
+    "C127": {"LCSC": "C1543"},  # 470 nF 0402, B
+    "C123": {"LCSC": "C1532"},  # 22 nF 0402, B
+    "C122": {"LCSC": "C1525"},  # 100 nF 0402, B
+    ("C120", "C121"): {"LCSC": "C52923"},  # 1 uF 0402, B
+    "R120": {"LCSC": "C26083"},  # 1M, B
+    "R121": {"LCSC": "C25076"},  # 100 ohm, B
+    "R122": {"LCSC": "C25741"},  # 100k, B
+    ("R123", "R124"): {"LCSC": "C25744"},  # 10k, B
+    "J120": {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, the AM loopstick's plug
     ("C100", "C101"): {"LCSC": "C15008"},  # 100 uF 6.3 V 1206, B
     ("C102", "C103"): {"LCSC": "C45783"},  # 22 uF 0805, B
     ("C104", "C105", "C106", "C107"): {"LCSC": "C19702"},  # 10 uF 0603, B
@@ -70,7 +88,7 @@ for _k, _v in _SOURCING.items():
 
 # Signals that join blocks to each other, not to the processor: kept off the stand-in's pins.
 NOT_PROCESSOR = {"VSYS", "VBAT", "VBUS", "QI_5V", "+5V_LCD", "RTC_CLKOUT", "EXP_3V3", "LCD_EXTCOMIN",
-                 "FM_ANT", "RADIO_L", "RADIO_R"}
+                 "FM_ANT", "RADIO_L", "RADIO_R"}  # FM_ANT and RADIO_L/R join sheets 13 and 14
 NOT_PROCESSOR_RE = re.compile(r"^X_")  # the slot's own side of the module lines (block 11)
 
 
@@ -555,7 +573,7 @@ def block13(path, page):
     s.date, s.rev = DATE, "0.1"
     s.comments = ["Block 13 (hardware/rev1/README.md, docs/audio-out.md): new on Rev 1", DRAFT]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
-                      ("Device", "FerriteBead"), ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"),
+                      ("Device", "FerriteBead"), ("Device", "D_TVS"), ("Device", "L"), ("Power_Management", "TPS22917DBV"),
                       ("Regulator_Linear", "TLV73318PDBV"), ("Connector_Audio", "AudioJack4"),
                       ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
         s.use(f"{lib}:{name}", stock(lib, name))
@@ -622,7 +640,7 @@ def block13(path, page):
     for n in ("1", "18", "16", "29", "20", "25", "33"):
         s.term(X, u, n, "gnd", length=5.08)
     for n, net in (("27", "HPL"), ("30", "HPR"), ("22", "SPLP"), ("19", "SPLM"), ("26", "SPRP"), ("23", "SPRM"),
-                   ("12", "MICBIAS"), ("11", "MIC_J"), ("13", "AIN1"), ("14", "AIN2")):
+                   ("12", "MICBIAS"), ("11", "MIC"), ("13", "AIN1"), ("14", "AIN2")):
         s.term(X, u, n, "label", net, length=7.62)
     two(s, "Device:R", "R103", "100k", (152.4, 81.28), glab("AOUT_RST", "input"), G, FP_R0402,
         {"Note": "holds the codec in reset while DVDD comes up (section 6.3.2) and while the processor starts"})
@@ -647,19 +665,24 @@ def block13(path, page):
     # --- The jack: 4-pole (CTIA: tip L, ring 1 R, ring 2 ground, sleeve mic). The codec's headset detection
     # (section 6.3.10.5, Figure 6-17) watches the mic contact, biased from MICBIAS through R104: a 3-pole plug's
     # sleeve grounds it, a headset's mic loads it. HPL/HPR single-ended through 100 uF (about 50 Hz into 32 ohm).
-    # Ferrite beads on all three lines keep the cable free at FM, so its ground can be the radio's antenna
-    # (FM_ANT, to the radio sheet; docs/radio.md): to check with the Si4735's antenna note at that sheet.
+    # The cable is the FM antenna (Skyworks AN383 section 3, Figure 9, Table 12): its ground conductor (ring 2)
+    # reaches ground through LMATCH (L100, 270 nH, Q >= 15), so audio returns at DC while the conductor floats at
+    # FM; FM_ANT goes to FMI on the radio sheet. Every other conductor gets a 2.5 kOhm bead at the jack; ESD over
+    # 1 pF sits behind the beads (D101-D103), and the antenna's own diode (D104) is under 1 pF.
     C2 = lambda ref, at, a, b: two(s, "Device:C", ref, "100uF", at, lab(a), lab(b), FP_C1206,  # noqa: E731
                                   {"Note": "6.3 V X5R, headphone coupling"})
     C2("C100", (271.78, 116.84), "HPL", "HPL_C")
     C2("C101", (284.48, 116.84), "HPR", "HPR_C")
-    F = lambda ref, at, a, b, note: two(s, "Device:FerriteBead", ref, "600R", at, lab(a), b,  # noqa: E731
-                                       "Inductor_SMD:L_0402_1005Metric", {"Note": note})
-    F("FB100", (271.78, 152.4), "HPL_C", lab("JACK_L"), "BLM15AG601SN1D")
-    F("FB101", (284.48, 152.4), "HPR_C", lab("JACK_R"), "BLM15AG601SN1D")
-    two(s, "Device:FerriteBead", "FB102", "600R", (342.9, 157.48), glab("FM_ANT", "output"), G,
-        "Inductor_SMD:L_0402_1005Metric", {"Note": "the cable's ground: FM antenna above it, ground below"})
-    two(s, "Device:R", "R104", "2.2k", (322.58, 137.16), lab("MICBIAS"), lab("MIC_J"), FP_R0402,
+    F = lambda ref, at, a, b, note: two(s, "Device:FerriteBead", ref, "2k5", at, lab(a), lab(b),  # noqa: E731
+                                       "Inductor_SMD:L_0603_1608Metric", {"Note": note})
+    F("FB100", (271.78, 152.4), "HPL_C", "JACK_L", "2.5 kOhm at 100 MHz, at the jack (AN383)")
+    F("FB101", (284.48, 152.4), "HPR_C", "JACK_R", "2.5 kOhm at 100 MHz, at the jack (AN383)")
+    F("FB103", (309.88, 152.4), "MIC", "MIC_J", "2.5 kOhm at 100 MHz, at the jack (AN383)")
+    two(s, "Device:L", "L100", "270nH", (342.9, 157.48), glab("FM_ANT", "output"), G,
+        "Inductor_SMD:L_0805_2012Metric", {"Note": "LMATCH (AN383): the cable's ground to ground; tune on the board"})
+    two(s, "Device:D_TVS", "D104", "ESD9L5.0ST5G", (370.84, 157.48), glab("FM_ANT", "output"), G,
+        "Diode_SMD:D_0402_1005Metric", {"Note": "0.6 pF: the antenna conductor's ESD (AN383: under 1 pF)"}, rot=90)
+    two(s, "Device:R", "R104", "2.2k", (322.58, 137.16), lab("MICBIAS"), lab("MIC"), FP_R0402,
         {"Note": "mic bias for headset detection (Figure 6-17)"})
     JK = "Connector_Audio:AudioJack4"
     jk = (330.2, 104.14)
@@ -669,9 +692,9 @@ def block13(path, page):
     for n, net in (("T", "JACK_L"), ("R1", "JACK_R"), ("S", "MIC_J")):
         s.term(JK, jk, n, "label", net, length=7.62)
     s.term(JK, jk, "R2", "glabel", "FM_ANT", length=7.62, shape="output")
-    for i, (ref, net) in enumerate((("D101", "JACK_L"), ("D102", "JACK_R"), ("D103", "MIC_J"))):
+    for i, (ref, net) in enumerate((("D101", "HPL_C"), ("D102", "HPR_C"), ("D103", "MIC"))):
         two(s, "Device:D_TVS", ref, "PESD5V0S1BBN", (355.6 + 20.32 * i, 63.5), lab(net), G, "Diode_SMD:D_SOD-523",
-            {"Note": "ESD at the jack: bidirectional, as the coupled audio swings both ways"}, rot=90)
+            {"Note": "ESD behind the bead (8 pF, AN383): bidirectional, the coupled audio swings both ways"}, rot=90)
 
     # --- The radio's audio (Si4735 LOUT/ROUT, the next sheet) into the output mixer through 1 uF.
     two(s, "Device:C", "C118", "1uF", (271.78, 193.04), lab("AIN1"), glab("RADIO_L", "input"), FP_C0402,
@@ -685,6 +708,130 @@ def block13(path, page):
            "leakage (Table 4.3 note 1). Detection needs AVDD: the rail stays on while the device is awake.\n"
            "No MCLK: the PLL runs from BCLK (docs/audio-out.md). Layout: thermal pad to ground with vias (section 9),\n"
            "speaker traces short and paired; the 100 uF and beads near the jack.", (25.4, 233.68))
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 14: the FM / AM radio (new on Rev 1; docs/radio.md)
+
+def si4732():
+    """Skyworks Si4732-A10, SOIC-16 (Si4732-A10 data sheet, 2021-09-13, pin assignments; the Si473x-D60 family
+    data sheet Rev 1.2 for the circuit around it)."""
+    return make_ic(
+        "Si4732-A10", "U", "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+        "https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/data-sheets/Si4732-A10.pdf",
+        "AM/FM/SW/LW/RDS broadcast receiver, analog or digital audio out, I2C (0x11 with SEN low) or 3-wire",
+        left=[("9", "~{RST}", "input"), ("11", "SCLK", "input"), ("12", "SDIO", "bidirectional"), None,
+              ("4", "GPO1", "bidirectional"), ("3", "GPO2/~{INT}", "bidirectional"), None, ("13", "RCLK", "input"),
+              ("2", "GPO3/DCLK", "bidirectional"), None, ("10", "~{SEN}", "input")],
+        right=[("1", "LOUT/DFS", "output"), ("16", "ROUT/DOUT", "output"), None, ("6", "FMI", "input"),
+               ("8", "AMI", "input"), None, ("5", "NC", "no_connect")],
+        top=[("14", "VDD", "power_in")], bottom=[("15", "GND", "power_in"), ("7", "RFGND", "power_in")],
+        width=27.94, keywords="radio receiver FM AM RDS")
+
+
+def block14(path, page):
+    s = Sheet("14_radio", PROJECT, path, title="Rev 1: FM / AM radio (Si4732)", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 14 (hardware/rev1/README.md, docs/radio.md): new on Rev 1", DRAFT]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
+                      ("Device", "Crystal"), ("Transistor_FET", "BSS138"), ("Power_Management", "TPS22917DBV"),
+                      ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:Si4732-A10", si4732())
+    V = lab("RADIO_3V3")
+    C = lambda ref, v, at, top, bot=G, fp=FP_C0402, note="": two(  # noqa: E731
+        s, "Device:C", ref, v, at, top, bot, fp, {"Note": note} if note else {})
+
+    # --- Its supply: a TPS22917 (as the codec's) from +3V3, on only while the radio plays (CLAUDE.md §3).
+    L = "Power_Management:TPS22917DBV"
+    u121 = (60.96, 55.88)
+    s.symbol(L, "U121", "TPS22917DBV", u121, footprint="Package_TO_SOT_SMD:SOT-23-6",
+             ref_at=(u121[0] - 2.54, u121[1] - 10.16), val_at=(u121[0] + 5.08, u121[1] - 10.16))
+    s.term(L, u121, "1", "3v3", length=5.08)
+    s.term(L, u121, "3", "glabel", "RADIO_EN", length=7.62, shape="input")
+    s.term(L, u121, "2", "gnd")
+    s.term(L, u121, "6", "label", "RADIO_3V3", length=7.62)
+    s.term(L, u121, "5", "label", "RADIO_QOD", length=7.62)
+    s.term(L, u121, "4", "nc")
+    two(s, "Device:R", "R121", "100", (88.9, 83.82), V, lab("RADIO_QOD"), FP_R0402,
+        {"Note": "QOD resistor: the rail discharges when switched off"})
+    two(s, "Device:R", "R120", "1M", (27.94, 83.82), glab("RADIO_EN", "input"), G, FP_R0402,
+        {"Note": "holds the radio off while the processor starts or sleeps"})
+    C("C120", "1uF", (40.64, 83.82), V3, note="at the switch's VIN")
+    C("C121", "1uF", (101.6, 83.82), V, note="at the switch's VOUT")
+    s.label("RADIO_3V3", (114.3, 78.74), 270)
+    s.symbol("Connector:TestPoint", "TP120", "RADIO_3V3", (114.3, 78.74), footprint=FP_TP, in_bom=False,
+             ref_at=(116.84, 76.2), val_at=(116.84, 73.66), hide_val=True)
+
+    # --- I2C isolation: with RADIO_3V3 off, the shared bus (pulled up to +3V3) must not reach the chip's pins
+    # (absolute maximum: VIO + 0.3 V). Two BSS138 pass gates, gates on RADIO_3V3, the chip's side pulled up to
+    # RADIO_3V3 (the usual bidirectional MOSFET buffer): off, the gates are at 0 V and the body diodes point
+    # away from the chip.
+    Q = "Transistor_FET:BSS138"
+    for ref, rr, bus, side, x in (("Q120", "R123", "I2C_SDA", "R_SDIO", 60.96), ("Q121", "R124", "I2C_SCL", "R_SCLK", 129.54)):
+        q = (x, 132.08)
+        s.symbol(Q, ref, "BSS138", q, rot=90, footprint=FP_SOT23,
+                 ref_at=(q[0] - 3.81, q[1] - 8.89), val_at=(q[0] + 5.08, q[1] - 8.89))
+        s.term(Q, q, "1", "label", "RADIO_3V3", rot=90, length=5.08)
+        s.term(Q, q, "2", "label", side, rot=90, length=7.62)
+        s.term(Q, q, "3", "glabel", bus, rot=90, length=7.62, shape="input" if bus == "I2C_SCL" else "bidirectional")
+        two(s, "Device:R", rr, "10k", (x + 17.78, 152.4), V, lab(side), FP_R0402,
+            {"Note": "pull-up on the radio's side of the gate"})
+
+    # --- The receiver (data sheet section 2.2 and Table 13).
+    X = "almanac:Si4732-A10"
+    u = (215.9, 99.06)
+    s.symbol(X, "U120", "Si4732-A10", u, props={"Note": "I2C address 0x11 (SEN low)"},
+             ref_at=(u[0] - 10.16, u[1] - 19.05), val_at=(u[0] + 2.54, u[1] - 19.05))
+    s.term(X, u, "14", "label", "RADIO_3V3", length=7.62)
+    s.term(X, u, "15", "gnd")
+    s.term(X, u, "7", "gnd")
+    s.term(X, u, "9", "glabel", "RADIO_RST", length=7.62, shape="input")
+    s.term(X, u, "10", "gnd", length=5.08)
+    s.term(X, u, "11", "label", "R_SCLK", length=7.62)
+    s.term(X, u, "12", "label", "R_SDIO", length=7.62)
+    for n in ("4", "3", "5"):
+        s.term(X, u, n, "nc")
+    s.term(X, u, "13", "label", "R_XI", length=7.62)
+    s.term(X, u, "2", "label", "R_XO", length=7.62)
+    s.term(X, u, "1", "glabel", "RADIO_L", length=7.62, shape="output")
+    s.term(X, u, "16", "glabel", "RADIO_R", length=7.62, shape="output")
+    s.term(X, u, "6", "label", "R_FMI", length=7.62)
+    s.term(X, u, "8", "label", "R_AMI", length=7.62)
+    two(s, "Device:R", "R122", "100k", (165.1, 63.5), glab("RADIO_RST", "input"), G, FP_R0402,
+        {"Note": "RST low while the rail comes up (>= 100 us after, Table 3 note 5) and while it goes down"})
+    C("C122", "100nF", (241.3, 63.5), V, note="at VDD (C4)")
+    C("C123", "22nF", (254.0, 63.5), V, note="at VDD (C1)")
+    # 32.768 kHz crystal between RCLK and GPO3/DCLK (section 2.2, X1 with C5/C6; Table 10: CL 7-22 pF,
+    # ESR under 50 kOhm... the FC-135 is 12.5 pF, so 18 pF each with about 3.5 pF of board).
+    two(s, "Device:Crystal", "Y120", "32.768kHz", (198.12, 139.7), lab("R_XI"), lab("R_XO"),
+        "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", {"Note": "12.5 pF, 20 ppm (Table 10 asks 50 ppm for SW)"}, rot=90)
+    C("C124", "18pF", (185.42, 165.1), lab("R_XI"), note="C0G, crystal load")
+    C("C125", "18pF", (210.82, 165.1), lab("R_XO"), note="C0G, crystal load")
+    # FM: the headphone cable (FM_ANT from the jack, sheet 13) through C4 (AN383 Table 12: 100 pF).
+    two(s, "Device:C", "C126", "100pF", (271.78, 132.08), glab("FM_ANT", "input"), lab("R_FMI"), FP_C0402,
+        {"Note": "AN383 C4: blocks DC, passes FM; keep the trace short, no ground fill under it"})
+    # AM: a ferrite loopstick (180-450 uH, AN383 section 8, e.g. Jiaxin SL3X25MW100T) through 470 nF.
+    two(s, "Device:C", "C127", "470nF", (297.18, 132.08), lab("R_AMI"), lab("AM_ANT"), FP_C0402,
+        {"Note": "AN383 Figure 25 C1: the loopstick's coupling"})
+    j = (330.2, 162.56)
+    s.symbol("Connector_Generic:Conn_01x02", "J120", "AM loopstick", j,
+             footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+             props={"Note": "ferrite loopstick 180-450 uH, about 3 x 25 mm, away from the Qi coil and switchers"},
+             ref_at=(j[0] + 2.54, j[1] - 2.54), val_at=(j[0] + 2.54, j[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j, "1", "label", "AM_ANT", length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j, "2", "gnd", length=5.08)
+
+    s.text("Si4732-A10 (user, 2026-12-28): the Si4735-D60's SOIC-16 sibling, stocked by JLCPCB; same bands, RDS,\n"
+           "commands (AN332) and address. Bus mode: GPO1 high and GPO2 low as RST rises select I2C; the chip's own\n"
+           "pulls set them while RST is low, so both stay unconnected (section 4.19, Table 14), and SCLK must be high\n"
+           "then (it is: R124). The driver asks for status, no interrupt pin. Audio on LOUT/ROUT into the codec's\n"
+           "AIN1/AIN2 (sheet 13, 1 uF; load 10 kOhm minimum). Powerdown would still draw about 12 uA, so the rail is\n"
+           "switched off instead (RADIO_EN), with RADIO_RST low first (Table 3 note 6).\n"
+           "Layout (AN383): the chip near the jack and the loopstick, FMI and AMI short, no signals near the\n"
+           "loopstick, nothing switching in the AM band near it (TPS63802, display bus, front light: see docs/radio.md).",
+           (25.4, 223.52))
     return s
 
 # ---------------------------------------------------------------------------------------------------
@@ -717,6 +864,7 @@ def blocks():
          "As Rev 0 for now. To change (user, 2026-12-28): the BQ51013C receiver on the board and the stacked\n"
          "NFC + Qi coil (docs/parts-proposals.md).", keep_text=True)),
         ("13 Sound", "sheets/13_sound.kicad_sch", block13),
+        ("14 Radio", "sheets/14_radio.kicad_sch", block14),
     ]
 
 
@@ -726,7 +874,7 @@ def write_lib(signals):
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
         for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), tps610997(), r0.tps61160(),
-                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101()):
+                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101(), si4732()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:

@@ -14,6 +14,11 @@ hardware.**
 
 ## The chip
 
+**Rev 1 uses the Si4732-A10** (user, 2026-12-28): JLCPCB doesn't stock the Si4735, and the Si4732 is its
+SOIC-16 sibling with the same bands, RDS, commands (AN332) and address 0x11, about $2.73 at LCSC (C2155558).
+The driver is unchanged (its log prints "Si4732"). Its circuit: `hardware/rev1` sheet 14. The text below was
+written for the Si4735.
+
 Skyworks (formerly Silicon Labs) **Si4735-D60**: FM 64–108 MHz, AM 520–1710 kHz, shortwave
 2.3–26.1 MHz, longwave 153–279 kHz, an RDS decoder, I2C control, analog audio out and digital
 (I2S) audio out. 3 × 3 mm QFN-20 (or SSOP-24). About $4.50 at 10 (2026-12-25: DigiKey's SSOP $6.45

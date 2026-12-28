@@ -1597,3 +1597,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 53. **Rev 1 silkscreen plan and the logo** (2026-12-28, user): Source Location on Rev 1's silkscreen, the logo on
    the final sellable board (CLAUDE.md §10); name and logo kept outside the open licences (`hardware/NOTICE.md`,
    `docs/licensing.md` section 3).
+54. **Rev 1 step 1, the schematic's chip-independent sheets** (2026-12-28, user): `hardware/rev1/gen.py` (Rev 0's
+   unchanged blocks built by its own functions), the processor as a stand-in; power with USB-C, buttons on their own
+   pins, the fixed 5.0 V TPS610997 (own DSBGA-6 footprint), sound (TLV320DAC3101, speakers, 4-pole jack with
+   detection), radio (Si4732-A10, user's choice as the Si4735 isn't stocked). NFC stays the ST25R3916B; the
+   BQ51013C stays on Rev 1 (user). ERC clean. Waiting: sheet 12 (BQ51013C), the processor once the chip is chosen.
