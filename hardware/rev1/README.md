@@ -1,0 +1,68 @@
+# Almanac Rev 1: the full main board (plan and drawing state)
+
+Rev 1 is the board the device is sold on, with every part on it. **Its processor is not settled**: the ESP32-S31
+is the provisional choice, confirmed only once a development board has run the OS's port (`docs/decisions.md`
+2026-12-25); until then CLAUDE.md §10's RP2350B plan stands. **So Rev 1 is drawn in two steps** (user,
+2026-12-28):
+
+1. **Now: every block that doesn't depend on the processor** (below), copied from Rev 0 where it is the same, each
+   ending in named signals at a processor sheet that is still empty.
+2. **Once the chip is chosen:** the processor block (chip, flash, PSRAM, crystal, its regulator, the radio), the
+   pin map (`firmware/devices/rev1/pins.h`), placement and routing.
+
+Rev 0 tests the circuits meanwhile; anything its bring-up finds goes into Rev 1 before step 2.
+
+## What Rev 1 takes from Rev 0 (reviewed 2026-12-28)
+
+Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md` 37-53), sorted.
+
+### Needed on Rev 1
+- **4 layers**, In1.Cu a solid ground plane, In2.Cu signals; every ground pin with its own via to the plane.
+  Clearance 0.15 mm (the BQ25185's 0.4 mm-pitch pins need it); 0.3 / 0.6 mm vias; 0.15 mm tracks.
+- **Net classes:** VSYS, VCHG_IN, BAT_CONN and the boost outputs in the Power class (0.4 mm); Rev 0 found BAT_CONN
+  left at 0.2 mm.
+- **Placement before routing:** every decoupling and power part within 3 mm of its pin, on the side of the pin it
+  serves (Rev 0's second pass moved 29 parts); `hardware/tools/near.py` checks it.
+- **TPS63802 loop as TI's layout example** (SLVSEU9 section 10): L1 across SW1/SW2, Cin at VIN, Cout at VOUT, drawn
+  by hand and locked before the router runs. The charger's ISET / ILIM / TS parts on their pins' side, in pin order.
+- **Parts whose tape or origin caught us out:** the IrDA part is the **TFDU4101-TR3** (side view; the TT3 is taped
+  for top view); the side keys are **B3U-3000P** (C963349); the Samtec socket's footprint origin is its mouth, so
+  the pick-and-place file uses body centres (`hardware/tools/jlc_cpl.py`).
+- **The slot board** (`hardware/slot`, 1.0 mm, castellated) and Rev 0's land pattern for it, with the case lip over
+  the bay's lower 10 mm and the click detent (`docs/expansion.md`). The final board takes the **-S** socket (30 µ"
+  gold).
+- **Silkscreen:** name and revision, the Source Location `github.com/BatteryJuice4/Almanac` (CERN-OHL-S), three
+  fiducials; the logo only on the sellable board (`hardware/NOTICE.md`).
+- **The antenna keep-out on all four layers** for the radio, as Rev 0 has for the module's.
+- **Fab files from the same scripts:** `jlc_bom.py`, `jlc_cpl.py`, `jlc_gerbers.sh`; the pre-order checks of
+  `hardware/FAB-REVIEW.md`; the order steps of `hardware/rev0/ORDERING.md`.
+- **JLCPCB basic or preferred parts first**; each part's LCSC number looked up for stock before ordering. Final
+  board: Standard assembly (both sides and the through-hole IR receiver), $1.53 per kind, so fewer kinds matter.
+
+### Changes Rev 1 makes (already decided)
+- **No TCA8418, no TCA6408, no 74LVC125 buffers:** the buttons on their own GPIOs, diode-ORed to one wake pin;
+  every enable and status line on its own pin (Rev 0 needed the expanders for the module's 26 pins).
+- **USB-C on the board, centred on the bottom edge**, with ESD protection and 5.1 kΩ CC pull-downs, device only.
+- **Two 8 Ω speakers either side of the USB-C, the TLV320DAC3101 stereo codec, the 3.5 mm jack** near the bottom
+  left, 10 mm in, with jack detection (`docs/audio-out.md`).
+- **FM / AM radio: Si4735-D60** (I2C 0x11), the headphone cable as FM antenna, a ferrite loopstick for AM, audio
+  into the codec, power-gated (`docs/radio.md`).
+- **Qi: BQ51013C** and the stacked NFC + Qi coil; NFC clamps sized from the antenna's swing (`docs/parts-proposals.md`).
+- **Display boost: the fixed 5.0 V TPS610997** (WCSP) instead of the adjustable TPS61099.
+- **Front light: QBLP617-IW**, four in series on the TPS61160, 22 Ω sense.
+- **16 MB PSRAM** (in the processor block).
+
+### Worth suggesting (not decided; ask at the schematic)
+- **Drop the piezo buzzer:** the speakers can beep and play alarms, saving a part and the board space. Keep the
+  vibration motor.
+- **A test-point row** for bring-up (3V3, VSYS, BAT, 5V, I2C, UART) on the back.
+- **Panelize two boards** or add rails so JLCPCB's fixture and handling fees fall.
+- **One footprint for both side-key and front-key switches** if one part fits both, to cut a kind.
+
+### Rev 0 only
+- The Pico Plus 2 W, its power option A and its 26-pin plan; the module's USB port; `routing-notes.md`.
+
+## Drawing state
+- Step 1 not started: next is the schematic's shared blocks (gen.py, as Rev 0's), one block per commit.
+- The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
+  the bottom edge's ports moved.
