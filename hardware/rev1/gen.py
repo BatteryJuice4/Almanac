@@ -533,8 +533,8 @@ def blocks():
          "The cartridge slot (on the slot board, hardware/slot) and its buffers as Rev 0; the final board's socket\n"
          "is the -S (30 u\" gold).", keep_text=True)),
         ("12 Qi", "sheets/12_qi.kicad_sch", lambda p, n: rev1(r0.block12(p, n), 12,
-         "As Rev 0 (user, 2026-12-28): the ready-made 5 V Qi receiver module on J10, the same NFC + Qi pair Rev 0\n"
-         "tests. The BQ51013C on the board waits for the final board (docs/parts-proposals.md).", keep_text=True)),
+         "As Rev 0 for now. To change (user, 2026-12-28): the BQ51013C receiver on the board and the stacked\n"
+         "NFC + Qi coil (docs/parts-proposals.md).", keep_text=True)),
     ]
 
 

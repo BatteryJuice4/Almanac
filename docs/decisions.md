@@ -4866,8 +4866,13 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
 - **The Almanac logo** (to design) goes on the **final, sellable board** once the device is sold. The open licences
   don't cover the name or logo (`hardware/NOTICE.md`), so changed designs sold by others can't carry it.
 
-## 2026-12-28: Rev 1 keeps Rev 0's NFC and Qi pair (user)
+## 2026-12-28: Rev 1 keeps Rev 0's NFC and Qi pair (user; Qi part reversed the same day, below)
 - **Rev 1 uses the same NFC chip and Qi receiver as Rev 0:** the ST25R3916B and the ready-made 5 V Qi receiver
   module (J10, coil included), so both boards test one known pair and a fault found on Rev 0 applies to Rev 1.
 - **The BQ51013C receiver on the board** (decided 2026-12-25) moves to the final board.
 - Still open: the NFC clamps' voltage, from the antenna's swing measured on Rev 0 (`docs/parts-proposals.md`).
+
+## 2026-12-28: the BQ51013C stays on Rev 1 after all (user)
+- **Rev 1 gets the BQ51013C Qi receiver on the board** with the stacked NFC + Qi coil, as decided 2026-12-25. Reason:
+  Rev 1 is the last test before the final board and the unit shown to backers on a crowdfunding page, so it should
+  be the final design. This replaces the Qi half of the entry above; NFC stays the ST25R3916B on both boards.

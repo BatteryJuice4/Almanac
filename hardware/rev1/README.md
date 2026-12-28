@@ -47,8 +47,8 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   left, 10 mm in, with jack detection (`docs/audio-out.md`).
 - **FM / AM radio: Si4735-D60** (I2C 0x11), the headphone cable as FM antenna, a ferrite loopstick for AM, audio
   into the codec, power-gated (`docs/radio.md`).
-- **NFC and Qi as Rev 0** (user, 2026-12-28): the ST25R3916B and the ready-made 5 V Qi receiver module on J10, so
-  Rev 1 tests the same pair Rev 0 does. The BQ51013C on the board moves to the final board. Still to add: NFC clamps
+- **Qi: the BQ51013C on the board** (user, 2026-12-28: Rev 1 is the last test before the final board and the unit
+  shown to backers) with the stacked NFC + Qi coil; NFC stays the ST25R3916B as Rev 0. Still to add: NFC clamps
   sized from the antenna's swing, once measured on Rev 0 (`docs/parts-proposals.md`).
 - **Display boost: the fixed 5.0 V TPS610997** (WCSP) instead of the adjustable TPS61099.
 - **Front light: QBLP617-IW**, four in series on the TPS61160, 22 Ω sense.
@@ -72,7 +72,7 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   functions; sheets 3 and 12 as Rev 0's for now.
 - Sheet 3 (2026-12-28): the fixed 5.0 V TPS610997YFFR (C2072359, DSBGA-6: our footprint from TI's YFF0006 land
   pattern in ../rev0/almanac.pretty) in place of the adjustable one and its divider; front light as Rev 0.
-- Next, one block per commit: the codec, speakers and jack,
+- Next, one block per commit: sheet 12 (BQ51013C), the codec, speakers and jack,
   the Si4735 radio; then the outline.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.
