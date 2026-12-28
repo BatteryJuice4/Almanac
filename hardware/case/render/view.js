@@ -46,7 +46,7 @@ for (const n of names) {
 // the screen: the simulator's launcher on the active area
 if (!ONLY && !HIDE.includes('screen')) { const tex = new THREE.TextureLoader().load('screen.png'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const s = new THREE.Mesh(new THREE.PlaneGeometry(67.2, 89.6), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, color: 0xd8dacf }));
-  s.position.set(38.6 + 3, 136 - 3 - 57.4, 11.6 + 2.2 + 1.64 + 1.0 + 0.02 + (VIEW === 'exploded' ? 12 : 0)); scene.add(s); }
+  s.position.set(40.0 + 3, 136 - 3 - 57.4, 11.6 + 2.2 + 1.64 + 1.0 + 0.02 + (VIEW === 'exploded' ? 12 : 0)); scene.add(s); }
 const views = { front: [[43, 68, 400], [0, 1, 0]], back: [[43, 68, -400], [0, 1, 0]], bottom: [[43, -400, 9], [0, 0, 1]],
   top: [[43, 500, 9], [0, 0, -1]], left: [[-400, 68, 9], [0, 1, 0]], right: [[500, 68, 9], [0, 1, 0]],
   front34: [[230, -120, 300], [0, 1, 0]], back34: [[-190, 300, -260], [0, 1, 0]], exploded: [[260, -60, 260], [0, 1, 0]],

@@ -4897,7 +4897,9 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   touch layer (about 1 mm) on the panel. Board front 11.6 + 2.2 under the panel + 1.64 panel + 1.0 touch + 0.3
   gasket + 1.2 front wall.
 - **The screen window moves 1.4 mm left** of the glass's centre: Sharp's fig. 8-1 puts the active area 1.4 mm
-  toward the edge away from the FPC (on the right).
+  toward the edge away from the FPC (on the right). **Changed the same day (user):** the picture looked off-centre,
+  so the glass moves 1.4 mm right instead (board x 3.8-79.0) and the picture and the window sit on the device's
+  centre line (x 40). Rev 1's display connector and the panel's pocket follow `mech.py` PANEL at the layout.
 - **Rules for Rev 1's layout found while modelling:** the USB-C's front 1.6 mm past the board edge (or a plug won't go
   fully in through the case); the board's centre under the d-pad (40, 116) free of parts (the pad's pivot rests
   there); 5.6 mm round the four holes free on both faces (the screw posts); the infrared receiver and the parts at

@@ -21,12 +21,13 @@ Z_BOARD_BACK, Z_BOARD_FRONT = 10.0, 11.6                         # a 10 mm modul
 HOLES = [(3.5, 3.5), (76.5, 3.5), (3.5, 126.5), (76.5, 126.5)]
 
 # The 4.4" panel, portrait, its ribbon (FPC) on the right (Rev 0 README). Sharp LCP2111038A fig. 8-1: glass
-# 94.8 x 75.2 x 1.64; the active and viewing areas sit 1.4 mm toward the edge away from the FPC (left here).
-PANEL = dict(x0=2.4, y0=10.0, x1=77.6, y1=104.8, t=1.64, gap=2.2)  # gap: board front to the panel's back
+# 94.8 x 75.2 x 1.64; the active and viewing areas sit 1.4 mm toward the edge away from the FPC (left here), so the
+# glass sits 1.4 mm right of the board's centre and the picture is centred on the device (user, 2026-12-28).
+PANEL = dict(x0=3.8, y0=10.0, x1=79.0, y1=104.8, t=1.64, gap=2.2)  # gap: board front to the panel's back
 TOUCH_T = 1.0      # the 4-wire resistive layer on the glass, its tail round the bottom edge to J5 (to measure)
 GASKET_T = 0.3     # foam between the touch layer and the case's front wall
-VIEW = dict(cx=40.0 - 1.4, cy=57.4, w=68.4, h=90.8)              # viewing area (fig. 8-1)
-ACTIVE = dict(cx=40.0 - 1.4, cy=57.4, w=67.2, h=89.6)
+VIEW = dict(cx=40.0, cy=57.4, w=68.4, h=90.8)              # viewing area (fig. 8-1)
+ACTIVE = dict(cx=40.0, cy=57.4, w=67.2, h=89.6)
 
 # Front buttons (Rev 0's places, PTS810 switches 2.5 mm tall): four app keys and a d-pad over SW7/9/10/11.
 APP_KEYS = [(9.0, 110.0, "Date Book"), (21.0, 110.0, "Address"), (59.0, 110.0, "To Do"), (71.0, 110.0, "Memos")]
