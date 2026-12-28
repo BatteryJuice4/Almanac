@@ -627,7 +627,7 @@
 			)
 		)
 		(path "/6df68073-014d-56b1-adf3-d0e74c9cabdd")
-		(attr through_hole)
+		(attr through_hole exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
 			(start -15 0)

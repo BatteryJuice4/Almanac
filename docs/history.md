@@ -1578,3 +1578,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    every kicad-happy analyzer, findings accepted in `hardware/slot/README.md`; castellations checked against JLCPCB's
    rules; `hardware/slot/fab/gerbers.zip` (`jlc_gerbers.sh` now handles 2-layer boards); ordering steps in
    `hardware/rev0/ORDERING.md` section 5.
+49. **Slot board BOM and pick-and-place** (2026-12-28, user): JLCPCB fits the socket (`jlc_bom.py --assemble J1`);
+   `jlc_cpl.py` now places each part by its body's centre (Fab outline), which also moved J5, J6 and U15 on the main
+   board's CPL; ORDERING.md section 5 lists what differs (2 layers, 1.0 mm, castellated, Standard assembly, rails
+   kept off the socket's side).

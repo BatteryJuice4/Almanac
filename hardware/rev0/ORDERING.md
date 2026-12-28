@@ -88,31 +88,69 @@ board. Every file named here is in `hardware/rev0/fab/`, made from the board app
 LCSC parts can be ordered at lcsc.com in the same week, so they ship with JLCPCB's boards if you pick
 "combine shipping" there.
 
-## 5. The slot board (`hardware/slot`), a separate PCB order
+## 5. The slot board (`hardware/slot`), a separate order
 
-Its review is in `hardware/slot/README.md`. **Review it in KiCad yourself first** (`hardware/slot/slot.kicad_pro`):
-it's small, two layers, one socket.
+Its review is in `hardware/slot/README.md`. **Look it over in KiCad yourself first** (`hardware/slot/slot.kicad_pro`).
+It's small: two layers and one socket.
 
-1. In the same JLCPCB cart, start a second PCB: **Add gerber file**, `hardware/slot/fab/gerbers.zip`.
-2. Settings:
+### How it differs from the main board
+
+| | Main board | Slot board |
+|---|---|---|
+| Files | `hardware/rev0/fab/` | `hardware/slot/fab/` |
+| Layers, thickness | 4, 1.6 mm | **2, 1.0 mm** |
+| Castellated holes | no | **yes** (three edges) |
+| Assembly type | Economic | **Standard**: Economic won't assemble a castellated board |
+| Edge rails / panel | not needed | **needed** for Standard assembly at this size; the socket's side must stay clear (step 3) |
+| Parts JLCPCB fits | 186 | 1: the socket J1 (its two side tabs are through-hole) |
+| Fiducials | 3 on the board | none on the board; JLCPCB puts them on the rails |
+| Parts you fit by hand | 24 (`hand_fit.csv`) | none |
+
+### Steps
+
+1. In the same JLCPCB cart, add a second PCB: **Add gerber file**, `hardware/slot/fab/gerbers.zip`.
+2. PCB settings:
 
    | Setting | Choose |
    |---|---|
    | Layers | **2** |
    | Dimensions | 30 x 15 mm (read from the file) |
    | PCB qty | 5 |
-   | PCB thickness | **1.0 mm** (not 1.6: the socket's height is worked out for 1.0) |
+   | PCB thickness | **1.0 mm**, not 1.6: the socket's height above the main board is worked out for 1.0 mm |
    | Surface finish | the same as the main board; ENIG makes the half holes solder best |
    | **Castellated holes** | **Yes** (adds a fee). If it asks how many edges: 3 |
    | Via covering | Tented |
    | Min via hole / diameter | 0.3 mm / 0.6 mm |
    | Min track / spacing | 0.15 mm / 0.15 mm |
 
-3. No assembly: you solder the socket. If you'd rather JLCPCB fit it (0.8 mm pitch, 40 pins), ask Claude for a
-   BOM and CPL. It's an extended part, about $3 setup plus assembly.
-4. The socket: **Samtec HSEC8-120-01-L-RA**, LCSC C4808067 (or Samtec/DigiKey). Buy one per board plus a spare.
-5. Fitting: solder the socket to the slot board first, then the slot board onto the main board's back at J9
-   (hot air, or an iron on each half hole).
+3. **Rails or panel.** At 30 x 15 mm, Standard assembly needs the board in a panel or with edge rails. Let JLCPCB
+   make it ("Panel by JLCPCB" or "Edge rails: added by JLCPCB"), and **write this in the order remark**:
+
+   > The connector J1 overhangs the top edge (the 30 mm edge without castellations) by 0.3 mm. Please do not put
+   > an edge rail, V-cut or mouse bites on that edge: leave a routed gap of at least 2 mm there. Castellated holes
+   > are on the other three edges.
+
+   JLCPCB's engineers usually answer with a drawing of the panel to approve. Check that the socket's side is the
+   free one.
+4. Turn on **PCB Assembly**, choose **Standard**, **Top side**, PCBA qty 2-5, and confirm parts placement: Yes.
+5. Upload:
+   - **BOM:** `hardware/slot/fab/jlc_bom.csv` (one line: the Samtec HSEC8-120-01-L-RA-TR, LCSC C4808067)
+   - **CPL:** `hardware/slot/fab/jlc_cpl.csv` (one row)
+6. **Parts check:** C4808067 should match, as an extended part (about $3 setup). If it's out of stock, buy it from
+   Samtec or DigiKey and solder it yourself (skip assembly).
+7. **Placement preview:** the socket's **mouth must face the top edge** and overhang it slightly, and its 40 small
+   pads must sit on the board's two rows of pads. If it's shown turned or shifted, correct it there, and tell
+   Claude by how much (for `ROT_FIX` in `hardware/tools/jlc_cpl.py`). Check the placement photo again before
+   approving.
+8. Standard assembly has its own setup and stencil fees, higher than Economic's. The quote shows them. If the
+   slot board's assembly costs more than it's worth to you, turn it off and solder the socket yourself: an iron
+   with a fine tip and flux, the 40 pads first, then the two tabs.
+9. Buy one or two spare sockets anyway, in case one gets damaged.
+
+### Fitting it to the main board
+
+Solder the slot board onto the main board's back at J9 by its half holes: hot air, or an iron on each half hole. If
+you fit the socket yourself, do that first, before the slot board goes onto the main board.
 
 ## 6. Other things to buy for bring-up
 
@@ -130,4 +168,12 @@ python3 hardware/tools/jlc_cpl.py hardware/rev0/rev0.kicad_pcb hardware/rev0/fab
 hardware/tools/jlc_gerbers.sh hardware/rev0/rev0.kicad_pcb hardware/rev0/fab
 ```
 
-Then run DRC again (`kicad-cli pcb drc --refill-zones hardware/rev0/rev0.kicad_pcb`) and commit the new files.
+For the slot board:
+
+```bash
+python3 hardware/tools/jlc_bom.py hardware/slot/slot.kicad_sch -o hardware/slot/fab --assemble J1
+python3 hardware/tools/jlc_cpl.py hardware/slot/slot.kicad_pcb hardware/slot/fab/jlc_bom.csv -o hardware/slot/fab
+hardware/tools/jlc_gerbers.sh hardware/slot/slot.kicad_pcb hardware/slot/fab
+```
+
+Then run DRC again (`kicad-cli pcb drc --refill-zones` on each board) and commit the new files.

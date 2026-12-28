@@ -48,4 +48,8 @@ PCB (`--full`), cross-check, EMC, thermal, SPICE, Gerbers. Nothing blocks orderi
 - Not done: a datasheet sync (only Samtec's drawing, already used for the footprint) and the lifecycle check.
 
 **Fab files:** `hardware/tools/jlc_gerbers.sh hardware/slot/slot.kicad_pcb hardware/slot/fab` writes `fab/gerbers/`
-and `fab/gerbers.zip`. Ordering: `../rev0/ORDERING.md` section 5. Not reviewed by the user yet.
+and `fab/gerbers.zip`; `jlc_bom.py slot/slot.kicad_sch -o slot/fab --assemble J1` and `jlc_cpl.py` the BOM and
+pick-and-place for JLCPCB to fit the socket (the CPL places it by its body's centre, 5.7 mm in from its origin at the
+mouth). J2, the board's own edge, is now kept out of the BOM and the position files. Ordering:
+`../rev0/ORDERING.md` section 5 (Standard assembly: Economic won't take castellations; keep rails off the socket's
+side). Not reviewed by the user yet.

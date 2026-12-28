@@ -6,7 +6,8 @@
 Writes out_dir/jlc_bom.csv (Comment, Designator, Footprint, LCSC Part #: upload it to JLCPCB) and
 out_dir/hand_fit.csv (the parts to buy and solder by hand, with their LCSC number or a note). A part is left
 to hand fitting when its "Fit" field is "hand"; parts marked DNP, kept out of the BOM or off the board are
-left out of both.
+left out of both. --assemble REF ... has JLCPCB fit those parts even though they are marked Fit=hand (the slot
+board's socket: `--assemble J1`).
 """
 import argparse
 import collections
@@ -22,6 +23,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("schematic")
     ap.add_argument("-o", "--out", default=".")
+    ap.add_argument("--assemble", nargs="*", default=[], metavar="REF", help="fit these by JLCPCB despite Fit=hand")
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         net = os.path.join(tmp, "n.xml")
@@ -37,7 +39,7 @@ def main():
             continue
         value, fp = c.findtext("value") or "", (c.findtext("footprint") or "").split(":")[-1]
         lcsc = fields.get("LCSC", "")
-        if fields.get("Fit", "").lower() == "hand":
+        if fields.get("Fit", "").lower() == "hand" and ref not in a.assemble:
             key = (fp, lcsc, fields.get("MPN", ""), fields.get("Sourcing", ""))  # one row a part, whatever its name
             hand.setdefault(key, []).append((ref, value))
         elif lcsc:

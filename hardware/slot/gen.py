@@ -49,7 +49,7 @@ def schematic():
              props={"MPN": "HSEC8-120-01-L-RA-TR", "LCSC": "C4808067", "Fit": "hand",
                     "Note": "final board: HSEC8-120-01-S-RA (30 u-inch gold); pin order in docs/expansion.md"},
              ref_at=(j1[0] + 1.27, j1[1] - 27.94), val_at=(j1[0] + 1.27, j1[1] + 27.94))
-    s.symbol(J, "J2", "castellations", j2, footprint="almanac:SlotBoard_Castellated_40",
+    s.symbol(J, "J2", "castellations", j2, footprint="almanac:SlotBoard_Castellated_40", in_bom=False,
              props={"Note": "the board's own edge: soldered to the main board's J9 (almanac:SlotBoard_Land_40)"},
              ref_at=(j2[0] + 1.27, j2[1] - 27.94), val_at=(j2[0] + 1.27, j2[1] + 27.94))
     for at in (j1, j2):
