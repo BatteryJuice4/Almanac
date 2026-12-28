@@ -378,7 +378,7 @@ schematic" works from here on); the board file is now the source and `place.py` 
 Then the layout. The user asked (2026-12-27) for the whole board to be routed without hand work if possible, the
 critical parts of CLAUDE.md §10 included; those are drawn and **wait for the user's review** (below).
 
-## Routing (4 layers, 2026-12-27; not reviewed by the user)
+## Routing (4 layers, 2026-12-27, second pass; not reviewed by the user)
 
 `img/routing-front.png` (F.Cu), `img/routing-inner.png` (In2.Cu), `img/routing-back.png` (B.Cu, seen from the back).
 **Stack** (the user chose 4 layers 2026-12-26, `docs/decisions.md`): F.Cu parts and signals, **In1.Cu a solid
@@ -387,9 +387,9 @@ too. The RM2 antenna keep-out covers all four layers. Rules: tracks 0.2 mm, powe
 EXP_3V3, +5V_LCD, QI_5V, VBUS_USB, VCHG_IN, QI_IN, SD_3V3, NFC_3V3, VBAT, and since 2026-12-27 BAT_CONN, the battery
 connector's side of the meter header, which had been left at 0.2 mm), clearance 0.15 mm, vias 0.6/0.3 mm.
 
-**Result: every net routed, 0 unconnected, 0 copper DRC violations** (left: silkscreen only, 199 over copper, 123
-overlapping, 8 at the edge, for the end). Schematic parity: the 225 differences that were there before routing (LCSC
-and MPN fields not on the footprints, 22 footprint names, 4 board-only footprints), no net conflicts.
+**Result (second pass, 2026-12-27): every net routed, 0 unconnected, 0 copper DRC violations, no via touching an
+SMD pad** (left: 4 silkscreen warnings, below). Schematic parity: the 225 differences that were there before routing
+(LCSC and MPN fields not on the footprints, 22 footprint names, 4 board-only footprints), no net conflicts.
 
 **Placement fixes first** (the earlier passes failed where a part sat on the wrong side of the pin it serves):
 - **NFC, U11** turned 270° so its SPI side faces the Pico, and every passive moved beside its own pin: the crystal
@@ -409,6 +409,18 @@ and MPN fields not on the footprints, 22 footprint names, 4 board-only footprint
   COL6 and CHG_STAT2 to ROW5, RTC_INT to COL7 and CHG_STAT1 to ROW4, so each signal leaves U9 on the side facing
   where it goes (`firmware/devices/rev0/pins.h`, gen.py, sheets 04 and 06).
 
+**Second placement pass (2026-12-27, after the first kicad-happy review):** the placement draft had left decoupling
+and power parts at round numbers, 5-48 mm from the pins they serve; `../tools/near.py` (new) moved each to the
+nearest clear spot by its pin (courtyards, holes, edge and keep-outs checked; tracks ignored, re-routed after):
+- U2 charger: C3 (IN), C4 (SYS), C5 (BAT) 12-17 mm -> 1.3-1.4 mm.
+- U5 display boost: C14 (VIN), C15/C16 (VOUT) 11-16 mm -> 1.3-2.8 mm.
+- U6 front-light driver: L3 (SW), C17 (VIN), D4 (SW) 7-20 mm -> 1.3-3.0 mm; its output cap C18 beside D4.
+- Load switches' VIN caps C26 (U10), C53 (U12), C55 (U13), C62 (U16) -> 1.2 mm; C63/C64 at the slot's 3V3 pins.
+- U17/U18 buffers' C65/C66, U4's C9/C10, U8's C23/C24, U9's C25, U14's C57, U15's C58/C59: 1-2.3 mm.
+- C13 at the display connector's DISP pin; C1/C2 (22 uF, the module's 3V3 in) on F.Cu over U1's pin 36 (were 46 mm
+  away).
+- Three fiducials (FID1-3, 1 mm, board-only: not in the BOM or the placement file).
+
 **Tools.** The modified fastroute (a Rust Freerouting, improved in the routing project
 `/home/rayd/Projects/Claude/routing`, on this laptop only) through its KiCad driver `route_cli.py`, from a board
 with every unlocked track removed:
@@ -417,44 +429,48 @@ with every unlocked track removed:
       --router.autorouter.max_threads=2 --router.autorouter.min_passes=40 \
       --router.optimizer.timeout=900 --router.autorouter.protect_escapes=true
 
-Five full runs (20-60 min each); results vary from run to run (1 to 5 left open), each run after a placement fix
-above. The best (1 open: SD_DET at U9 pin 2) was finished by hand: R28 moved, CHG_STAT2's track at U9 moved 0.4 mm
-left to open a lane, then `../tools/reach.py` for SD_DET, KEY_RESET and R28's +3V3 (`--margin 8` for the last).
-Then `../tools/widen.py` (new: necked power tracks back toward 0.4 mm wherever they clear the other nets; 68
-widened) and `../tools/viagrid.py --grid 2.5 --ep U9 U11`: about 700 ground stitching vias and 15 thermal vias in
-U9's and U11's pads (was 2 each). BAT_CONN's 18 mm on B.Cu from J1 redrawn at 0.4 mm by hand.
+First pass: five full runs (20-60 min each, 1 to 5 left open), finished with `../tools/reach.py`. Second pass (after
+the parts moved): two full runs; the first left SD_CS (52 mm, R29 to U1 pin 22) that neither reach.py nor
+fastroute's "route the open ones" mode could finish, the second (2 open) was kept. Its leftovers by hand: RTC_CLKOUT
+from U7 (all on F.Cu now, after +3V3's track over U7 was redrawn, U7 pad 5's ground joined to C20's and RTC_EVI's
+via moved off the row), U1 pin 23's ground (its pour piece was cut off). Stale locked stitching vias that the parts
+moved onto were deleted (C14, C58, C53, by the fiducials). `reach.py` now never puts a via in or touching an SMD pad
+(it had, at U7). Then `../tools/widen.py` (288 tracks widened toward 0.4 mm) and `../tools/viagrid.py --grid 2.5
+--ep U9 U11 U2` (198 more stitching vias, 7 thermal); five stitching vias that touched small parts' pads (C14, C43,
+U15, D29, U1 pad 28) deleted. Exposed pads: U11 16 vias, U9 3 (tracks on the other layers leave no room for more;
+the TCA8418 dissipates next to nothing), U2 2. 1378 vias in all.
 
-**For the user to review** (CLAUDE.md §10's list, now drawn): the TPS63802 loop (locked copper, above); the battery
-connector J1 and BAT_CONN, routed by fastroute at the power class width; the charger's thermal pad (two vias). On
-Rev 0 the module carries the RP2350's regulator, QSPI, RM2 and USB, so nothing else of §10's list is on this board.
-**Silkscreen (2026-12-27):** `../tools/silk.py` (new) keeps a reference label where it is clear and otherwise moves
-it to the nearest clear spot by its part (0 or 90 degrees, 0.8 mm text at the smallest, off pads, other labels,
-graphics and the 0.5 mm edge band); 108 kept, 129 moved, R16 hidden (no room; still on the Fab layer). J9's
-outline was drawn over its own pads: now 1.3 mm outside them (`footprints.py`). U1's antenna keep-out now covers
-In1/In2 too (it had only F/B from the 2-layer days; the board's own "RM2 antenna: no copper" area already covered
-all four). DRC: 0 unconnected, 0 violations, 1 note left: U1 "differs from the library", because the board copy's
-keep-out lists 4 layers where KiCad's lists In1-In30: harmless.
+**For the user to review** (CLAUDE.md §10's list, now drawn): the TPS63802 loop (locked copper, above, unchanged by
+the second pass); the battery connector J1 and BAT_CONN (0.4 mm); the charger's thermal pad (two vias), now with
+C3/C4/C5 at its pins. On Rev 0 the module carries the RP2350's regulator, QSPI, RM2 and USB, so nothing else of
+§10's list is on this board.
 
-**kicad-happy PCB review (2026-12-27; schematic, PCB `--full`, cross, EMC, thermal, SPICE)**, triaged:
-- **To fix (blocker): decoupling and power parts far from their chips.** The placement draft left them at round
-  numbers some distance away: U2 BQ25185's IN, SYS and BAT caps (C3, C4, C5) 12-17 mm; U5 TPS61099's output caps
-  (C15, C16) 11-16 mm; U6 TPS61160's inductor L3 7-9 mm (the switch node); the load switches U10, U12, U16's
-  output caps 12-22 mm; U17/U18 74LVC125A's 100 nF 12-20 mm; U14 TSOP38238's filter cap C57 13 mm; smaller ones
-  at U4, U8, U9, U13, U15 (4-9 mm). Each wants its datasheet's "close to the pin" (under ~2-3 mm).
-- To fix: a ground via in U1 pad 13's land (B.Cu, the module's castellation: solder would wick); U9's
-  exposed pad has 1 via (add 3-4); three fiducials (JLCPCB doesn't need them, but cheap).
-- Accepted: SW1/SW4/SW8, U1, U14, U15 and D21 at or over the edge (side keys, the module, the IR parts look out
-  of the top edge, all by design); RV1 not on the board (the thumbwheel, off-board); signals at 0.15 mm (necks at
-  fine-pitch pins, µA to mA); 10 test points (bring-up is over the console); layer changes without a ground via
-  within 1 mm (In1 is a solid ground plane; the fast nets are SPI at a few MHz; ~860 stitching vias); the
-  TPS63802's harmonic bands (its switching frequency; the loop is tight); "clocks" on outer layers (1 Hz EVI,
-  VBACKUP is not a clock, NFC SPI); ESD diodes D26/D27/D28/D3 17-19 mm from J9/J7/J10 (inside the case, the
-  slot's contacts are the exposed ones: move closer while fixing placement if room).
+**Silkscreen:** `../tools/silk.py` (new) keeps a reference label where it is clear and otherwise moves it to the
+nearest clear spot by its part (0 or 90 degrees, 0.8 mm text at the smallest, off pads, other labels, graphics and
+the 0.5 mm edge band). After the second pass: 211 kept, 27 moved, R56 and R58 hidden (no room; still on the Fab
+layer). 4 warnings accepted: the load switches' pin-1 triangles touch their VIN caps' pads, now right at pin 1 (the
+fab trims silkscreen off pads). J9's outline was drawn over its own pads: now 1.3 mm outside them
+(`footprints.py`). U1's antenna keep-out now covers In1/In2 too (it had only F/B from the 2-layer days; the board's
+own "RM2 antenna: no copper" area already covered all four); DRC's one note, U1 "differs from the library", is the
+layer list of that keep-out: harmless.
+
+**kicad-happy review** (schematic, PCB `--full`, cross, EMC, thermal, SPICE; run twice 2026-12-27). The first run
+found the far decoupling (fixed above), a via in U1 pad 13's land, 1 via in U9's pad and no fiducials (all fixed).
+The second run: no decoupling, via-in-pad or fiducial finding left. Accepted:
+- SW1/SW4/SW8, U1, U14, U15, D21 and FID1 at or over the edge (side keys, the module, the IR parts look out of the
+  top edge, all by design); RV1 not on the board (the thumbwheel, off-board).
+- Signals at 0.15 mm (necks at fine-pitch pins, uA to mA); 10 test points (bring-up is over the console); U9's pad
+  3 vias of 5 suggested.
+- EMC (heuristic): layer changes without a ground via within 1 mm (In1 is a solid ground plane; the fast nets are
+  SPI at a few MHz; ~1300 vias, most of them ground); the TPS63802's and TPS61099's harmonic bands (their switching
+  frequencies; the loops are tight); "clocks" on outer layers (VBACKUP is not a clock, the LCD and NFC SPI are slow);
+  ESD diodes D26/D27/D28/D3 17-19 mm from J9/J7/J10 (inside the case); IR_RX_VS's 9 % without a plane under it (a
+  filtered DC supply).
 - Thermal: nothing (score 100). SPICE: 27 pass, 12 info, 1 skip, 0 fail. Cross-check: only RV1.
 
-Narrow spots left (under 0.4 mm): +3V3 about 7 mm in all, at U9's fine-pitch pins (down to 0.15 mm), VSYS 4.5 mm
-(3 mm of it the TPS63802's analog VIN, pin 1, 0.25 mm on purpose), VBAT and VCHG_IN under 1 mm each at the
-charger's pins, BAT_CONN 11 mm at 0.35 mm on In2.Cu.
+Narrowest power tracks after `widen.py`: +3V3 0.15 mm at U9's fine-pitch pins, VSYS 0.25 mm (the TPS63802's analog
+VIN, on purpose), VBAT 0.2 mm for 0.7 mm at the charger's pin, EXP_3V3 and NFC_3V3 0.25 mm in places; the switch
+nodes SW_LCD and FL_SW 0.2 mm over 5-8 mm (low current); everything else 0.3-0.4 mm.
 
 The earlier Freerouting passes (2 layers, then 4 layers with 13 left open, commit f0961ef) are in git history.
 

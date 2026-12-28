@@ -1557,3 +1557,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    VSYS, VCHG_IN and BAT_CONN (now in the Power class) at 0.4 mm; `viagrid.py` stitching and 15 thermal vias.
    **DRC: 0 unconnected, 0 copper violations**; parity unchanged (225). `hardware/rev0/README.md` "Routing",
    `docs/decisions.md`. Not reviewed by the user (the TPS63802 loop, J1 and the thermal pad wait for that).
+
+46. **Rev 0 silkscreen, kicad-happy review, second placement and routing pass (2026-12-27, user):** new
+   `hardware/tools/silk.py` (reference labels kept where clear, else moved to the nearest clear spot by the part);
+   J9's outline off its pads; U1's antenna keep-out on all four layers. The kicad-happy PCB review found decoupling
+   and power parts 5-48 mm from their pins (U2, U5, U6's inductor and diode, the load switches, U17/U18, C1/C2 and
+   more): new `hardware/tools/near.py` moved 29 parts to 0.1-3 mm from their pins; three fiducials; the board
+   re-routed with fastroute (two full runs, leftovers by hand and with `reach.py`, which no longer puts a via in or
+   touching an SMD pad). **DRC: 0 unconnected, 0 copper violations, no via in a pad**; parity unchanged (225); the
+   second review left only accepted findings (`hardware/rev0/README.md` "Routing"). Not reviewed by the user.

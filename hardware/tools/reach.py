@@ -7,7 +7,7 @@ For each pad: a grid search (A*) from the pad to the nearest copper of its own n
 type power, such as Rev 0's ground plane In1.Cu, are crossed by vias only), with a via where it changes layer. Each
 grid point is checked with KiCad's own shapes against other nets' pads, tracks and vias plus the clearance, the
 board edge and the keep-outs; zones are ignored (they're refilled after). The path is written as straight tracks and
-vias of the net's class via size; run DRC after.
+vias of the net's class via size; no via touches an SMD pad (0.1 mm). Run DRC after.
 """
 import heapq
 import json
@@ -87,10 +87,17 @@ def main():
             cache[k] = ok
             return ok
 
+        # no via in or touching an SMD pad, its own net's included (solder would wick into it)
+        smd = [p.GetEffectiveShape(l) for p in items if isinstance(p, pcbnew.PAD) and
+               p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.GetBoundingBox().Intersects(win)
+               for l in (pcbnew.F_Cu, pcbnew.B_Cu) if p.IsOnLayer(l)]
+
         def via_ok(ix, iy):
             if not all(free(ix, iy, l, via_d / 2) for l in allcu):
                 return False
             p = pt(ix, iy)
+            if any(sh.Collide(pcbnew.SHAPE_CIRCLE(p, int(via_d / 2)), int(MM(0.1))) for sh in smd):
+                return False
             return all((p - h).EuclideanNorm() >= via_drill / 2 + hr + hole_gap for h, hr in holes)
 
         def goal(ix, iy, l):
