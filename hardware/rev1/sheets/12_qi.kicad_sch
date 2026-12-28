@@ -1088,6 +1088,6 @@
 )
 (global_label "QI_5V" (shape bidirectional) (at 177.8 71.12 270) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e7e46bd3-48c6-54f7-ade0-397d9f0a3261") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 177.8 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))))
 (text "NFC while on a pad: the firmware turns NFC listening and Wake on NFC tap off when QI_STAT is high\n(decisions 2026-11-26). Asleep: nothing here draws unless the device is on a pad." (exclude_from_sim no) (at 25.4 134.62 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "53eeb796-9cbe-5d76-bf35-56b03e410a2e"))
-(text "As Rev 0 for now. To change: the BQ51013C receiver on the board and the stacked NFC + Qi coil\n(docs/parts-proposals.md)." (exclude_from_sim no) (at 25.4 254 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "6e72d871-aa6f-56ff-8bec-2acca31ff122"))
+(text "As Rev 0 (user, 2026-12-28): the ready-made 5 V Qi receiver module on J10, the same NFC + Qi pair Rev 0\ntests. The BQ51013C on the board waits for the final board (docs/parts-proposals.md)." (exclude_from_sim no) (at 25.4 254 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "6e72d871-aa6f-56ff-8bec-2acca31ff122"))
   (embedded_fonts no)
 )
