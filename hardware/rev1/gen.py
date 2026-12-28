@@ -1,0 +1,440 @@
+#!/usr/bin/env python3
+"""gen.py: the Rev 1 schematic, step 1: the blocks that don't depend on the processor (hardware/rev1/README.md).
+
+    python3 hardware/rev1/gen.py          # writes lib/, rev1.kicad_sch and sheets/*.kicad_sch
+    kicad-cli sch erc hardware/rev1/rev1.kicad_sch
+
+Blocks that are the same as Rev 0's are built by Rev 0's own functions (hardware/rev0/gen.py), so a fix there
+reaches both boards. Rev 1's new and changed blocks are here. Sheet 1 is the processor's place: until the chip is
+chosen it holds a stand-in symbol (not on the board, not in the BOM) with one pin per signal the other sheets
+send to the processor, made from the sheets themselves, and the I2C pull-ups.
+
+Reference numbers: Rev 0's blocks keep theirs; parts new on Rev 1 start at 100 (R100, C100, U100, ...).
+"""
+
+import importlib.util
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REV0 = os.path.join(HERE, "..", "rev0")
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+from kisch import Sheet, make_ic, stock, uid  # noqa: E402
+import kisch  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("rev0_gen", os.path.join(REV0, "gen.py"))
+r0 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(r0)
+
+PROJECT = "rev1"
+DATE = "2026-12-28"
+ROOT_UUID = uid(PROJECT, "root")
+r0.PROJECT, r0.DATE = PROJECT, DATE  # Rev 0's block functions read these when they build a sheet
+
+FP_R0402, FP_C0402, FP_C0603 = r0.FP_R0402, r0.FP_C0402, r0.FP_C0603
+FP_TP, FP_SOT23 = r0.FP_TP, r0.FP_SOT23
+DRAFT = "Rev 1 step 1: draft, not reviewed, not ordered"
+
+# Sourcing of Rev 1's own parts (LCSC numbers looked up 2026-12-28; B basic, P preferred, E extended).
+_SOURCING = {
+    "J100": {"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"},  # E, HRO 16-pin USB 2.0 receptacle
+    "D100": {"LCSC": "C85364", "MPN": "SRV05-4-P-T7"},  # P, the same part as Rev 0's slot ESD: no new kind
+    ("R100", "R101"): {"LCSC": "C25905"},  # 5.1k 0402
+    "R102": {"LCSC": "C25792"},  # 47k 0402, B
+}
+for _k, _v in _SOURCING.items():
+    for _r in (_k if isinstance(_k, tuple) else (_k,)):
+        kisch.PARTS[_r] = _v
+
+# Signals that join blocks to each other, not to the processor: kept off the stand-in's pins.
+NOT_PROCESSOR = {"VSYS", "VBAT", "VBUS", "QI_5V", "+5V_LCD", "RTC_CLKOUT", "EXP_3V3", "LCD_EXTCOMIN"}
+NOT_PROCESSOR_RE = re.compile(r"^X_")  # the slot's own side of the module lines (block 11)
+
+
+def rev1(sheet, block, note, keep_text=False):
+    """A sheet built by Rev 0's function, retitled for Rev 1, with Rev 1's note in place of Rev 0's."""
+    sheet.title = sheet.title.replace("Rev 0", "Rev 1")
+    sheet.comments = [f"Block {block} (hardware/rev1/README.md); circuit from Rev 0's sheet {block}", DRAFT]
+    if not keep_text:
+        sheet.items = [i for i in sheet.items if not i.startswith("(text ")]
+    sheet.text(note, (25.4, 254.0))
+    return sheet
+
+
+def two(s, lib, ref, value, at, top, bot, fp, props=None, rot=0, length=2.54):
+    """A two-pin part placed upright, pin 1 at the top: top/bot are term() arguments."""
+    dx = 2.54 if rot == 0 else 3.81
+    s.symbol(lib, ref, value, at, rot=rot, footprint=fp, props=props or {},
+             ref_at=(at[0] + dx, at[1] - 1.27), val_at=(at[0] + dx, at[1] + 1.27))
+    n1, n2 = ("1", "2") if rot == 0 else ("2", "1")
+    for n, t in ((n1, top), (n2, bot)):
+        s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, rot=rot, length=length,
+               shape=t[2] if len(t) > 2 else "bidirectional")
+
+
+G, V3 = ("gnd",), ("3v3",)
+lab = lambda n: ("label", n)  # noqa: E731
+glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 1: the processor's place (a stand-in until the chip is chosen)
+
+def processor_standin(signals):
+    half = (len(signals) + 1) // 2
+    left = [(str(i + 1), n, "bidirectional") for i, n in enumerate(signals[:half])]
+    right = [(str(half + i + 1), n, "bidirectional") for i, n in enumerate(signals[half:])]
+    n = len(signals)
+    return make_ic(
+        "PROCESSOR_TBD", "U", "", "", "Stand-in for Rev 1's processor block (chip, flash, PSRAM, crystal, radio): "
+        "not a part. One pin per signal the other sheets need from it.",
+        left=left, right=right, top=[(str(n + 1), "3V3", "power_in")], bottom=[(str(n + 2), "GND", "power_in")],
+        width=50.8, keywords="placeholder")
+
+
+def block1(path, page, signals):
+    s = Sheet("01_processor", PROJECT, path, title="Rev 1: the processor (to be chosen)", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 1 (hardware/rev1/README.md): drawn once the final chip is chosen", DRAFT]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    # ground's power flag: the battery, through passive parts, is its source (+3V3 is driven by block 2)
+    s.power("power:GND", (101.6, 88.9))
+    s.power("power:PWR_FLAG", (101.6, 88.9), rot=180)
+    P = "almanac:PROCESSOR_TBD"
+    pins = s.use(P, processor_standin(signals))
+    at = (190.5, 139.7)
+    s.symbol(P, "U100", "processor (to be chosen)", at, in_bom=False, on_board=False,
+             props={"Note": "a stand-in, not a part: replaced by the processor block"},
+             ref_at=(at[0], at[1] - 3.81 - 2.54 * ((len(signals) + 1) // 2) / 2 - 10), val_at=(at[0], at[1] + 2))
+    for num, (px, py, typ, ang) in pins.items():
+        if num == str(len(signals) + 1):
+            s.term(P, at, num, "3v3")
+        elif num == str(len(signals) + 2):
+            s.term(P, at, num, "gnd")
+        else:
+            s.term(P, at, num, "glabel", signals[int(num) - 1], length=7.62)
+    # The shared I2C bus's pull-ups (Rev 0 had them on its module sheet): 4.7k to 3V3, for 400 kHz with every
+    # part on the bus (touch, RTC, charger status, codec, radio, slot switch).
+    for ref, net, x in (("R2", "I2C_SDA", 63.5), ("R3", "I2C_SCL", 76.2)):
+        two(s, "Device:R", ref, "4.7k", (x, 76.2), V3, glab(net), FP_R0402, {"LCSC": "C25900"})
+    s.text("Rev 1's processor block goes here once the final chip is chosen (ESP32-S31 provisionally, confirmed\n"
+           "after a development board runs the OS's port; else the RP2350B plan). Until then U100 stands in for it:\n"
+           "not a part, not on the board, not in the BOM. Its pins are every signal the other sheets send to the\n"
+           "processor, collected by gen.py from their global labels, so this sheet keeps up with them by itself.\n"
+           "The pin map (firmware/devices/rev1/pins.h) is chosen with the chip.", (25.4, 254.0))
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 2: power. Rev 0's, with USB-C on the board and no output expander: every enable comes from the processor.
+
+def block2(path, page):
+    s = Sheet("02_power", PROJECT, path, title="Rev 1: power and USB-C", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 2 (hardware/rev1/README.md); Rev 0's sheet 2 with USB-C on the board", DRAFT]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R"),
+                      ("Device", "C"), ("Device", "L"), ("Device", "D_Schottky"), ("Device", "D_TVS"),
+                      ("Device", "Thermistor_NTC"), ("Connector_Generic", "Conn_01x02"),
+                      ("Transistor_FET", "2N7002"), ("Transistor_FET", "AO3401A"),
+                      ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Power_Protection", "SRV05-4"),
+                      ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:BQ25185", r0.bq25185())
+    s.use("almanac:TPS63802", r0.tps63802())
+    R = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_R0402: two(  # noqa: E731
+        s, "Device:R", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+    C = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_C0402: two(  # noqa: E731
+        s, "Device:C", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+
+    # --- USB-C, device only (charging and sync), centred on the bottom edge. CC1/CC2 5.1k to ground: a sink, so
+    # a C-to-C cable gives 5 V (USB Type-C spec 4.5.1.3.2). ESD: an SRV05-4 on D+, D- and VBUS (its VCC pin).
+    U = "Connector:USB_C_Receptacle_USB2.0_16P"
+    j = (40.64, 160.02)
+    s.symbol(U, "J100", "USB-C", j, footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+             props={"Note": "centred on the bottom edge (user, 2026-12-25); device only (decisions 2026-12-16)"},
+             ref_at=(j[0] - 7.62, j[1] - 26.67), val_at=(j[0] + 2.54, j[1] - 26.67))
+    s.term(U, j, "A4", "glabel", "VBUS", length=7.62)
+    s.term(U, j, "A5", "label", "CC1", length=5.08)
+    s.term(U, j, "B5", "label", "CC2", length=5.08)
+    for num, net in (("A6", "USB_DP"), ("B6", "USB_DP"), ("A7", "USB_DM"), ("B7", "USB_DM")):
+        s.term(U, j, num, "glabel", net, length=7.62)
+    s.term(U, j, "A8", "nc")
+    s.term(U, j, "B8", "nc")
+    s.term(U, j, "A1", "gnd")
+    s.term(U, j, "SH", "gnd")
+    R("R100", "5.1k", (73.66, 190.5), lab("CC1"), G, note="1%: a sink's Rd")
+    R("R101", "5.1k", (83.82, 190.5), lab("CC2"), G, note="1%: a sink's Rd")
+    S4 = "Power_Protection:SRV05-4"
+    d = (114.3, 160.02)
+    s.symbol(S4, "D100", "SRV05-4", d, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "SRV05-4"},
+             ref_at=(d[0], d[1] - 10.16), val_at=(d[0], d[1] + 10.16))
+    s.term(S4, d, "1", "glabel", "USB_DP", length=5.08)
+    s.term(S4, d, "3", "glabel", "USB_DM", length=5.08)
+    s.term(S4, d, "4", "nc")
+    s.term(S4, d, "6", "nc")
+    s.term(S4, d, "5", "glabel", "VBUS")
+    s.term(S4, d, "2", "gnd")
+
+    # --- Inputs: USB VBUS and the Qi receiver (block 12), each through a Schottky diode, so neither feeds the
+    # other (and Qi never feeds a computer's USB port).
+    for ref, net, y in (("D1", "VBUS", 50.8), ("D2", "QI_5V", 68.58)):
+        dd = (46.99, y)
+        s.symbol("Device:D_Schottky", ref, "B5819W", dd, rot=180, footprint="Diode_SMD:D_SOD-123",
+                 props={"LCSC": "C8598", "Note": "1 A 40 V; about 0.4 V at 0.4 A"},
+                 ref_at=(dd[0] - 2.54, dd[1] - 2.54), val_at=(dd[0] - 2.54, dd[1] + 3.81))
+        s.term("Device:D_Schottky", dd, "2", "glabel", net, rot=180, length=7.62,
+               shape="input" if net == "QI_5V" else "bidirectional")
+        e = s.term("Device:D_Schottky", dd, "1", "label", "VCHG_IN", rot=180, length=5.08)
+        if ref == "D1":
+            s.wire(e, (e[0], e[1] + 5.08))
+            s.power("power:PWR_FLAG", (e[0], e[1] + 5.08), rot=180)
+    e = (25.4, 38.1)  # VBUS's source is the connector (a passive pin)
+    s.glabel("VBUS", e, 0)
+    s.power("power:PWR_FLAG", e)
+    # USB present: VBUS through 100k/150k (3.0 V at 5 V) to a processor input.
+    R("R4", "100k", (33.02, 97.79), glab("VBUS"), glab("VBUS_DET", "output"), lcsc="C25741")
+    R("R5", "150k", (48.26, 97.79), glab("VBUS_DET", "output"), G, note="1%")
+
+    # --- The charger (SLUSF65B section 7.2): as Rev 0.
+    u2 = (142.24, 63.5)
+    B = "almanac:BQ25185"
+    s.symbol(B, "U2", "BQ25185", u2, footprint=r0.bq_fp(), props={"MPN": "BQ25185DLHR"},
+             ref_at=(u2[0] - 13.97, u2[1] - 10.16), val_at=(u2[0] + 2.54, u2[1] - 10.16))
+    for num, kind, net, shape in (("10", "label", "VCHG_IN", None), ("4", "gnd", None, None),
+                                  ("7", "label", "ILIM", None), ("8", "label", "ISET", None),
+                                  ("1", "glabel", "VSYS", "output"), ("2", "glabel", "VBAT", None),
+                                  ("9", "glabel", "CHG_STAT1", "output"), ("3", "glabel", "CHG_STAT2", "output"),
+                                  ("6", "label", "TS", None), ("5", "gnd", None, None), ("11", "gnd", None, None)):
+        s.term(B, u2, num, kind, net, shape=shape or "bidirectional")
+    C("C3", "1uF", (93.98, 87.63), lab("VCHG_IN"), G, note="25 V, X5R, at IN", fp=FP_C0603)
+    R("R6", "18k", (104.14, 87.63), lab("ILIM"), G, note="1%: 4.2 V, ILIM500 (Table 6-1)")
+    R("R7", "1k", (114.3, 87.63), lab("ISET"), G, note="1%: 300 mA (eq. 1)")
+    s.symbol("Device:Thermistor_NTC", "RT1", "10k B3435", (124.46, 87.63), footprint=FP_R0402,
+             props={"MPN": "NCP15XH103F03RC", "Note": "against the battery (SLUSF65B 6.3.9); Murata marks it not "
+                    "for new designs: choose its successor before ordering Rev 1"})
+    s.term("Device:Thermistor_NTC", (124.46, 87.63), "1", "label", "TS")
+    s.term("Device:Thermistor_NTC", (124.46, 87.63), "2", "gnd")
+    C("C4", "10uF", (167.64, 87.63), glab("VSYS"), G, note="25 V, X5R, at SYS", fp=r0.FP_C0805)
+    C("C5", "4.7uF", (180.34, 87.63), glab("VBAT"), G, note="10 V, at BAT", fp=FP_C0603)
+
+    # --- 3.3 V: TPS63802 (SLVSEU9D section 10.2), as Rev 0; lay out as TI's example (hardware/rev1/README.md).
+    u3 = (241.3, 63.5)
+    T = "almanac:TPS63802"
+    s.symbol(T, "U3", "TPS63802", u3, props={"MPN": "TPS63802DLAR"},
+             ref_at=(u3[0] - 7.62, u3[1] - 12.7), val_at=(u3[0] + 2.54, u3[1] - 12.7))
+    s.term(T, u3, "10", "glabel", "VSYS")
+    s.term(T, u3, "1", "glabel", "VSYS")
+    s.term(T, u3, "2", "gnd", length=5.08)
+    s.term(T, u3, "3", "gnd")
+    s.term(T, u3, "8", "gnd")
+    s.term(T, u3, "9", "label", "SW1")
+    s.term(T, u3, "7", "label", "SW2")
+    s.term(T, u3, "6", "3v3", length=5.08)
+    s.term(T, u3, "4", "label", "FB")
+    s.term(T, u3, "5", "nc")
+    two(s, "Device:L", "L1", "0.47uH", (276.86, 60.96), lab("SW1"), lab("SW2"), "Inductor_SMD:L_Murata_DFE201610P",
+        {"MPN": "DFE201612E-R47M", "Note": "Table 10-2: 0.47 uH, 5.5 A sat."})
+    R("R8", "220k", (302.26, 60.96), V3, lab("FB_HI"), note="1%, with R65: 420k (Table 10-5: 3.3 V)")
+    R("R65", "200k", (289.56, 60.96), lab("FB_HI"), lab("FB"), note="1%, in series with R8")
+    R("R9", "75k", (289.56, 76.2), lab("FB"), G, note="1%; at most 100k (10.2.2.5)")
+    C("C6", "10uF", (226.06, 87.63), glab("VSYS"), G, note="6.3 V+, X5R, at VIN (Table 10-4)", fp=FP_C0603)
+    C("C7", "22uF", (254.0, 87.63), V3, G, note="6.3 V+, X5R, at VOUT (Table 10-3)", fp=FP_C0603)
+
+    # --- The battery connector (its ESD diode), the meter header, and the battery divider: as Rev 0.
+    j1 = (190.5, 147.32)
+    s.symbol("Connector_Generic:Conn_01x02", "J1", "Battery", j1, rot=180,
+             footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
+             props={"Note": "BL-5C style; pin 2 = BAT+, pin 1 = GND"},
+             ref_at=(j1[0] - 2.54, j1[1] - 5.08), val_at=(j1[0] - 2.54, j1[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j1, "2", "label", "BAT_CONN", rot=180, length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j1, "1", "gnd", rot=180, length=2.54)
+    two(s, "Device:D_TVS", "D3", "H5VLD3B", (215.9, 152.4), lab("BAT_CONN"), G, "Diode_SMD:D_SOD-323",
+        {"Note": "ESD at the battery connector (CLAUDE.md §10 rule 4)"}, rot=90)
+    j2 = (236.22, 147.32)
+    s.symbol("Connector_Generic:Conn_01x02", "J2", "Meter", j2, rot=180,
+             footprint="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+             props={"Note": "battery current: jumper fitted normally; PPK2 in series to measure. The sellable board "
+                    "may swap it for a 0 ohm link"},
+             ref_at=(j2[0] - 2.54, j2[1] - 5.08), val_at=(j2[0] - 2.54, j2[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j2, "2", "label", "BAT_CONN", rot=180, length=5.08)
+    e = s.term("Connector_Generic:Conn_01x02", j2, "1", "glabel", "VBAT", rot=180, length=15.24)
+    s.power("power:PWR_FLAG", e)
+    q1 = (152.4, 200.66)
+    s.symbol("Transistor_FET:AO3401A", "Q1", "AO3401A", q1, rot=180, footprint=FP_SOT23, props={"LCSC": "C15127"},
+             ref_at=(q1[0] - 7.62, q1[1] - 1.27), val_at=(q1[0] - 7.62, q1[1] + 1.27))
+    s.term("Transistor_FET:AO3401A", q1, "2", "glabel", "VBAT", rot=180)
+    s.term("Transistor_FET:AO3401A", q1, "3", "label", "BATT_TOP", rot=180)
+    s.term("Transistor_FET:AO3401A", q1, "1", "label", "BATT_GATE", rot=180)
+    R("R10", "1M", (129.54, 200.66), glab("VBAT"), lab("BATT_GATE"), lcsc="C26083", note="holds Q1 off")
+    q2 = (193.04, 200.66)
+    s.symbol("Transistor_FET:2N7002", "Q2", "2N7002", q2, footprint=FP_SOT23, props={"LCSC": "C8545"},
+             ref_at=(q2[0] + 5.08, q2[1] - 1.27), val_at=(q2[0] + 5.08, q2[1] + 1.27))
+    s.term("Transistor_FET:2N7002", q2, "1", "glabel", "SENSE_EN", shape="input", length=5.08)
+    s.term("Transistor_FET:2N7002", q2, "3", "label", "BATT_GATE")
+    s.term("Transistor_FET:2N7002", q2, "2", "gnd")
+    R("R11", "1M", (215.9, 198.12), lab("BATT_TOP"), glab("BATT_ADC", "output"), lcsc="C26083", note="1%")
+    R("R12", "1M", (228.6, 198.12), glab("BATT_ADC", "output"), G, lcsc="C26083", note="1%")
+    C("C8", "100nF", (241.3, 198.12), glab("BATT_ADC", "output"), G, lcsc="C1525")
+
+    # --- The enables' resting state: the processor's pins float through reset and in its deepest sleep, so
+    # every rail's enable has a pull-down (1M) and the IrDA shutdown a pull-up (Rev 0 had them on its expander).
+    outs = ("LCD_DISP", "LCD_BOOST_EN", "SD_PWR_EN", "NFC_PWR_EN", "IR_RX_PWR", "IR_LED_EN", "IRDA_SD", "SENSE_EN")
+    for i, net in enumerate(outs):
+        at = (269.24 + 10.16 * i, 160.02)
+        if net == "IRDA_SD":
+            R(f"R{13 + i}", "100k", at, V3, glab(net, "input"), lcsc="C25741", note="IrDA off at reset")
+        else:
+            R(f"R{13 + i}", "1M", at, glab(net, "input"), G, lcsc="C26083", note="rail off at reset")
+
+    for ref, net, x in (("TP7", "VBAT", 330.2), ("TP8", "VSYS", 345.44)):
+        s.glabel(net, (x, 63.5), 270)
+        s.symbol("Connector:TestPoint", ref, net, (x, 63.5), footprint=FP_TP, in_bom=False,
+                 ref_at=(x + 2.54, 60.96), val_at=(x + 2.54, 58.42), hide_val=True)
+    s.text("Power path: USB-C VBUS or Qi 5 V -> D1/D2 -> BQ25185 IN; SYS = VSYS -> TPS63802 -> +3V3 (every part, and\n"
+           "the processor block). USB D+/D- go to the processor (USB_DP / USB_DM; its series resistors, if the chip\n"
+           "needs them, are in its block). Enables, charge status and VBUS_DET are the processor's own pins on Rev 1\n"
+           "(no TCA6408 or TCA8418). Sleep draw here (typical): BQ25185 4 uA on battery, TPS63802 11 uA + 5.5 uA\n"
+           "divider, Q1/Q2 off, the enables' pull-downs 0 (their rails off).", (25.4, 226.06))
+    s.text("Layout (hardware/rev1/README.md): the TPS63802 loop as TI's example, drawn by hand; the BQ25185's thermal\n"
+           "pad with vias; VSYS, VCHG_IN, BAT_CONN and VBUS in the Power class (0.4 mm); D100 at the connector.",
+           (25.4, 251.46))
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 6: buttons on the processor's own pins, diode-ORed to one wake line
+
+KEYS = [  # (ref, net, side key?): Rev 0's switches and parts, without the matrix
+    ("SW2", "KEY_APP1", False), ("SW3", "KEY_APP2", False), ("SW5", "KEY_APP3", False), ("SW6", "KEY_APP4", False),
+    ("SW7", "KEY_UP", False), ("SW9", "KEY_DOWN", False), ("SW10", "KEY_LEFT", False), ("SW11", "KEY_RIGHT", False),
+    ("SW4", "KEY_VOL_UP", True), ("SW8", "KEY_VOL_DOWN", True), ("SW1", "KEY_POWER", True),
+]
+
+
+def block6(path, page):
+    s = Sheet("06_buttons", PROJECT, path, title="Rev 1: buttons on their own pins", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 6 (hardware/rev1/README.md): no keypad chip on Rev 1", DRAFT]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "D"),
+                      ("Switch", "SW_Push")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    for i, (sw, net, side) in enumerate(KEYS):
+        x, y = 55.88 + 50.8 * (i % 6), 63.5 + 30.48 * (i // 6)
+        s.symbol("Switch:SW_Push", sw, net[4:].replace("_", " ").lower(), (x, y),
+                 footprint="Button_Switch_SMD:SW_SPST_B3U-3000P" if side else "Button_Switch_SMD:SW_SPST_PTS810",
+                 props={"MPN": "B3U-3000P", "LCSC": "C963349", "Note": "right side, pressed from the edge"} if side
+                 else {"MPN": "PTS810 SJM 250 SMTR LFS", "LCSC": "C116501"},
+                 ref_at=(x, y - 3.81), val_at=(x, y + 3.81))
+        s.term("Switch:SW_Push", (x, y), "1", "glabel", net, length=5.08)
+        s.term("Switch:SW_Push", (x, y), "2", "gnd", length=2.54)
+        # the wake diodes in rows of their own below: cathode (pin 1) at the key, anode at WAKE_INT
+        d = (x, 152.4 + 30.48 * (i // 6))
+        s.symbol("Device:D", f"D{5 + i}", "1N4148W", d, footprint="Diode_SMD:D_SOD-123",
+                 props={"LCSC": "C81598", "Note": "wake OR: the key pulls WAKE_INT low"},
+                 ref_at=(d[0], d[1] - 3.81), val_at=(d[0], d[1] + 3.81))
+        s.term("Device:D", d, "1", "glabel", net, length=5.08)
+        s.term("Device:D", d, "2", "glabel", "WAKE_INT", length=5.08, shape="output")
+    two(s, "Device:R", "R27", "47k", (345.44, 152.4), V3, glab("WAKE_INT", "output"), FP_R0402,
+        {"LCSC": "C25792", "Note": "WAKE_INT's pull-up (open drain: the keys' diodes and NFC's wake, sheet 8)"})
+    s.text("Each key is on its own processor pin (KEY_*), active low: the processor's internal pull-ups read them\n"
+           "while awake. Asleep, a press pulls WAKE_INT low through the key's diode (about 0.4 V at 70 uA), which\n"
+           "wakes the processor even with its key pins' pulls off; the NFC chip's wake (sheet 8) shares the line.\n"
+           "No pull-ups on the keys: nothing draws until a key is pressed. Power and volume on the right edge\n"
+           "(B3U-3000P), the four app keys and the 4-way pad below the screen (PTS810), as Rev 0 and the concept.",
+           (25.4, 254.0))
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------
+
+def blocks():
+    return [
+        ("02 Power and USB-C", "sheets/02_power.kicad_sch", block2),
+        ("03 Display", "sheets/03_display.kicad_sch", lambda p, n: rev1(r0.block3(p, n), 3,
+         "As Rev 0 for now. To change (hardware/rev1/README.md): the fixed 5.0 V TPS610997 (WCSP) in place of the\n"
+         "adjustable TPS61099 and its divider; the front light's QBLP617-IW LEDs, 22 ohm sense.", keep_text=True)),
+        ("04 Clock", "sheets/04_clock.kicad_sch", lambda p, n: rev1(r0.block4(p, n), 4,
+         "The RV-3032-C7 as Rev 0. Rev 1: INT (open drain, pulled up at the processor) goes to its own processor\n"
+         "pin; CLKOUT (1 Hz) is the display's EXTCOMIN through 10k on sheet 3. About 20-32 h of time-keeping on\n"
+         "the CPH3225A without the battery.")),
+        ("05 Touch", "sheets/05_touch.kicad_sch", lambda p, n: rev1(r0.block5(p, n), 5,
+         "The TSC2007 as Rev 0; PENIRQ to its own processor pin.")),
+        ("06 Buttons", "sheets/06_buttons.kicad_sch", block6),
+        ("07 Card", "sheets/07_card.kicad_sch", lambda p, n: rev1(r0.block7(p, n), 7,
+         "The microSD card as Rev 0, on the shared SPI with the slot; SD_DET and SD_PWR_EN on processor pins.")),
+        ("08 NFC", "sheets/08_nfc.kicad_sch", lambda p, n: rev1(r0.block8(p, n), 8,
+         "The ST25R3916B as Rev 0. To add (hardware/rev1/README.md, docs/parts-proposals.md): clamps at the antenna\n"
+         "sized from its swing next to the Qi coil, once measured on Rev 0.", keep_text=True)),
+        ("09 Infrared", "sheets/09_infrared.kicad_sch", lambda p, n: rev1(r0.block9(p, n), 9,
+         "Remote-control IR and the TFDU4101-TR3 (side view) as Rev 0.", keep_text=True)),
+        ("10 Alerts", "sheets/10_sound.kicad_sch", lambda p, n: rev1(r0.block10(p, n), 10,
+         "Buzzer, vibration motor and brightness wheel as Rev 0. Suggested (hardware/rev1/README.md): drop the\n"
+         "buzzer, since the speakers (a later sheet) can beep.", keep_text=True)),
+        ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n), 11,
+         "The cartridge slot (on the slot board, hardware/slot) and its buffers as Rev 0; the final board's socket\n"
+         "is the -S (30 u\" gold).", keep_text=True)),
+        ("12 Qi", "sheets/12_qi.kicad_sch", lambda p, n: rev1(r0.block12(p, n), 12,
+         "As Rev 0 for now. To change: the BQ51013C receiver on the board and the stacked NFC + Qi coil\n"
+         "(docs/parts-proposals.md).", keep_text=True)),
+    ]
+
+
+def write_lib(signals):
+    os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
+    with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
+        f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
+                '  (generator_version "10.0")\n')
+        for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), r0.tps61099(), r0.tps61160(),
+                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125()):
+            f.write(sym + "\n")
+        f.write(")\n")
+    with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
+        f.write('(sym_lib_table\n  (version 7)\n  (lib (name "almanac") (type "KiCad") '
+                '(uri "${KIPRJMOD}/lib/almanac.kicad_sym") (options "") (descr "Almanac\'s own symbols"))\n)\n')
+    with open(os.path.join(HERE, "fp-lib-table"), "w") as f:
+        f.write('(fp_lib_table\n  (version 7)\n  (lib (name "almanac") (type "KiCad") '
+                '(uri "${KIPRJMOD}/../rev0/almanac.pretty") (options "") (descr "Almanac\'s own footprints '
+                '(rev0/footprints.py)"))\n)\n')
+
+
+def main():
+    os.makedirs(os.path.join(HERE, "sheets"), exist_ok=True)
+    root = Sheet("root", PROJECT, "/" + ROOT_UUID, title="Almanac Rev 1 main board", page=1)
+    root.uuid = ROOT_UUID
+    root.date, root.rev = DATE, "0.1"
+    root.comments = ["Step 1: the blocks that don't depend on the processor (hardware/rev1/README.md)", DRAFT]
+    todo = [("01 Processor", "sheets/01_processor.kicad_sch", None)] + blocks()
+    built, signals = {}, set()
+    for i, (name, file, fn) in enumerate(todo):
+        su = root.sheet(name, file, (30.48 + 50.8 * (i % 6), 38.1 + 30.48 * (i // 6)), (40.64, 20.32), str(i + 2))
+        if fn:
+            sh = fn("/" + ROOT_UUID + "/" + su, i + 2)
+            built[file] = sh
+            for it in sh.items:
+                m = re.match(r'\(global_label "([^"]+)"', it)
+                if m and m.group(1) not in NOT_PROCESSOR and not NOT_PROCESSOR_RE.match(m.group(1)):
+                    signals.add(m.group(1))
+        else:
+            proc = ("/" + ROOT_UUID + "/" + su, i + 2)
+    signals = sorted(signals - {"I2C_SDA", "I2C_SCL"}) + ["I2C_SDA", "I2C_SCL"]
+    write_lib(signals)
+    built["sheets/01_processor.kicad_sch"] = block1(*proc, signals)
+    for file, sh in built.items():
+        sh.write(os.path.join(HERE, file))
+    root.text("Almanac Rev 1, step 1 (hardware/rev1/README.md): every block that doesn't depend on the processor.\n"
+              "Sheet 1 is the processor's place, a stand-in until the chip is chosen. Rev 0's unchanged blocks are\n"
+              "built by hardware/rev0/gen.py's own functions. Pin map: firmware/devices/rev1/pins.h, with the chip.",
+              (30.48, 120.65))
+    root.write(os.path.join(HERE, "rev1.kicad_sch"), root=True)
+    pro = os.path.join(HERE, "rev1.kicad_pro")
+    if not os.path.exists(pro):
+        with open(pro, "w") as f:
+            f.write('{\n  "meta": { "filename": "rev1.kicad_pro", "version": 3 },\n'
+                    '  "sheets": [],\n  "text_variables": {}\n}\n')
+    print(f"{len(signals)} processor signals:", " ".join(signals))
+
+
+if __name__ == "__main__":
+    main()
