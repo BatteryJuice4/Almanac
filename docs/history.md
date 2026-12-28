@@ -1601,4 +1601,5 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    unchanged blocks built by its own functions), the processor as a stand-in; power with USB-C, buttons on their own
    pins, the fixed 5.0 V TPS610997 (own DSBGA-6 footprint), sound (TLV320DAC3101, speakers, 4-pole jack with
    detection), radio (Si4732-A10, user's choice as the Si4735 isn't stocked). NFC stays the ST25R3916B; the
-   BQ51013C stays on Rev 1 (user). ERC clean. Waiting: sheet 12 (BQ51013C), the processor once the chip is chosen.
+   BQ51013C stays on Rev 1 (user). Qi on the board (BQ51013C with the coil on a plug, FOD resistor places, QI_OFF to end charging).
+   ERC clean. Waiting: the processor once the chip is chosen, then the outline.

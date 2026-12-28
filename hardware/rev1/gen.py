@@ -69,6 +69,24 @@ _SOURCING = {
     "R122": {"LCSC": "C25741"},  # 100k, B
     ("R123", "R124"): {"LCSC": "C25744"},  # 10k, B
     "J120": {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, the AM loopstick's plug
+    # Sheet 12, Qi (looked up 2026-12-28)
+    "U130": {"LCSC": "C45632607", "MPN": "BQ51013CRHLR"},  # E: LCSC has the Q1 grade (BQ51013CQWRHLRQ1, same RHL), 137
+    "J121": {"LCSC": "C295747", "MPN": "S2B-PH-SM4-TB(LF)(SN)"},  # E, Rev 0's battery plug: the coil's leads
+    ("C130", "C131"): {"LCSC": "C15195"},  # 10 nF 50 V 0402, B (BOOT)
+    ("C132", "C133"): {"LCSC": "C1532"},  # 22 nF 50 V 0402, B (COMM)
+    ("C134", "C135"): {"LCSC": "C1623"},  # 470 nF 25 V 0603, B (CLAMP)
+    "C136": {"LCSC": "C5451690", "MPN": "C1206N473J050T"},  # E, 47 nF 50 V C0G 1206 (series resonant)
+    "C137": {"LCSC": "C119053", "MPN": "GRM3195C1H393JA01D"},  # E, 39 nF 50 V C0G 1206 (series resonant)
+    "C139": {"LCSC": "C76947", "MPN": "GRM1555C1H102JA01D"},  # E, 1 nF 50 V C0G 0402 (parallel resonant)
+    ("C140", "C141", "C143"): {"LCSC": "C15850"},  # 10 uF 25 V 0805, B
+    "C142": {"LCSC": "C1591"},  # 100 nF 50 V 0603
+    "R130": {"LCSC": "C25765"},  # 20k, B (ROS)
+    ("R131", "R133"): {"LCSC": "C17168"},  # 0 ohm, B (the calibration's second resistor)
+    "R132": {"LCSC": "C25087"},  # 200 ohm 1%, B (RFOD)
+    "R134": {"LCSC": "C25104"},  # 330 ohm 1%, B (R1)
+    "R135": {"LCSC": "C36871"},  # 68k, P (status divider, as Rev 0)
+    "R136": {"LCSC": "C25741"},  # 100k, B
+    "R137": {"LCSC": "C25744"},  # 10k, B (TS without an NTC)
     ("C100", "C101"): {"LCSC": "C15008"},  # 100 uF 6.3 V 1206, B
     ("C102", "C103"): {"LCSC": "C45783"},  # 22 uF 0805, B
     ("C104", "C105", "C106", "C107"): {"LCSC": "C19702"},  # 10 uF 0603, B
@@ -543,6 +561,120 @@ def block6(path, page):
 
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# Block 12: Qi wireless charging on the board (BQ51013C; user, 2026-12-28)
+
+def bq51013c():
+    """TI BQ51013C, VQFN-20 RHL (SLUSFU9A Table 6-1; pad 21 the thermal pad, to PGND)."""
+    return make_ic(
+        "BQ51013C", "U", "Package_DFN_QFN:Texas_VQFN-RHL-20_ThermalVias", "https://www.ti.com/lit/ds/symlink/bq51013c.pdf",
+        "Qi (WPC v1.3) wireless power receiver, 5 V 1 A out, synchronous rectifier, LDO, FOD reporting",
+        left=[("2", "AC1", "passive"), ("19", "AC2", "passive"), None, ("3", "BOOT1", "passive"),
+              ("17", "BOOT2", "passive"), None, ("6", "COMM1", "open_collector"), ("15", "COMM2", "open_collector"),
+              None, ("5", "CLAMP1", "open_collector"), ("16", "CLAMP2", "open_collector"), None, ("9", "AD", "input"),
+              ("8", "AD-EN", "output")],
+        right=[("18", "RECT", "power_out"), ("4", "OUT", "power_out"), None, ("7", "~{CHG}", "open_collector"),
+               ("13", "TS/CTRL", "input"), None, ("10", "EN1", "input"), ("11", "EN2", "input"), None,
+               ("12", "ILIM", "passive"), ("14", "FOD", "input")],
+        bottom=[("1", "PGND", "power_in"), ("20", "PGND", "passive"), ("21", "EP", "passive")],
+        width=25.4, keywords="Qi wireless power receiver")
+
+
+def block12(path, page):
+    s = Sheet("12_qi", PROJECT, path, title="Rev 1: Qi wireless charging (BQ51013C)", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 12 (hardware/rev1/README.md, docs/parts-proposals.md): the receiver on the board", DRAFT]
+    for lib, name in (("power", "GND"), ("Device", "R"), ("Device", "C"), ("Connector_Generic", "Conn_01x02"),
+                      ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:BQ51013C", bq51013c())
+    FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
+    Cp = lambda ref, v, at, top, bot, fp=FP_C0402, note="", dnp=False: (  # noqa: E731
+        s.symbol("Device:C", ref, v, at, footprint=fp, props={"Note": note} if note else {}, in_bom=not dnp, dnp=dnp,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27)),
+        s.term("Device:C", at, "1", top[0], top[1] if len(top) > 1 else None),
+        s.term("Device:C", at, "2", bot[0], bot[1] if len(bot) > 1 else None))
+    Rr = lambda ref, v, at, top, bot, note="": two(s, "Device:R", ref, v, at, top, bot, FP_R0402,  # noqa: E731
+                                                   {"Note": note} if note else {})
+
+    # --- The coil (WR222230-26M8-G, 27 uH, 22 mm round: SLUSFU9A Table 9-1, 50-500 mA) on J121; stacked with the
+    # NFC loop as one assembly on the back (user, 2026-12-25), the NFC loop's own leads on sheet 8.
+    j = (40.64, 99.06)
+    s.symbol("Connector_Generic:Conn_01x02", "J121", "Qi coil", j,
+             footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
+             props={"Note": "receiver coil TDK WR222230-26M8-G (or one measured to match), centred on the back"},
+             ref_at=(j[0] - 2.54, j[1] - 5.08), val_at=(j[0] - 2.54, j[1] + 7.62))
+    s.term("Connector_Generic:Conn_01x02", j, "1", "label", "QI_COIL", length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j, "2", "label", "QI_AC2", length=7.62)
+    # Dual resonance (section 9.2.1.2.2, Equation 5): C1 series to 100 kHz on Ls' (the coil measured in the case
+    # on the WPC fixture), C2 parallel to 1 MHz on Ls. Starting values for Ls = 27 uH and Ls' about 30 uH:
+    # C1 = 86 nF (47 + 39, a third place spare), C2 = 0.95 nF (1 nF). Recompute after measuring; 25 V+, C0G.
+    Cp("C136", "47nF", (76.2, 78.74), ("label", "QI_COIL"), ("label", "QI_AC1"), FP_C1206, "C1 (series), C0G 50 V")
+    Cp("C137", "39nF", (88.9, 78.74), ("label", "QI_COIL"), ("label", "QI_AC1"), FP_C1206, "C1 (series), C0G 50 V")
+    Cp("C138", "DNP", (101.6, 78.74), ("label", "QI_COIL"), ("label", "QI_AC1"), FP_C1206,
+       "C1 trim: fitted only if Ls' says so", dnp=True)
+    Cp("C139", "1nF", (88.9, 116.84), ("label", "QI_AC1"), ("label", "QI_AC2"), FP_C0402, "C2 (parallel), C0G 50 V")
+    # BOOT, COMM and CLAMP capacitors (section 9.2.1.2.4: 10 nF, 22 nF, 470 nF, 25 V+), each from its pin to its AC.
+    X = "almanac:BQ51013C"
+    u = (200.66, 101.6)
+    s.symbol(X, "U130", "BQ51013C", u, props={"Note": "WPC v1.3; LCSC carries the Q1 grade in the same package"},
+             ref_at=(u[0] - 7.62, u[1] - 21.59), val_at=(u[0] + 2.54, u[1] - 21.59))
+    for n, net in (("2", "QI_AC1"), ("19", "QI_AC2"), ("3", "QI_BOOT1"), ("17", "QI_BOOT2"), ("6", "QI_COMM1"),
+                   ("15", "QI_COMM2"), ("5", "QI_CLAMP1"), ("16", "QI_CLAMP2"), ("18", "QI_RECT"), ("14", "QI_FOD"),
+                   ("12", "QI_ILIM")):
+        s.term(X, u, n, "label", net, length=7.62)
+    s.term(X, u, "9", "gnd", length=5.08)
+    s.term(X, u, "8", "nc")
+    s.term(X, u, "7", "nc")
+    s.term(X, u, "4", "glabel", "QI_5V", length=7.62, shape="output")
+    s.term(X, u, "10", "glabel", "QI_OFF", length=7.62, shape="input")
+    s.term(X, u, "11", "glabel", "QI_OFF", length=17.78, shape="input")
+    s.term(X, u, "13", "label", "QI_TS", length=7.62)
+    for n in ("1", "20", "21"):
+        s.term(X, u, n, "gnd", length=5.08)
+    for i, (ref, v, a, b, fp, note) in enumerate((
+            ("C130", "10nF", "QI_BOOT1", "QI_AC1", FP_C0402, "BOOT1 to AC1, 50 V"),
+            ("C131", "10nF", "QI_BOOT2", "QI_AC2", FP_C0402, "BOOT2 to AC2, 50 V"),
+            ("C132", "22nF", "QI_COMM1", "QI_AC1", FP_C0402, "COMM1 to AC1 (47 nF if the TX misses packets)"),
+            ("C133", "22nF", "QI_COMM2", "QI_AC2", FP_C0402, "COMM2 to AC2"),
+            ("C134", "470nF", "QI_CLAMP1", "QI_AC1", FP_C0603, "CLAMP1 to AC1, 25 V"),
+            ("C135", "470nF", "QI_CLAMP2", "QI_AC2", FP_C0603, "CLAMP2 to AC2, 25 V"))):
+        Cp(ref, v, (48.26 + 17.78 * i, 167.64), ("label", a), ("label", b), fp, note)
+
+    # --- RECT and OUT (section 9.2.1.2.7): 2 x 10 uF + 100 nF on RECT, 10 uF on OUT, 25 V parts (RECT clamps at 15 V).
+    for i, (ref, v, fp) in enumerate((("C140", "10uF", FP_C0805), ("C141", "10uF", FP_C0805), ("C142", "100nF", FP_C0603))):
+        Cp(ref, v, (264.16 + 12.7 * i, 63.5), ("label", "QI_RECT"), G, fp, "RECT filter, 25 V+")
+    Cp("C143", "10uF", (302.26, 63.5), ("glabel", "QI_5V", "output"), G, FP_C0805, "OUT, 25 V")
+    # FOD and current limit (section 9.2.1.2.6, Figure 9-1): ROS from RECT to FOD, R1 from ILIM to FOD, RFOD from
+    # FOD to ground; two places each for the FOD calibration (TI's tool). IMAX = KIMAX / (R1 + RFOD) = 262 / 530 =
+    # 0.49 A (the coil's 500 mA; the BQ25185 takes less), hardware limit 314 / 530 = 0.59 A.
+    Rr("R130", "20k", (264.16, 109.22), ("label", "QI_RECT"), ("label", "QI_ROS"), "ROS (TI default), calibrate")
+    Rr("R131", "0", (264.16, 147.32), ("label", "QI_ROS"), ("label", "QI_FOD"), "ROS's second place")
+    Rr("R134", "330", (284.48, 109.22), ("label", "QI_ILIM"), ("label", "QI_FOD"), "R1: ILIM to FOD, 1%")
+    Rr("R132", "200", (304.8, 109.22), ("label", "QI_FOD"), ("label", "QI_RFOD"), "RFOD (TI default 196), calibrate")
+    Rr("R133", "0", (304.8, 147.32), ("label", "QI_RFOD"), G, "RFOD's second place")
+    # TS/CTRL: 10k to ground without an NTC (Table 6-1); QI_OFF drives EN1 and EN2 together: high sends End Power
+    # Transfer 0x01 (charge complete) and the pad stops (section 9.2.1.2.5); both have internal pull-downs.
+    Rr("R137", "10k", (264.16, 185.42), ("label", "QI_TS"), G, "TS without an NTC (an NTC on the back is possible)")
+    # "Power present" for the firmware, as Rev 0: 68k / 100k from QI_5V to QI_STAT (3.0 V at 5 V; 30 uA only on a pad).
+    Rr("R135", "68k", (304.8, 185.42), ("glabel", "QI_5V", "output"), ("glabel", "QI_STAT", "output"), "status divider")
+    Rr("R136", "100k", (325.12, 185.42), ("glabel", "QI_STAT", "output"), G, "status divider")
+    s.glabel("QI_5V", (337.82, 58.42), 270, "output")
+    s.symbol("Connector:TestPoint", "TP130", "QI_5V", (337.82, 58.42), footprint=FP_TP, in_bom=False,
+             ref_at=(340.36, 55.88), val_at=(340.36, 53.34), hide_val=True)
+
+    s.text("BQ51013C (TI SLUSFU9A, Figure 9-1). Its 5 V joins USB at the charger's input through D2 (sheet 2). AD to\n"
+           "ground: the diodes on sheet 2 share the two inputs, so the chip's wired-adapter switch is not used.\n"
+           "~{CHG} unused (QI_STAT from the divider, as Rev 0 and the firmware). Nothing here draws off a pad.\n"
+           "NFC on a pad: the firmware turns NFC listening and Wake on NFC tap off while QI_STAT is high.\n"
+           "To do at bring-up: measure Ls' with the coil in the case and recompute C1/C2 (Equation 5, Q > 77);\n"
+           "FOD calibration (TI's tool) sets ROS and RFOD; COMM to 47 nF if the pad loses packets.\n"
+           "Layout (TI section 10): AC1/AC2, the resonant and BOOT/COMM/CLAMP capacitors in a tight loop next to\n"
+           "the chip; RECT capacitors at the pin; thermal pad with vias to PGND; nothing under the coil but ferrite.",
+           (25.4, 218.44))
+    return s
+
 # ---------------------------------------------------------------------------------------------------
 # Block 13: sound (new on Rev 1): the stereo codec, two speakers and the headphone jack (docs/audio-out.md)
 
@@ -860,9 +992,7 @@ def blocks():
         ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n), 11,
          "The cartridge slot (on the slot board, hardware/slot) and its buffers as Rev 0; the final board's socket\n"
          "is the -S (30 u\" gold).", keep_text=True)),
-        ("12 Qi", "sheets/12_qi.kicad_sch", lambda p, n: rev1(r0.block12(p, n), 12,
-         "As Rev 0 for now. To change (user, 2026-12-28): the BQ51013C receiver on the board and the stacked\n"
-         "NFC + Qi coil (docs/parts-proposals.md).", keep_text=True)),
+        ("12 Qi", "sheets/12_qi.kicad_sch", block12),
         ("13 Sound", "sheets/13_sound.kicad_sch", block13),
         ("14 Radio", "sheets/14_radio.kicad_sch", block14),
     ]
@@ -874,7 +1004,7 @@ def write_lib(signals):
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
         for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), tps610997(), r0.tps61160(),
-                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101(), si4732()):
+                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101(), si4732(), bq51013c()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:

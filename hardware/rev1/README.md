@@ -40,8 +40,9 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   board: Standard assembly (both sides and the through-hole IR receiver), $1.53 per kind, so fewer kinds matter.
 
 ### Changes Rev 1 makes (already decided)
-- **No TCA8418, no TCA6408, no 74LVC125 buffers:** the buttons on their own GPIOs, diode-ORed to one wake pin;
-  every enable and status line on its own pin (Rev 0 needed the expanders for the module's 26 pins).
+- **No TCA8418, no TCA6408:** the buttons on their own GPIOs, diode-ORed to one wake pin; every enable and status
+  line on its own pin (Rev 0 needed the expanders for the module's 26 pins). The 74LVC125 buffers stay on sheet 11:
+  they keep the cartridge's lines off the bus while its 3.3 V is switched off.
 - **USB-C on the board, centred on the bottom edge**, with ESD protection and 5.1 kΩ CC pull-downs, device only.
 - **Two 8 Ω speakers either side of the USB-C, the TLV320DAC3101 stereo codec, the 3.5 mm jack** near the bottom
   left, 10 mm in, with jack detection (`docs/audio-out.md`).
@@ -81,6 +82,12 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   FMI from FM_ANT through 100 pF and AMI from a loopstick on J120 through 470 nF (AN383). Sheet 13 changed to
   AN383's headphone antenna: LMATCH 270 nH on the cable's ground, 2.5 kOhm beads on L, R and mic, ESD over 1 pF
   behind the beads, 0.6 pF on the antenna. ERC clean.
-- Next: sheet 12 (BQ51013C and the stacked coil); then the outline.
+- Sheet 12, Qi (2026-12-28): BQ51013C (TI SLUSFU9A Figure 9-1) with the coil on J121 (TDK WR222230-26M8-G,
+  27 uH, 22 mm round, 500 mA; stacked with the NFC loop), C1 47 + 39 nF C0G with a spare place, C2 1 nF; BOOT,
+  COMM and CLAMP capacitors per section 9.2.1.2.4; ROS 20k and RFOD 200 Ohm with a second place each for the FOD
+  calibration; current limit 0.49 A; TS 10k; QI_OFF (new processor pin) on EN1 + EN2 ends power transfer;
+  QI_STAT divider as Rev 0. C1 and C2 are starting values: measure the coil in the case and recompute.
+  ERC clean.
+- Next: the outline; the processor sheet once the chip is chosen.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.
