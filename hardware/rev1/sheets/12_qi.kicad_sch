@@ -886,7 +886,6 @@
   (property "Datasheet" "~" (at 50.8 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "a 5 V Qi receiver module, coil centred over the battery (decisions 2026-11-26)" (at 50.8 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "C295747" (at 50.8 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "Fit" "hand" (at 50.8 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "MPN" "S2B-PH-SM4-TB(LF)(SN)" (at 50.8 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "161e7468-d929-539e-a812-26ae1b65208a"))
   (pin "2" (uuid "c91f9b26-8301-55f9-ba4c-286567939d71"))

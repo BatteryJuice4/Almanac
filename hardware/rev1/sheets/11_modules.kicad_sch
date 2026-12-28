@@ -4068,7 +4068,6 @@
   (property "Datasheet" "~" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "the slot board (hardware/slot: HSEC8-120-01-L-RA on 1.0 mm, castellated) soldered here; pin order in docs/expansion.md" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "Fit" "hand" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "MPN" "Almanac slot board (hardware/slot)" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Sourcing" "our own small board: the socket (LCSC C4808067) on it" (at 88.9 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "27c0c344-ab8f-5fac-bf62-e134f3e1ff28"))

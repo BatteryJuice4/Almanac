@@ -68,7 +68,9 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   the board** (HRO TYPE-C-31-M-12, 5.1k CC, SRV05-4 ESD; the enables' pull-downs that Rev 0's expander had);
   **sheet 6 buttons on their own pins**, diode-ORed to WAKE_INT; sheets 4, 5, 7, 8, 9, 10, 11 built by Rev 0's
   functions; sheets 3 and 12 as Rev 0's for now.
-- Next, one block per commit: sheet 3 (TPS610997, QBLP617-IW), sheet 12 (BQ51013C), the codec, speakers and jack,
+- Sheet 3 (2026-12-28): the fixed 5.0 V TPS610997YFFR (C2072359, DSBGA-6: our footprint from TI's YFF0006 land
+  pattern in ../rev0/almanac.pretty) in place of the adjustable one and its divider; front light as Rev 0.
+- Next, one block per commit: sheet 12 (BQ51013C), the codec, speakers and jack,
   the Si4735 radio; then the outline.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

@@ -32,7 +32,7 @@ DATE = "2026-12-28"
 ROOT_UUID = uid(PROJECT, "root")
 r0.PROJECT, r0.DATE = PROJECT, DATE  # Rev 0's block functions read these when they build a sheet
 
-FP_R0402, FP_C0402, FP_C0603 = r0.FP_R0402, r0.FP_C0402, r0.FP_C0603
+FP_R0402, FP_C0402, FP_C0603, FP_C0805 = r0.FP_R0402, r0.FP_C0402, r0.FP_C0603, r0.FP_C0805
 FP_TP, FP_SOT23 = r0.FP_TP, r0.FP_SOT23
 DRAFT = "Rev 1 step 1: draft, not reviewed, not ordered"
 
@@ -42,7 +42,11 @@ _SOURCING = {
     "D100": {"LCSC": "C85364", "MPN": "SRV05-4-P-T7"},  # P, the same part as Rev 0's slot ESD: no new kind
     ("R100", "R101"): {"LCSC": "C25905"},  # 5.1k 0402
     "R102": {"LCSC": "C25792"},  # 47k 0402, B
+    "U5": {"LCSC": "C2072359", "MPN": "TPS610997YFFR"},  # E, the fixed 5.0 V boost (DSBGA-6 only)
 }
+# The final board is assembled whole (CLAUDE.md §8 item 4): no part is left to fit by hand, as Rev 0 did.
+for _v in kisch.PARTS.values():
+    _v.pop("Fit", None)
 for _k, _v in _SOURCING.items():
     for _r in (_k if isinstance(_k, tuple) else (_k,)):
         kisch.PARTS[_r] = _v
@@ -303,6 +307,161 @@ def block2(path, page):
     return s
 
 
+def tps610997():
+    """TI TPS610997YFF, the fixed 5.0 V version, 6-ball DSBGA (SLVSD88M Table 5-1: A1 VIN, B1 SW, C1 EN, A2 GND,
+    B2 VOUT, C2 FB, FB to GND on fixed versions)."""
+    return make_ic(
+        "TPS610997", "U", "almanac:Texas_DSBGA-6_YFF_0.88x1.23mm_P0.4mm",
+        "https://www.ti.com/lit/ds/symlink/tps61099.pdf",
+        "Synchronous boost converter, fixed 5.0 V out, 0.7-5.5 V in, 1 uA quiescent, true disconnect",
+        left=[("A1", "VIN", "power_in"), None, ("C1", "EN", "input")],
+        right=[("B2", "VOUT", "power_out"), None, ("C2", "FB", "input")],
+        top=[("B1", "SW", "passive")], bottom=[("A2", "GND", "power_in")], width=15.24,
+        keywords="boost regulator memory LCD")
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 3: the display, its fixed 5 V boost, and the front light (Rev 0's sheet 3, the boost changed)
+
+def block3(path, page):
+    s = Sheet("03_display", PROJECT, path, title="Rev 1: the display and the front light", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 3 (hardware/rev1/README.md); Rev 0's sheet 3 with the fixed 5.0 V boost", DRAFT]
+    for lib, name in (("power", "GND"), ("Device", "R"), ("Device", "C"), ("Device", "L"),
+                      ("Device", "D_Schottky"), ("Connector_Generic", "Conn_01x02"),
+                      ("Connector_Generic_MountingPin", "Conn_01x10_MountingPin"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:TPS610997", tps610997())
+    s.use("almanac:TPS61160", r0.tps61160())
+
+    def two2(lib, ref, value, at, top, bot, fp, props=None, rot=0, length=2.54):
+        dx = 2.54 if rot == 0 else 3.81
+        s.symbol(lib, ref, value, at, rot=rot, footprint=fp, props=props or {},
+                 ref_at=(at[0] + dx, at[1] - 1.27), val_at=(at[0] + dx, at[1] + 1.27))
+        n1, n2 = ("1", "2") if rot == 0 else ("2", "1")
+        for n, t in ((n1, top), (n2, bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, rot=rot, length=length,
+                   shape=t[2] if len(t) > 2 else "bidirectional")
+
+    def props(lcsc, note, mpn=""):
+        return {k: x for k, x in (("LCSC", lcsc), ("MPN", mpn), ("Note", note)) if x}
+
+    R = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_R0402: two2(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, fp, props(lcsc, note))
+    C = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_C0402: two2(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, props(lcsc, note))
+    G = ("gnd",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    V5 = glab("+5V_LCD")  # global labels on this sheet: their text sits on the wire, so 0.5 mm rows stay legible
+
+    def gnd_pair(lib, at, a, b):
+        """Pins a and b to one ground symbol: a's stub, then a wire through b's stub end."""
+        ea = s.term(lib, at, a, "wire")
+        eb = s.term(lib, at, b, "gnd")
+        s.wire(ea, (ea[0], eb[1]), eb) if ea[0] != eb[0] else s.wire(ea, eb)
+
+    # --- The panel: Sharp LS044Q7DH01 on its 10-pin 0.5 mm FPC (LCP2111038A section 4, 8-1, 9).
+    j3 = (88.9, 76.2)
+    J = "Connector_Generic_MountingPin:Conn_01x10_MountingPin"
+    s.symbol(J, "J3", "LS044Q7DH01", j3, footprint="Connector_FFC-FPC:Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal",
+             props={"MPN": "Molex 54548-1071", "Note": "lower (bottom) contact as Sharp asks (LCP2111038A 8-1: SMK "
+                    "CFP-4610-0150F / Molex 51441-1093H, the latter obsolete); check stock, and pin 1's end against "
+                    "the panel's FPC at placement"},
+             ref_at=(j3[0] - 2.54, j3[1] - 15.24), val_at=(j3[0] + 3.81, j3[1] + 21.59))
+    fpc = [("1", glab("LCD_SCLK", "input")), ("2", glab("LCD_SI", "input")), ("3", glab("LCD_SCS", "input")),
+           ("4", glab("LCD_EXTCOMIN")), ("5", glab("LCD_DISP", "input")), ("6", V5), ("7", V5),
+           ("8", V5)]
+    for num, t in fpc:
+        s.term(J, j3, num, t[0], t[1] if len(t) > 1 else None, length=10.16,
+               shape=t[2] if len(t) > 2 else "bidirectional")
+    e9 = s.term(J, j3, "9", "wire", length=5.08)
+    e10 = s.term(J, j3, "10", "wire", length=5.08)
+    s.wire(e9, e10)
+    s.wire(e10, (e10[0], e10[1] + 5.08))
+    s.power("power:GND", (e10[0], e10[1] + 5.08))
+    s.term(J, j3, "MP", "gnd")
+    s.text("1 SCLK, 2 SI, 3 SCS (high = selected),\n4 EXTCOMIN, 5 DISP, 6 VDDA, 7 VDD,\n"
+           "8 EXTMODE (high: COM inversion from\nEXTCOMIN), 9 VSS, 10 VSSA", (96.52, 60.96))
+    C("C11", "1uF", (48.26, 111.76), V5, G, lcsc="C52923", note="at VDD (pin 7), section 9", fp=FP_C0402)
+    C("C12", "1uF", (60.96, 111.76), V5, G, lcsc="C52923", note="at VDDA (pin 6), section 9", fp=FP_C0402)
+    C("C13", "100nF", (73.66, 111.76), glab("LCD_DISP", "input"), G, lcsc="C1525", note="at DISP (ESD), section 9")
+    # EXTCOMIN from the RTC's CLKOUT (block 4), set to 1 Hz by the firmware. The resistor limits what flows
+    # into the panel's input while its 5 V is off, and while a fresh RV-3032 still puts out 32.768 kHz.
+    R("R22", "10k", (30.48, 111.76), glab("RTC_CLKOUT", "input"), glab("LCD_EXTCOMIN"), lcsc="C25744",
+      note="series, CLKOUT to EXTCOMIN (CLAUDE.md §8)")
+
+    # --- +5V_LCD: the fixed 5.0 V TPS610997 (SLVSD88M: FB to GND on the fixed versions, Table 5-1) from VSYS,
+    # enabled by LCD_BOOST_EN (pulled down on sheet 2), fully disconnected when off. Only made in the 6-ball
+    # DSBGA (YFF, 0.4 mm pitch): JLCPCB places it; our footprint from TI's land pattern (YFF0006).
+    u5 = (205.74, 71.12)
+    B = "almanac:TPS610997"
+    s.symbol(B, "U5", "TPS610997", u5, props={"MPN": "TPS610997YFFR"},
+             ref_at=(u5[0] - 5.08, u5[1] - 10.16), val_at=(u5[0] + 2.54, u5[1] - 10.16))
+    s.term(B, u5, "A1", "glabel", "VSYS", length=7.62)
+    s.term(B, u5, "C1", "glabel", "LCD_BOOST_EN", length=7.62, shape="input")
+    s.term(B, u5, "B1", "label", "SW_LCD", length=5.08)
+    s.term(B, u5, "B2", "glabel", "+5V_LCD", length=7.62)
+    gnd_pair(B, u5, "C2", "A2")
+    two2("Device:L", "L2", "2.2uH", (180.34, 50.8), glab("VSYS"), lab("SW_LCD"), "Inductor_SMD:L_Murata_DFE201610P",
+         {"MPN": "DFE201610E-2R2M", "Note": "section 8.2.2.4: 2.2 uH for VOUT above 3 V"})
+    C("C14", "10uF", (170.18, 101.6), glab("VSYS"), G, lcsc="C19702", note="10 V+, X5R, at VIN", fp=FP_C0603)
+    C("C15", "10uF", (259.08, 101.6), V5, G, lcsc="C15850", note="10 V+, X5R, at VOUT (2 x 10 uF, Figure 8-1)",
+      fp=FP_C0805)
+    C("C16", "10uF", (271.78, 101.6), V5, G, lcsc="C15850", note="10 V+, X5R, at VOUT", fp=FP_C0805)
+    s.glabel("+5V_LCD", (287.02, 66.04), 270)
+    s.symbol("Connector:TestPoint", "TP9", "+5V_LCD", (287.02, 66.04), footprint=FP_TP, in_bom=False,
+             ref_at=(289.56, 63.5), val_at=(289.56, 60.96), hide_val=True)
+
+    # --- The front light (decisions 2026-11-26): 4 white LEDs in one series string on a TPS61160 (SLVS791E,
+    # the typical application), PWM dimming on CTRL from FL_PWM (5-100 kHz; the firmware uses 25 kHz). The
+    # string sits at the screen's corners, off the board, on J4.
+    u6 = (205.74, 157.48)
+    F = "almanac:TPS61160"
+    s.symbol(F, "U6", "TPS61160", u6, props={"MPN": "TPS61160DRVR"},
+             ref_at=(u6[0] - 5.08, u6[1] - 12.7), val_at=(u6[0] + 2.54, u6[1] - 12.7))
+    s.term(F, u6, "6", "glabel", "VSYS", length=7.62)
+    s.term(F, u6, "5", "glabel", "FL_PWM", length=7.62, shape="input")
+    s.term(F, u6, "2", "label", "FL_COMP", length=7.62)
+    s.term(F, u6, "4", "label", "FL_SW", length=5.08)
+    s.term(F, u6, "1", "label", "FL_FB", length=7.62)
+    gnd_pair(F, u6, "7", "3")
+    two2("Device:L", "L3", "22uH", (180.34, 132.08), glab("VSYS"), lab("FL_SW"),
+        "Inductor_SMD:L_Taiyo-Yuden_NR-30xx", {"MPN": "NR3015T220M", "Note": "8.2.1.2.2: 22 uH (10-22 uH); "
+                                                 "about 0.5 A saturation is plenty for one 10 mA string"})
+    d4 = (241.3, 142.24)
+    s.symbol("Device:D_Schottky", "D4", "B5819W", d4, rot=180, footprint="Diode_SMD:D_SOD-123",
+             props={"LCSC": "C8598", "Note": "40 V, above the 38 V open-LED limit"},
+             ref_at=(d4[0] - 2.54, d4[1] - 2.54), val_at=(d4[0] - 2.54, d4[1] + 3.81))
+    s.term("Device:D_Schottky", d4, "2", "label", "FL_SW", rot=180, length=5.08)
+    s.term("Device:D_Schottky", d4, "1", "label", "FL_OUT", rot=180, length=5.08)
+    C("C17", "1uF", (170.18, 185.42), glab("VSYS"), G, lcsc="C52923", note="25 V, X5R, at VIN (C1)", fp=FP_C0402)
+    C("C18", "1uF", (264.16, 165.1), lab("FL_OUT"), G, note="50 V, X7R (C2): sees the 38 V open-LED limit "
+      "when J4 is unplugged", fp=FP_C0805)
+    C("C19", "220nF", (182.88, 185.42), lab("FL_COMP"), G, note="COMP (C3, section 8.2.1.2.4)")
+    R("R25", "22", (251.46, 180.34), lab("FL_FB"), G, note="1%: 200 mV / 22 ohm = 9.1 mA at full duty (a basic part)")
+    j4 = (284.48, 157.48)
+    s.symbol("Connector_Generic:Conn_01x02", "J4", "Front light", j4,
+             footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+             props={"Note": "4 white LEDs in series at the screen's corners: pin 1 anode end, pin 2 cathode end"},
+             ref_at=(j4[0] + 2.54, j4[1] - 2.54), val_at=(j4[0] + 2.54, j4[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j4, "1", "label", "FL_OUT", length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j4, "2", "label", "FL_FB", length=7.62)
+
+    s.text("Display power (LCP2111038A section 6-2): +5V_LCD up (LCD_BOOST_EN), pixel memory cleared, DISP high,\n"
+           "EXTCOMIN running; off in the reverse order (drivers/lcd_sharp.c). The image is kept only while +5V_LCD\n"
+           "is on, so the boost stays on while the device sleeps with the screen showing: panel about 50 uA at 5 V\n"
+           "(still image), TPS610997 about 1 uA, no divider. Off: the TPS610997 disconnects its output.\n"
+           "SCLK, SI, SCS are driven low and DISP is pulled low while the panel is off, so nothing back-powers it.",
+           (25.4, 205.74))
+    s.text("Front light (QBLP617-IW x 4, decisions 2026-12-25): FL_PWM into CTRL (internal 800k pull-down); CTRL low for 2.5 ms shuts the TPS61160 down\n"
+           "(under 1 uA). LED current 9.1 mA at full duty (R25 22 ohm; tuned on Rev 0).\n"
+           "The PWM's low time (under 40 us at 25 kHz) stays far below the 260 us that would select EasyScale.\n"
+           "Layout (user, CLAUDE.md §10): both boosts' input and output capacitor loops; the FPC at the panel's tail.",
+           (25.4, 233.68))
+    return s
+
+
 # ---------------------------------------------------------------------------------------------------
 # Block 6: buttons on the processor's own pins, diode-ORed to one wake line
 
@@ -352,9 +511,7 @@ def block6(path, page):
 def blocks():
     return [
         ("02 Power and USB-C", "sheets/02_power.kicad_sch", block2),
-        ("03 Display", "sheets/03_display.kicad_sch", lambda p, n: rev1(r0.block3(p, n), 3,
-         "As Rev 0 for now. To change (hardware/rev1/README.md): the fixed 5.0 V TPS610997 (WCSP) in place of the\n"
-         "adjustable TPS61099 and its divider; the front light's QBLP617-IW LEDs, 22 ohm sense.", keep_text=True)),
+        ("03 Display", "sheets/03_display.kicad_sch", block3),
         ("04 Clock", "sheets/04_clock.kicad_sch", lambda p, n: rev1(r0.block4(p, n), 4,
          "The RV-3032-C7 as Rev 0. Rev 1: INT (open drain, pulled up at the processor) goes to its own processor\n"
          "pin; CLKOUT (1 Hz) is the display's EXTCOMIN through 10k on sheet 3. About 20-32 h of time-keeping on\n"
@@ -386,7 +543,7 @@ def write_lib(signals):
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), r0.tps61099(), r0.tps61160(),
+        for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), tps610997(), r0.tps61160(),
                     r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125()):
             f.write(sym + "\n")
         f.write(")\n")

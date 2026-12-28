@@ -207,9 +207,28 @@ def slot_board_land_40():
               pads, extra)
 
 
+def texas_dsbga6_yff():
+    # Rev 1's TPS610997 (the fixed 5.0 V display boost), made only in TI's YFF0006 DSBGA: 2 x 3 balls at 0.4 mm,
+    # body 0.88 x 1.23 mm. Land pattern from the data sheet (SLVSD88M, YFF0006 land pattern example): 0.23 mm
+    # round non-solder-mask-defined pads; paste 0.25 mm squares, rounded (stencil example, 0.1 mm stencil).
+    pads = []
+    for ci, col in enumerate("12"):
+        for ri, row in enumerate("ABC"):
+            x, y = (ci - 0.5) * 0.4, (ri - 1) * 0.4
+            pads.append(f'\t(pad "{row}{col}" smd circle (at {f(x)} {f(y)}) (size 0.23 0.23) (layers "F.Cu" "F.Mask")'
+                        f' (solder_mask_margin 0.05))')
+            pads.append(f'\t(pad "{row}{col}" smd roundrect (at {f(x)} {f(y)}) (size 0.25 0.25) (layers "F.Paste")'
+                        f' (roundrect_rratio 0.2))')
+    extra = [circle((-0.62, -0.75), 0.06, "F.SilkS", 0.12, fill=True),  # ball A1's corner
+             line((-0.55, -0.72), (-0.55, 0.72), "F.SilkS", 0.1), line((0.55, -0.72), (0.55, 0.72), "F.SilkS", 0.1)]
+    footprint("Texas_DSBGA-6_YFF_0.88x1.23mm_P0.4mm", "TI YFF0006 DSBGA, 6 balls 2 x 3 at 0.4 mm, 0.88 x 1.23 mm "
+              "(TPS610997; SLVSD88M land pattern example)", "DSBGA WCSP YFF TPS610997",
+              (-0.44, -0.615, 0.44, 0.615), (-0.7, -0.87, 0.7, 0.87), pads, extra)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra, slot_board_castellated_40,
-               slot_board_land_40):
+               slot_board_land_40, texas_dsbga6_yff):
         fn()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.kicad_mod"))))

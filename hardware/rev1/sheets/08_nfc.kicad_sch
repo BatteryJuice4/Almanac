@@ -3147,7 +3147,6 @@
   (property "Datasheet" "~" (at 337.82 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "the antenna loop on its flex at the top of the back (decisions 2026-11-26)" (at 337.82 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "LCSC" "C160402" (at 337.82 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "Fit" "hand" (at 337.82 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "MPN" "SM02B-SRSS-TB(LF)(SN)" (at 337.82 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "84fc389e-0c8c-5e86-9ef8-b4afe4f1b2f2"))
   (pin "2" (uuid "1f4f6e8c-ef1a-5100-83e6-6c8ceb24c885"))
