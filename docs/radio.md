@@ -55,7 +55,8 @@ service and app would stay.
 - **FM antenna:** the headphone cable, as phones do: the jack's ground through a ferrite bead
   (so audio ground stays at DC, the RF floats) into FMI, with the datasheet's series cap. With
   no headphones, a short internal wire or trace for the speaker *(weak; check how it receives)*.
-- **AM antenna:** a small ferrite loopstick (about 3 × 25 mm) into AMI, away from the Qi coil,
+- **AM antenna:** a small ferrite loopstick into AMI (Rev 1: Jiaxin SL4X30MW100T, 4 × 30 mm, AN383 Table 17, in two
+  saddles in the case below the battery door, on J120; decisions 2026-12-28), away from the Qi coil,
   the NFC loop and the switching regulators; it is directional: turn the device.
 - **Noise:** AM picks up the display bus, the backlight boost and the buck-boost. Possible: slow
   the display's SPI and pause the front light's PWM while AM plays (to try on the board).

@@ -4902,6 +4902,30 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   fully in through the case); the board's centre under the d-pad (40, 116) free of parts (the pad's pivot rests
   there); 5.6 mm round the four holes free on both faces (the screw posts); the infrared receiver and the parts at
   the top edge under 5.2 mm on the front.
-- Still open: the speaker part (20 x 15 x 4.2 box modelled), the thumbwheel part (a slot only), a cradle for the AM
-  loopstick, whether the NFC + Qi coil goes on the battery door with spring contacts (needed for battery swaps)
-  or stays on the cell with a lead.
+- Still open then: the speaker part, the thumbwheel part, a cradle for the AM loopstick, the coil's place, the
+  infrared receiver's height, the detent's force. Settled the same day (next entry).
+
+## 2026-12-28: Rev 1's open mechanical items (user: "solve all of the Still open things we can")
+- **The NFC + Qi coil goes in the battery door** (user's choice of three): glued inside the door in a printed frame,
+  so a battery swap leaves it in place. Its four leads go to a small tab on a pedestal of the door carrying two
+  2-pin spring blocks (YZ188815093P-02025-03, LCSC C5200667, 2.5 mm pitch, 7.0 mm working height, through-hole,
+  soldered to the tab with the coil's leads), which press on **gold pads** on the board's back: Rev 1's J121 (Qi)
+  and J7 (NFC) become two pads each, no part fitted. The door's opening reaches 7 mm below the cell for them; the
+  cell's lower rib is on the door; the latch moves right of the tab. The tab is a small board still to draw (ENIG).
+- **Speakers: Xinghuaxin 2015BOXCF-2P1.25** (LCSC C49247025, 8 ohm 1 W, 20 x 15 x 4.2, 609 in stock). Its drawing
+  shows the openings on a 20 mm side, so each lies with that side along the bottom edge into a short duct to the
+  grille (check the port on a sample). It comes with a 1.25 mm plug on 120 mm leads: **J102/J103 become Molex
+  PicoBlade 53261-0271** (LCSC C177225) instead of JST SH.
+- **Thumbwheel: Alps RK10J11R0A0H** (LCSC C470766, 10k, 14 mm knob, reflow), on the board's back, the knob 1 mm out
+  of the left side, the housing in a pocket of the wall. **It moves from y 22 to y 30:** at 22 the knob would hit
+  the module bay's wall. RV1 is on the board on Rev 1, J11 not fitted. 10k draws 0.33 mA only while it is read.
+- **Infrared receiver: Vishay TSOP75238TR** (LCSC C511498), the SMD side-view member of the TSOP382 family (same
+  AGC, same pins and filter): 3.0 mm tall where the TSOP38238 stands 8.3 mm and only 5.2 mm is free. Moved to
+  x 60 inside the window. The TFDU4101 is 4.0 mm tall, so the window's notch is now 4.4 mm deep.
+- **AM loopstick: Jiaxin SL4X30MW100T** (AN383 Table 17, the one for portable radios: 4 x 30 mm rod, 100 turns), in
+  two printed saddles below the battery door; not at LCSC, bought from Jiaxin or a marketplace, its leads crimped
+  for J120 (JST SH).
+- **Detent force:** can only be found by printing: `case.py` writes `rev1/detent-coupon.stl`, four pieces of the
+  bay with bumps 0.4, 0.6, 0.8 and 1.0 mm deep and a cartridge edge to push through them.
+- The new footprints (TSOP75 side view, RK10J, contact pads) are in `rev0/almanac.pretty`, drawn from the makers'
+  drawings: check each again before Rev 1's layout. ERC clean; case check clean.

@@ -48,7 +48,8 @@ _SOURCING = {
     "U102": {"LCSC": "C2681320", "MPN": "TPS22917DBVR"},  # E, Rev 0's load switch: no new kind
     "U103": {"LCSC": "C882824", "MPN": "TLV73318PDBVR"},  # E, 1.8 V for DVDD
     "J101": {"LCSC": "C95562", "MPN": "PJ-320D-4A"},  # E, 3.5 mm 4-pole jack, SMD
-    ("J102", "J103"): {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, Rev 0's 2-pin JST SH
+    # E, Molex PicoBlade 1.25 mm: the speakers (LCSC C49247025) come with a 1.25 mm 2-pin plug on 120 mm leads
+    ("J102", "J103"): {"LCSC": "C177225", "MPN": "53261-0271"},
     ("FB100", "FB101", "FB103"): {"LCSC": "C77668", "MPN": "BLM18BD252SN1D"},  # E, 2.5k at 100 MHz (AN383)
     "L100": {"LCSC": "C162661", "MPN": "LQW2BASR27J00L"},  # E, LMATCH 270 nH wire-wound, 1 ohm (AN383)
     ("D101", "D102", "D103"): {"LCSC": "C314264", "MPN": "PESD5V0S1BBN"},  # E, bidirectional, 8 pF
@@ -68,10 +69,11 @@ _SOURCING = {
     "R121": {"LCSC": "C25076"},  # 100 ohm, B
     "R122": {"LCSC": "C25741"},  # 100k, B
     ("R123", "R124"): {"LCSC": "C25744"},  # 10k, B
-    "J120": {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, the AM loopstick's plug
+    "J120": {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, the AM loopstick's plug (its leads crimped)
     # Sheet 12, Qi (looked up 2026-12-28)
     "U130": {"LCSC": "C45632607", "MPN": "BQ51013CRHLR"},  # E: LCSC has the Q1 grade (BQ51013CQWRHLRQ1, same RHL), 137
-    "J121": {"LCSC": "C295747", "MPN": "S2B-PH-SM4-TB(LF)(SN)"},  # E, Rev 0's battery plug: the coil's leads
+    # J121 and J7: gold pads, no part: the battery door's coil tab presses spring pins on them (user 2026-12-28)
+    "J121": {"Note": "two gold pads; the door's tab (2 x YZ188815093P-02025-03, LCSC C5200667) presses on them"},
     ("C130", "C131"): {"LCSC": "C15195"},  # 10 nF 50 V 0402, B (BOOT)
     ("C132", "C133"): {"LCSC": "C1532"},  # 22 nF 50 V 0402, B (COMM)
     ("C134", "C135"): {"LCSC": "C1623"},  # 470 nF 25 V 0603, B (CLAMP)
@@ -96,6 +98,17 @@ _SOURCING = {
     "R104": {"LCSC": "C25879"},  # 2.2k 0402, B
     "R105": {"LCSC": "C26083"},  # 1M 0402, B
     "R106": {"LCSC": "C25076"},  # 100 ohm 0402, B
+    # Sheet 8: the NFC loop's leads on the door's tab too (user 2026-12-28)
+    "J7": {"_footprint": "almanac:ContactPads_1x02_P2.5mm", "_in_bom": False, "LCSC": "", "MPN": "",
+           "Note": "two gold pads; the door's coil tab presses spring pins on them (hardware/case/README.md)"},
+    # Sheet 9: the receiver in the SMD side-view TSOP75238 (the TSOP38238 is 8.3 mm tall, the space 5.2), same family
+    "U14": {"_footprint": "almanac:Vishay_TSOP75_SideView", "_value": "TSOP75238TR", "LCSC": "C511498",
+            "MPN": "TSOP75238TR", "Note": "side view (taping TR), lens at the top edge; 3.0 mm tall"},  # E
+    # Sheet 10: the thumbwheel on the board (Alps RK10J, 14 mm knob, through the left side), not on a plug
+    "RV1": {"_footprint": "almanac:Alps_RK10J_Reflow", "_on_board": True, "_value": "10k", "LCSC": "C470766",
+            "MPN": "RK10J11R0A0H", "Note": "on the back, knob 1 mm out of the left side (rev1/mech.py WHEEL); "
+            "10k: 0.33 mA only while read"},  # E
+    "J11": {"_on_board": False, "_in_bom": False, "LCSC": "", "MPN": "", "Note": "not on Rev 1: RV1 is on the board"},
 }
 # The final board is assembled whole (CLAUDE.md §8 item 4): no part is left to fit by hand, as Rev 0 did.
 for _v in kisch.PARTS.values():
@@ -599,11 +612,13 @@ def block12(path, page):
                                                    {"Note": note} if note else {})
 
     # --- The coil (WR222230-26M8-G, 27 uH, 22 mm round: SLUSFU9A Table 9-1, 50-500 mA) on J121; stacked with the
-    # NFC loop as one assembly on the back (user, 2026-12-25), the NFC loop's own leads on sheet 8.
+    # NFC loop as one assembly on the battery door (user, 2026-12-25 and 2026-12-28), the NFC loop's leads on sheet 8
+    # (J7): both pairs on one tab on the door with spring pins, gold pads on the board.
     j = (40.64, 99.06)
     s.symbol("Connector_Generic:Conn_01x02", "J121", "Qi coil", j,
-             footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
-             props={"Note": "receiver coil TDK WR222230-26M8-G (or one measured to match), centred on the back"},
+             footprint="almanac:ContactPads_1x02_P2.5mm", in_bom=False,
+             props={"Note": "gold pads: the coil (TDK WR222230-26M8-G, or one measured to match) is on the battery "
+                    "door, its tab's spring pins press here (user 2026-12-28)"},
              ref_at=(j[0] - 2.54, j[1] - 5.08), val_at=(j[0] - 2.54, j[1] + 7.62))
     s.term("Connector_Generic:Conn_01x02", j, "1", "label", "QI_COIL", length=7.62)
     s.term("Connector_Generic:Conn_01x02", j, "2", "label", "QI_AC2", length=7.62)
@@ -785,11 +800,11 @@ def block13(path, page):
         C(big, bv, (x, 172.72), net, fp=fp, note=f"at {pin}")
         C(small, "100nF", (x + 10.16, 172.72), net, note=f"at {pin}")
 
-    # --- Speakers: two 8 ohm speakers, BTL class-D straight from the pins (filterless, short leads), on JST SH.
+    # --- Speakers: two 8 ohm speakers, BTL class-D straight from the pins (filterless, short leads), on PicoBlade.
     J = "Connector_Generic:Conn_01x02"
     for ref, name, p, m, y in (("J102", "Speaker L", "SPLP", "SPLM", 63.5), ("J103", "Speaker R", "SPRP", "SPRM", 81.28)):
-        s.symbol(J, ref, name, (287.02, y), footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
-                 props={"Note": "8 ohm speaker, bottom edge beside the USB-C; pin 1 +"},
+        s.symbol(J, ref, name, (287.02, y), footprint="Connector_Molex:Molex_PicoBlade_53261-0271_1x02-1MP_P1.25mm_Horizontal",
+                 props={"Note": "8 ohm speaker 2015BOXCF (LCSC C49247025), bottom edge beside the USB-C; pin 1 +"},
                  ref_at=(289.56, y - 2.54), val_at=(289.56, y + 5.08))
         s.term(J, (287.02, y), "1", "label", p, length=7.62)
         s.term(J, (287.02, y), "2", "label", m, length=7.62)
@@ -944,13 +959,14 @@ def block14(path, page):
     # FM: the headphone cable (FM_ANT from the jack, sheet 13) through C4 (AN383 Table 12: 100 pF).
     two(s, "Device:C", "C126", "100pF", (271.78, 132.08), glab("FM_ANT", "input"), lab("R_FMI"), FP_C0402,
         {"Note": "AN383 C4: blocks DC, passes FM; keep the trace short, no ground fill under it"})
-    # AM: a ferrite loopstick (180-450 uH, AN383 section 8, e.g. Jiaxin SL3X25MW100T) through 470 nF.
+    # AM: a ferrite loopstick (180-450 uH, AN383 section 8: Jiaxin SL4X30MW100T, 4 x 30 mm) through 470 nF.
     two(s, "Device:C", "C127", "470nF", (297.18, 132.08), lab("R_AMI"), lab("AM_ANT"), FP_C0402,
         {"Note": "AN383 Figure 25 C1: the loopstick's coupling"})
     j = (330.2, 162.56)
     s.symbol("Connector_Generic:Conn_01x02", "J120", "AM loopstick", j,
              footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
-             props={"Note": "ferrite loopstick 180-450 uH, about 3 x 25 mm, away from the Qi coil and switchers"},
+             props={"Note": "ferrite loopstick 180-450 uH, Jiaxin SL4X30MW100T (AN383 Table 17), in its cradle below the "
+                    "battery door, away from the Qi coil and switchers"},
              ref_at=(j[0] + 2.54, j[1] - 2.54), val_at=(j[0] + 2.54, j[1] + 5.08))
     s.term("Connector_Generic:Conn_01x02", j, "1", "label", "AM_ANT", length=7.62)
     s.term("Connector_Generic:Conn_01x02", j, "2", "gnd", length=5.08)
@@ -983,12 +999,17 @@ def blocks():
          "The microSD card as Rev 0, on the shared SPI with the slot; SD_DET and SD_PWR_EN on processor pins.")),
         ("08 NFC", "sheets/08_nfc.kicad_sch", lambda p, n: rev1(r0.block8(p, n), 8,
          "The ST25R3916B as Rev 0. To add (hardware/rev1/README.md, docs/parts-proposals.md): clamps at the antenna\n"
-         "sized from its swing next to the Qi coil, once measured on Rev 0.", keep_text=True)),
+         "sized from its swing next to the Qi coil, once measured on Rev 0. Rev 1: J7 is two gold pads; the NFC loop is\n"
+         "on the battery door with the Qi coil, its tab's spring pins press on them (user 2026-12-28).", keep_text=True)),
         ("09 Infrared", "sheets/09_infrared.kicad_sch", lambda p, n: rev1(r0.block9(p, n), 9,
-         "Remote-control IR and the TFDU4101-TR3 (side view) as Rev 0.", keep_text=True)),
+         "Remote-control IR and the TFDU4101-TR3 (side view) as Rev 0. Rev 1's receiver U14 is the TSOP75238TR, SMD side\n"
+         "view, 3.0 mm tall (the TSOP38238 stands 8.3 mm; 5.2 mm above the board at the top edge): same pins, same\n"
+         "filter.", keep_text=True)),
         ("10 Alerts", "sheets/10_sound.kicad_sch", lambda p, n: rev1(r0.block10(p, n), 10,
          "Buzzer, vibration motor and brightness wheel as Rev 0. Suggested (hardware/rev1/README.md): drop the\n"
-         "buzzer, since the speakers (a later sheet) can beep.", keep_text=True)),
+         "buzzer, since the speakers (a later sheet) can beep. Rev 1: the wheel RV1 is on the board, an Alps RK10J\n"
+         "(10k, 14 mm knob) on the back, its knob 1 mm out of the left side at y 30 (rev1/mech.py); J11 not fitted.",
+         keep_text=True)),
         ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n), 11,
          "The cartridge slot (on the slot board, hardware/slot) and its buffers as Rev 0; the final board's socket\n"
          "is the -S (30 u\" gold).", keep_text=True)),

@@ -1607,3 +1607,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    against Rev 0's board), `hardware/case/case.py` (build123d: front shell, back shell with the bay, lip and detent,
    battery door, keys; STEP + STL in `hardware/case/rev1/`, checked against stand-ins), pictures in
    `hardware/case/img/`. Fourth hole to its corner, jack 13 mm in, case 18.0 mm (decisions 2026-12-28).
+56. **Rev 1's open mechanical items** (2026-12-28, user): coil in the battery door with spring contacts on gold pads
+   (J7, J121), speakers 2015BOXCF (PicoBlade plugs), thumbwheel Alps RK10J on the board at y 30, SMD side-view
+   receiver TSOP75238TR, loopstick SL4X30MW100T in saddles, a detent test coupon. New footprints in
+   `rev0/almanac.pretty`; `tools/kisch.py` lets a later board change a reused block's part (`_footprint`, ...).

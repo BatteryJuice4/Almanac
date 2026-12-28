@@ -146,6 +146,13 @@ class Sheet:
     def symbol(self, lib_id, ref, value, at, rot=0, footprint="", props=None, in_bom=True, on_board=True,
                ref_at=None, val_at=None, hide_val=False, dnp=False):
         props = {**(props or {}), **PARTS.get(ref, {})}
+        # A later board reusing an earlier one's block can change a part through PARTS: "_footprint", "_value",
+        # "_on_board", "_in_bom", "_dnp" (Rev 1 over Rev 0's sheets).
+        footprint = props.pop("_footprint", footprint)
+        value = props.pop("_value", value)
+        on_board = props.pop("_on_board", on_board)
+        in_bom = props.pop("_in_bom", in_bom)
+        dnp = props.pop("_dnp", dnp)
         key = ref
         pins = self.libs[lib_id][1]
         if not footprint:  # the library symbol's own, so a placed part never hides it with an empty one

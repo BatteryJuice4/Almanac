@@ -20,6 +20,7 @@ Rules for every model (user, 2026-12-28; `docs/decisions.md`):
 
 ![views](img/rev1-views.png)
 ![3D](img/rev1-3d.png)
+![inside](img/rev1-inside.png)
 
 `case.py` builds it from `../rev1/mech.py` (Rev 1's mechanical layout) with build123d:
 `~/.venvs/cad/bin/python hardware/case/case.py --check` (install: `uv venv ~/.venvs/cad` and
@@ -38,9 +39,16 @@ Pictures: `render/` (three.js, as the concept renders).
   end walls each side of the socket, a springy strip with a 45° bump in each bay wall (the click detent), the
   battery opening bevelled 45° for the door, ribs round the cell, speaker cradles with ducts to the grilles, USB-C
   with a 1 mm recess for the plug's moulding, a teardrop hole for the jack, side-key and wheel openings.
-- **Door**: bevelled edges, two tabs at the top and a latch at the bottom. **Keys**: app keys and the d-pad print
+- **Door**: bevelled edges, two tabs at the top and a latch at the bottom. Inside it: the NFC + Qi coil glued in a
+  frame, the cell's lower rib, and a pedestal for the coil's tab, whose two spring blocks press on gold pads on the
+  board (decisions 2026-12-28), so the coil stays with the door when the battery is swapped. **Keys**: app keys and the d-pad print
   top face down (their cone flanges are 45° overhangs), the d-pad rocks on a pivot over the board's centre; side
   keys have a flange inside the wall.
 - Fit values are in `FIT` at the top of `case.py` (slide 0.2, keys 0.25, panel 0.3): tune them with test prints.
-- **Open:** the speaker and thumbwheel parts (placeholders), a cradle for the AM loopstick, the coil on the door
-  or on the cell, the infrared receiver's height, a printed test of the detent's force.
+- **Parts the case is built round** (decisions 2026-12-28): speakers 2015BOXCF (20 x 15 x 4.2, openings on a long
+  side, ducts to the grilles), the Alps RK10J thumbwheel (knob 1 mm out of the left side at y 30), the AM loopstick
+  SL4X30MW100T in two saddles, the TSOP75238TR receiver and TFDU4101 in the infrared notch.
+- **Detent test:** print `rev1/detent-coupon.stl` (four bay pieces, bumps 0.4 / 0.6 / 0.8 / 1.0 mm, 1 to 4 holes
+  in the floor, and a cartridge edge), push the edge through each, and set `DETENT["depth"]` in `mech.py`.
+- **Open:** the coil tab's small board (to draw), and checks on samples: the speaker's port side, the spring
+  blocks' heights.

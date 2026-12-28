@@ -226,9 +226,47 @@ def texas_dsbga6_yff():
               (-0.44, -0.615, 0.44, 0.615), (-0.7, -0.87, 0.7, 0.87), pads, extra)
 
 
+# --- Rev 1's (2026-12-28; hardware/rev1/mech.py). Drawings read from the makers' PDFs: check each against its
+# data sheet again before Rev 1's layout.
+def tsop75_side():
+    # Vishay TSOP752.. / TSOP754.. (doc 82494 rev 2.2), "proposed pad layout from component side": 4 pads 0.8 x 1.8
+    # at 1.27, in the order GND, VS, OUT, GND. Mounted side view (taping TR), its lens toward +y: that side at the
+    # board's edge, 3.0 mm tall. Pads numbered for KiCad's 3-pin TSOP382xx symbol (1 OUT, 2 GND, 3 VS): both GND
+    # pads are "2".
+    pads = [pad(n, -1.905 + i * 1.27, 0, 0.8, 1.8) for i, n in enumerate(("2", "3", "1", "2"))]
+    extra = [line((-3.4, 3.2), (3.4, 3.2), "F.Fab", 0.1),
+             f'\t(fp_text user "lens side: board edge" (at 0 2.4 0) (layer "F.Fab")'
+             ' (effects (font (size 0.5 0.5) (thickness 0.08))))',
+             circle((-2.75, -1.2), 0.12, "F.SilkS", 0.12, fill=True)]
+    footprint("Vishay_TSOP75_SideView", "Vishay TSOP752xx/TSOP754xx 38 kHz IR receiver, SMD, side view (taping TR); "
+              "pads from doc 82494 rev 2.2 p. 7, numbered for the TSOP382xx symbol (1 OUT, 2 GND, 3 VS)",
+              "IR receiver TSOP75238 Vishay side view", (-3.4, -0.9, 3.4, 3.2), (-3.65, -1.15, 3.65, 4.6), pads, extra)
+
+
+def alps_rk10j_reflow():
+    # Alps Alpine RK10J1..R (reflow), catalogue p. 373, land pattern seen from the component side, origin at the
+    # knob's centre: two fixing pads 2.2 x 1.4 with 10 between them, their lower edge 1.0 above the centre; five
+    # terminals 1.2 x 1.4 at 2.0 pitch, their top edge 8.3 below the centre, in the order 1, 2, dummy, dummy, 3
+    # (pin layout, "10 type single, reflow"). 2 is the wiper. Knob 14 across, 1.0 thick, 2.5 above the board.
+    pads = [pad("", -6.1, -1.7, 2.2, 1.4), pad("", 6.1, -1.7, 2.2, 1.4)]
+    pads += [pad(n, -4.0 + i * 2.0, 9.0, 1.2, 1.4) for i, n in enumerate(("1", "2", "", "", "3"))]
+    extra = [circle((0, 0), 7.0, "F.Fab", 0.1), circle((-4.0, 10.3), 0.15, "F.SilkS", 0.15, fill=True)]
+    footprint("Alps_RK10J_Reflow", "Alps Alpine RK10J1..R thumbwheel potentiometer, 14 mm knob, reflow; land pattern "
+              "from the catalogue (p. 373)", "potentiometer thumbwheel RK10J Alps",
+              (-7.0, -7.0, 7.0, 9.7), (-7.35, -7.35, 7.35, 10.0), pads, extra)
+
+
+def contact_pads_2():
+    # Two gold pads for spring contacts (the battery door's coil tab presses its pins on them; hardware/case):
+    # 2.4 mm square at 2.5 pitch, no paste, so nothing is fitted. ENIG finish.
+    pads = [pad(n, (i - 0.5) * 2.5, 0, 2.4, 2.4, layers=("F.Cu", "F.Mask"), shape="rect") for i, n in enumerate("12")]
+    footprint("ContactPads_1x02_P2.5mm", "Two 2.4 mm gold pads at 2.5 mm for spring contacts (no part fitted)",
+              "contact pad pogo spring", (-2.45, -1.2, 2.45, 1.2), (-2.7, -1.45, 2.7, 1.45), pads, attr="smd")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra, slot_board_castellated_40,
-               slot_board_land_40, texas_dsbga6_yff):
+               slot_board_land_40, texas_dsbga6_yff, tsop75_side, alps_rk10j_reflow, contact_pads_2):
         fn()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.kicad_mod"))))

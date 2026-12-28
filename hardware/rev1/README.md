@@ -93,6 +93,10 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   front 1.6 mm past the edge, the speakers either side, the jack 13 mm from the case's left side. Keep free for the
   case: 5.6 mm round each hole on both faces, the board's centre under the d-pad (40, 116), under 5.2 mm on the
   front at the top edge. The test case: `../case/case.py`.
-- Next: the outline in KiCad from `mech.py`; the processor sheet once the chip is chosen.
+- Mechanical parts chosen (decisions 2026-12-28): the coil in the battery door, J7 and J121 gold pads for its
+  spring contacts; speakers on PicoBlade J102/J103; the thumbwheel RV1 (Alps RK10J) on the board at y 30, J11 not
+  fitted; the receiver U14 is the side-view TSOP75238TR. Rev 0 parts on reused sheets change through `kisch.PARTS`
+  (`_footprint`, `_value`, `_on_board`, `_in_bom`, `_dnp`).
+- Next: the outline in KiCad from `mech.py`; the coil tab's small board; the processor sheet once the chip is chosen.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

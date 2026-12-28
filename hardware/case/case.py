@@ -72,6 +72,17 @@ def slot_x(cy, cz, len_y, h_z, x0, x1, r=0.0):
 
 
 # ------------------------------------------------------------------------------------------------ the shells
+def detent(body, xw, side, dy, dep):
+    """The bay wall's click: two slits make a strip 8 mm wide springing from 2.5 mm up the wall; on it a bump
+    `dep` deep with 45° flanks. xw: the wall's inner face; side -1 the left wall, +1 the right."""
+    for yc in (dy - 4.3, dy + 4.3):
+        body -= box(xw - WALL * (side < 0) - 0.1 * (side < 0) + (0 if side < 0 else -0.1), yc - 0.3,
+                    xw + WALL * (side > 0) + 0.1, yc + 0.3, 2.5, ZB)
+    bump = Pos(xw, dy, 3.5) * extrude(
+        Polygon((0, -1.0 - dep), (0, 1.0 + dep), (-side * dep, 1.0), (-side * dep, -1.0), align=None), 2.0)
+    return body + bump
+
+
 def front_shell():
     z0, z1 = ZF, D
     body = slab(W, H, R, z0, z1)
@@ -142,16 +153,8 @@ def back_shell():
     # the lip over the bay's lower 10 mm (on the bed, like the back wall), 1.2 thick
     body += box(bx0, by_bottom, bx1, by_bottom + M.LIP["h"], 0, M.LIP["t"])
     # detent: a springy strip cut in each side wall, a 45°/45° bump 0.8 deep, 2 mm long
-    dy = Y(M.DETENT["y"])
     for side, xw in ((-1, bx0), (1, bx1)):
-        for yc in (dy - 4.3, dy + 4.3):
-            body -= box(xw - WALL * (side < 0) - 0.1 * (side < 0) + (0 if side < 0 else -0.1), yc - 0.3,
-                        xw + WALL * (side > 0) + 0.1, yc + 0.3, 2.5, ZB)
-        dep = M.DETENT["depth"]
-        bump = Pos(xw, dy, 4.5) * Rot(0, 0, 0) * extrude(
-            Polygon((0, -1.0 - dep), (0, 1.0 + dep), (-side * dep, 1.0), (-side * dep, -1.0), align=None), 2.0)
-        bump = Pos(0, 0, -1.0) * bump
-        body += bump
+        body = detent(body, xw, side, Y(M.DETENT["y"]), M.DETENT["depth"])
 
     # ---- screw bosses: from the back wall to the board's back, counterbored for M2 heads from outside
     for hx, hy in M.HOLES:
@@ -159,15 +162,23 @@ def back_shell():
         body -= cyl_z(X(hx), Y(hy), FIT["screw_d"], -0.1, ZB + 0.1)
         body -= cyl_z(X(hx), Y(hy), FIT["head_d"], -0.1, FIT["head_h"])
 
-    # ---- battery: an opening bevelled 45° (wider outside) for the door, and ribs round the cell
-    bt = M.BATTERY
-    m = 0.4
-    ix0, iy0, ix1, iy1 = X(bt["x0"]) - m, Y(bt["y1"]) - m, X(bt["x1"]) + m, Y(bt["y0"]) + m
+    # ---- battery: an opening bevelled 45° (wider outside) for the door, reaching 7 mm below the cell for the
+    # coil's contacts; ribs round it (the cell's lower rib is on the door)
+    ix0, iy0, ix1, iy1 = door_opening(0.4)
     body -= Pos((ix0 + ix1) / 2, (iy0 + iy1) / 2, -0.01) * extrude(
         Rectangle(ix1 - ix0 + 2 * BACK, iy1 - iy0 + 2 * BACK), BACK + 0.02, taper=45)
     ribs = box(ix0 - 1.0, iy0 - 1.0, ix1 + 1.0, iy1 + 1.0, BACK, ZB - 0.5) - box(ix0, iy0, ix1, iy1, BACK - 0.1, ZB)
-    ribs -= box(ix0 + 4, iy0 - 1.2, ix0 + 14, iy0 + 0.1, BACK, ZB)          # leads: battery plug and the coil
     body += ribs
+
+    # ---- the AM loopstick: two saddles from the back wall holding its rod's ends, 0.5 mm off the board
+    ls = M.LOOPSTICK
+    lz, ly = ls["z"], Y(ls["cy"])
+    for lx in (X(ls["x0"]) + 1.0, X(ls["x1"]) - 3.0):
+        saddle = box(lx, ly - 3.5, lx + 2.0, ly + 3.5, BACK, lz + 1.2)
+        saddle -= Pos(lx - 0.1, ly, lz) * Rot(0, 90, 0) * Cylinder(ls["rod_d"] / 2 + 0.15, 2.2,
+                                                                   align=(Align.CENTER, Align.CENTER, Align.MIN))
+        saddle -= box(lx - 0.1, ly - 1.7, lx + 2.1, ly + 1.7, lz, lz + 2.0)  # opens upward: the rod clips in
+        body += saddle
 
     # ---- speakers: cradles holding each box against the board's back; grilles in the bottom wall
     for sp in M.SPEAKERS:
@@ -176,11 +187,15 @@ def back_shell():
         sy0 = Y(sp["y0"] + sp["l"]) - 0.3
         ztop = ZB - 0.2 - sp["t"]
         body += box(sx0, sy0, sx1, sy1, BACK, ztop) - box(sx0 + 1.0, sy0 - 0.1, sx1 - 1.0, sy1 - 1.0, BACK - 0.1, ztop + 0.1)
-        body += box(sx0 - 1.0, sy0, sx0, sy1, BACK, ZB - 0.5) + box(sx1, sy0, sx1 + 1.0, sy1, BACK, ZB - 0.5)
-        # a duct from the speaker's port (its bottom end) to the grille: walls round it, foam closes the top
+        # side ribs on the upper 6 mm only (the jack and the USB-C are beside the lower part)
+        body += box(sx0 - 1.0, sy1 - 6.0, sx0, sy1, BACK, ZB - 0.5) + box(sx1, sy1 - 6.0, sx1 + 1.0, sy1, BACK, ZB - 0.5)
+        # a duct from the speaker's openings (its lower 20 mm side) to the grille, as wide as the grille's holes:
+        # walls each side and a floor; foam closes it against the board
+        side = 1 if sp["cx"] > 40 else -1
+        g0, g1 = sorted((W / 2 + side * (M.GRILLE["inner"] - 1.0), W / 2 + side * (M.GRILLE["outer"] + 0.6)))
         dz0, dz1 = ztop - 0.2, ZB - 0.3
-        body += box(sx0 - 0.8, WALL - 0.1, sx0, sy0, dz0, dz1) + box(sx1, WALL - 0.1, sx1 + 0.8, sy0, dz0, dz1)
-        body += box(sx0 - 0.8, WALL - 0.1, sx1 + 0.8, sy0, dz0 - 0.8, dz0)
+        body += box(g0 - 0.8, WALL - 0.1, g0, sy0, dz0, dz1) + box(g1, WALL - 0.1, g1 + 0.8, sy0, dz0, dz1)
+        body += box(g0 - 0.8, WALL - 0.1, g1 + 0.8, sy0 + 1.0, dz0 - 0.8, dz0)
     gz = M.GRILLE["z"]
     for side in (-1, 1):
         for i in range(7):
@@ -201,25 +216,67 @@ def back_shell():
     # ---- right side keys (bridged openings, short) and the left wheel slot
     for ky, klen, _ in M.SIDE_KEYS:
         body -= slot_x(Y(ky), M.SIDE_KEY_Z, klen + 2 * FIT["key"], 3.0 + 2 * FIT["key"], W - WALL - 0.1, W + 0.1)
+    # the thumbwheel's knob through the left wall (its chord at the wall's inside, 0.3 clear), the housing in a
+    # pocket in the wall's inside, 0.6 mm of wall left outside it
     wl = M.WHEEL
-    body -= slot_x(Y(wl["y"]), wl["z"], 14.0, wl["t"] + 0.6, -0.1, WALL + 0.1)
+    wx = X(wl["cx"])
+    half = (wl["d"] / 2) ** 2 - (wx - WALL) ** 2
+    body -= slot_x(Y(wl["y"]), wl["z"], 2 * half ** 0.5 + 0.6, wl["t"] + 0.6, -0.1, WALL + 0.1)
+    body -= cyl_z(wx, Y(wl["y"]), wl["housing_d"] + 0.4, ZB - (wl["h"] - wl["t"]) - 0.2, ZB + 0.1) & \
+        box(0.6, Y(wl["y"]) - 8, WALL + 0.1, Y(wl["y"]) + 8, 0, ZF)
     return body
 
 
+def door_opening(m):
+    """The battery door's opening (case coordinates x0, y0, x1, y1) grown by m."""
+    d = M.DOOR
+    return X(d["x0"]) - m, Y(d["y1"]) - m, X(d["x1"]) + m, Y(d["y0"]) + m
+
+
+def coil_tab():
+    """The coil's tab on the door: its top face, the spring blocks' centres (case coordinates)."""
+    t, sp = M.TAB, M.SPRING
+    z_top = ZB - sp["work"]
+    xs = [X(px) for _, px, _ in M.CONTACT_PADS]
+    ty = Y(M.CONTACT_PADS[0][2])
+    return z_top, xs, ty
+
+
 def battery_door():
-    """Fills the bevelled opening; two tabs at the top go under the shell, a latch at the bottom clicks."""
-    bt = M.BATTERY
-    m = 0.4 + 0.15                                                          # 0.15 clearance in the opening
-    ix0, iy0, ix1, iy1 = X(bt["x0"]) - m, Y(bt["y1"]) - m, X(bt["x1"]) + m, Y(bt["y0"]) + m
+    """Fills the bevelled opening; two tabs at the top go under the shell, a latch at the bottom clicks. Inside:
+    the coil's place, the cell's lower rib, and a pedestal for the coil's tab with its spring blocks."""
+    ix0, iy0, ix1, iy1 = door_opening(0.4 + 0.15)                         # 0.15 clearance in the opening
     door = Pos((ix0 + ix1) / 2, (iy0 + iy1) / 2, 0) * extrude(
         Rectangle(ix1 - ix0 + 2 * BACK, iy1 - iy0 + 2 * BACK), BACK, taper=45)
     cx = (ix0 + ix1) / 2
     for tx in (cx - 15, cx + 15):                                           # top tabs
         door += box(tx - 4, iy1 - 0.1, tx + 4, iy1 + 1.6, BACK, BACK + 0.6)
-    # latch at the bottom: a strip with a hook under the opening's edge, and a finger notch outside
-    door += box(cx - 5, iy0 + 0.2, cx + 5, iy0 + 1.2, BACK, BACK + 2.4)
-    door += box(cx - 5, iy0 - 0.6, cx + 5, iy0 + 0.2, BACK + 1.6, BACK + 2.4)
-    door -= box(cx - 6, iy0 - 1.5, cx + 6, iy0 + 1.0, -0.1, 0.5)
+    # latch at the bottom, right of the coil's tab: a strip with a hook under the opening's edge, a finger notch
+    lx = X(47.0)
+    door += box(lx - 4, iy0 + 0.2, lx + 4, iy0 + 1.2, BACK, BACK + 2.4)
+    door += box(lx - 4, iy0 - 0.6, lx + 4, iy0 + 0.2, BACK + 1.6, BACK + 2.4)
+    door -= box(lx - 5, iy0 - 1.5, lx + 5, iy0 + 1.0, -0.1, 0.5)
+    # the cell's lower rib (on the door, the opening runs on below the cell), a gap for the battery's leads
+    bt = M.BATTERY
+    ry = Y(bt["y1"]) - 0.4
+    rib = box(X(bt["x0"]), ry - 1.0, X(bt["x1"]), ry, BACK, ZB - 0.5 - 0.3)
+    rib -= box(X(bt["x0"]) + 3.6, ry - 1.1, X(bt["x0"]) + 13.6, ry + 0.1, BACK - 0.1, ZB)
+    door += rib
+    # a frame round the coil (0.3 clear), 0.6 tall, so it sits in place while its glue sets
+    c = M.COIL
+    door += bbox_board(c["x0"] - 1.1, c["y0"] - 1.1, c["x1"] + 1.1, c["y1"] + 1.1, BACK, BACK + 0.6) - \
+        bbox_board(c["x0"] - 0.3, c["y0"] - 0.3, c["x1"] + 0.3, c["y1"] + 0.3, BACK - 0.1, BACK + 0.7)
+    # the coil tab's pedestal: the tab rests on it with its top at the springs' working height; pockets under
+    # the blocks for their through-hole tails; two pins locate the tab
+    z_top, xs, ty = coil_tab()
+    t = M.TAB
+    tx0, tx1 = (xs[0] + xs[-1]) / 2 - t["w"] / 2, (xs[0] + xs[-1]) / 2 + t["w"] / 2
+    ped = box(tx0, ty - t["l"] / 2, tx1, ty + t["l"] / 2, BACK, z_top - t["t"])
+    for x in xs:
+        ped -= box(x - 3.0, ty - 1.2, x + 3.0, ty + 1.2, BACK, z_top)
+    for x in (tx0 + 1.2, tx1 - 1.2):
+        ped += cyl_z(x, ty, 1.0, z_top - t["t"], z_top - 0.05)
+    door += ped
     return door
 
 
@@ -265,7 +322,30 @@ def stand_ins():
     bt = M.BATTERY
     s["battery"] = bbox_board(bt["x0"], bt["y0"], bt["x1"], bt["y1"], ZB - bt["t"], ZB)
     c = M.COIL
-    s["coil"] = bbox_board(c["x0"], c["y0"], c["x1"], c["y1"], ZB - bt["t"] - c["t"], ZB - bt["t"])
+    s["coil"] = bbox_board(c["x0"], c["y0"], c["x1"], c["y1"], BACK, BACK + c["t"])        # glued in the door
+    z_top, xs, ty = coil_tab()
+    t, sp = M.TAB, M.SPRING
+    mx = (xs[0] + xs[-1]) / 2
+    s["coil tab"] = box(mx - t["w"] / 2, ty - t["l"] / 2, mx + t["w"] / 2, ty + t["l"] / 2, z_top - t["t"], z_top)
+    for x in (mx - t["w"] / 2 + 1.2, mx + t["w"] / 2 - 1.2):              # its locating holes, on the door's pins
+        s["coil tab"] -= cyl_z(x, ty, 1.2, z_top - t["t"] - 0.1, z_top + 0.1)
+    for i, x in enumerate(xs):                                              # 2-pin blocks, pins at working height
+        blk = box(x - sp["block_w"] / 2, ty - sp["block_d"] / 2, x + sp["block_w"] / 2, ty + sp["block_d"] / 2,
+                  z_top, z_top + sp["block_h"])
+        for dx in (-sp["pitch"] / 2, sp["pitch"] / 2):
+            blk += cyl_z(x + dx, ty, 1.5, z_top + sp["block_h"], ZB - 1.0) + cyl_z(x + dx, ty, 0.9, ZB - 1.0, ZB)
+        s[f"springs{i + 1}"] = blk
+    w = M.WHEEL
+    wx, wy = X(w["cx"]), Y(w["y"])
+    s["wheel"] = cyl_z(wx, wy, w["d"], ZB - w["h"], ZB - w["h"] + w["t"]) + \
+        cyl_z(wx, wy, w["housing_d"], ZB - w["h"] + w["t"], ZB) + \
+        box(wx, wy - 5.2, X(w["cx"] + 9.7), wy + 5.2, ZB - w["h"] + w["t"], ZB)
+    ls = M.LOOPSTICK
+    s["loopstick"] = Pos(X(ls["x0"]), Y(ls["cy"]), ls["z"]) * Rot(0, 90, 0) * (
+        Cylinder(ls["rod_d"] / 2, ls["x1"] - ls["x0"], align=(Align.CENTER, Align.CENTER, Align.MIN)) +
+        Pos(0, 0, 5.0) * Cylinder(ls["d"] / 2, 20.0, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    for name, part in (("irda", M.IRDA), ("ir receiver", M.IR_RX)):
+        s[name] = bbox_board(part["cx"] - part["w"] / 2, 0.0, part["cx"] + part["w"] / 2, part["d"], ZF, ZF + part["h"])
     for i, sp in enumerate(M.SPEAKERS):
         s[f"speaker{i + 1}"] = bbox_board(sp["cx"] - sp["w"] / 2, sp["y0"], sp["cx"] + sp["w"] / 2, sp["y0"] + sp["l"],
                                           ZB - 0.2 - sp["t"], ZB - 0.2)
@@ -291,8 +371,35 @@ def stand_ins():
     return s
 
 
+def detent_coupon():
+    """Test prints for the click's strength (2026-12-28): four short pieces of the bay, its real 60 mm width and
+    wall, bumps 0.4, 0.6, 0.8 and 1.0 deep (1 to 4 holes in the floor say which), and a cartridge edge with its
+    notches to push through them. Print, try, and set mech.DETENT["depth"] to the one that feels right."""
+    b = M.BAY
+    bw = (b["x1"] - b["x0"])
+    parts, y = [], 0.0
+    for n, dep in enumerate((0.4, 0.6, 0.8, 1.0)):
+        x0, x1 = 0.0, bw
+        c = box(x0 - WALL, y, x1 + WALL, y + 14.0, 0, BACK) + box(x0 - WALL, y, x0, y + 14.0, 0, ZB - 0.3) + \
+            box(x1, y, x1 + WALL, y + 14.0, 0, ZB - 0.3)
+        for side, xw in ((-1, x0), (1, x1)):
+            c = detent(c, xw, side, y + 7.0, dep)
+        for k in range(n + 1):
+            c -= cyl_z(bw / 2 - 3.0 * n / 2 + 3.0 * k, y + 7.0, 1.2, -0.1, BACK + 0.1)
+        parts.append(c)
+        y += 18.0
+    cart = box(0.2, y, bw - 0.2, y + 14.0, 0, ZB - 0.6)                    # the cartridge's edge, printed flat
+    for xs in (0.2, bw - 0.2):
+        cart -= Pos(xs, y + 7.0, 3.0) * Rot(0, 0, 45) * Box(2.4, 2.4, 6.4, align=(Align.CENTER,) * 3)
+    parts.append(cart)
+    return Compound(children=parts)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
+    cp = detent_coupon()
+    export_stl(cp, str(OUT / "detent-coupon.stl"), tolerance=0.02, angular_tolerance=0.2)
+    export_step(cp, str(OUT / "detent-coupon.step"))
     fs, bs, door, ks = front_shell(), back_shell(), battery_door(), keys()
     prints = {"front": fs, "back": bs, "door": door, "keys": Compound(children=ks)}
     for name, part in prints.items():

@@ -40,7 +40,9 @@ with `pda_play` as before, and the sound goes where the user wants it.
 ## The codec (Rev 1)
 
 **Changed 2026-12-25 (user): the TLV320DAC3101, with two speakers.** The speakers go on the bottom edge, one
-either side of the centred USB-C, where a hand doesn't cover them. TI's **TLV320DAC3101** (SLAS666B) is the same
+either side of the centred USB-C, where a hand doesn't cover them. **The part (2026-12-28):** Xinghuaxin
+2015BOXCF-2P1.25 (LCSC C49247025), 8 Ω 1 W in a 20 × 15 × 4.2 mm box, openings on a long side facing a duct to the
+grille, plugged into Molex PicoBlade sockets (J102, J103; `hardware/rev1/mech.py`). TI's **TLV320DAC3101** (SLAS666B) is the same
 chip with a **stereo** class-D amplifier (two 1.29 W BTL drivers into 8 Ω), the same headphone driver and jack
 detection, in the same 5 x 5 mm QFN-32. It is cheaper and easier to buy (LCSC C2651664, $1.78, about 11,800 in
 stock, against the DAC3100's $1.88 and 329). The register map is the same plus the right driver's registers
