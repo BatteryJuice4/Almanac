@@ -298,7 +298,7 @@ expanders, buffers, load switches, power inductors, the NFC crystal and matching
 IrDA, card socket and touch connector. `python3 hardware/tools/jlc_bom.py hardware/rev0/rev0.kicad_sch -o DIR`
 writes `jlc_bom.csv` (to upload) and `hand_fit.csv` (to buy and solder).
 
-**Assembly files (2026-12-27, after the user's layout review): `hardware/rev0/fab/`.** `jlc_bom.csv` (186 parts
+**Ordering: step by step in `ORDERING.md`.** **Assembly files (2026-12-27, after the user's layout review): `hardware/rev0/fab/`.** `jlc_bom.csv` (186 parts
 in 66 kinds), `hand_fit.csv` (24 parts in 12 kinds) and `jlc_cpl.csv`, the pick-and-place file made by
 `python3 hardware/tools/jlc_cpl.py hardware/rev0/rev0.kicad_pcb hardware/rev0/fab/jlc_bom.csv -o hardware/rev0/fab`:
 only the BOM's parts (JLCPCB refuses a placement row with no BOM line), so the hand-fitted parts, the 11 not

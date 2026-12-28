@@ -65,7 +65,8 @@ _SOURCING = {
     # sound, switches, connectors
     # fitted by hand: big pads or through-hole, easy with an iron, so they don't pay an extended setup fee
     "BZ1": _src("C22359707", "CMT-8504-100-SMT-TR", hand=True),
-    tuple(f"SW{i}" for i in range(1, 17)): _src("C116501", "PTS810SJM250SMTRLFS", hand=True),
+    tuple(f"SW{i}" for i in range(1, 17) if i not in (1, 4, 8)): _src("C116501", "PTS810SJM250SMTRLFS", hand=True),
+    ("SW1", "SW4", "SW8"): _src("C963349", "B3U-3000P", hand=True),  # the side keys, pressed from the edge
     ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)", hand=True),
     ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)", hand=True),
     "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)", hand=True),

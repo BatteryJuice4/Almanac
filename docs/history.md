@@ -1572,3 +1572,5 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Rotations are KiCad's: 52 parts listed in `orientation_check.csv` to check in JLCPCB's preview.
    Gerbers and drill (new `hardware/tools/jlc_gerbers.sh`): `fab/gerbers/` and `fab/gerbers.zip`, checked with
    kicad-happy's Gerber analyzer (complete, 80 x 130 mm, 1378 vias).
+   `hardware/rev0/ORDERING.md`: the ordering checklist. Fixed on the way: the side keys SW1/SW4/SW8 carried the front
+   keys' part number; now Omron B3U-3000P, LCSC C963349, as their footprint (schematic and `gen.py`).
