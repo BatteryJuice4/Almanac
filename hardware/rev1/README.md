@@ -72,7 +72,11 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   functions; sheets 3 and 12 as Rev 0's for now.
 - Sheet 3 (2026-12-28): the fixed 5.0 V TPS610997YFFR (C2072359, DSBGA-6: our footprint from TI's YFF0006 land
   pattern in ../rev0/almanac.pretty) in place of the adjustable one and its divider; front light as Rev 0.
-- Next, one block per commit: sheet 12 (BQ51013C), the codec, speakers and jack,
+- Sheet 13, sound (2026-12-28): TLV320DAC3101 (C2651664) on a TPS22917-switched AOUT_3V3 with a TLV73318 for its
+  1.8 V DVDD; speakers on SPLVDD/SPRVDD from VSYS, two JST SH plugs; a 4-pole PJ-320D-4A jack with headset
+  detection (MICBIAS through 2.2k), 100 uF coupling, ferrite beads so the cable's ground is the FM antenna
+  (FM_ANT), bidirectional ESD; the radio's audio into AIN1/AIN2 (RADIO_L/R: ERC warns until the radio sheet).
+- Next, one block per commit: sheet 12 (BQ51013C),
   the Si4735 radio; then the outline.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

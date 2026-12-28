@@ -43,6 +43,23 @@ _SOURCING = {
     ("R100", "R101"): {"LCSC": "C25905"},  # 5.1k 0402
     "R102": {"LCSC": "C25792"},  # 47k 0402, B
     "U5": {"LCSC": "C2072359", "MPN": "TPS610997YFFR"},  # E, the fixed 5.0 V boost (DSBGA-6 only)
+    # Sheet 13, sound (looked up 2026-12-28)
+    "U101": {"LCSC": "C2651664", "MPN": "TLV320DAC3101IRHBR"},  # E, the stereo codec
+    "U102": {"LCSC": "C2681320", "MPN": "TPS22917DBVR"},  # E, Rev 0's load switch: no new kind
+    "U103": {"LCSC": "C882824", "MPN": "TLV73318PDBVR"},  # E, 1.8 V for DVDD
+    "J101": {"LCSC": "C95562", "MPN": "PJ-320D-4A"},  # E, 3.5 mm 4-pole jack, SMD
+    ("J102", "J103"): {"LCSC": "C160402", "MPN": "SM02B-SRSS-TB(LF)(SN)"},  # E, Rev 0's 2-pin JST SH
+    ("FB100", "FB101", "FB102"): {"LCSC": "C76884", "MPN": "BLM15AG601SN1D"},  # E, 600 ohm at 100 MHz
+    ("D101", "D102", "D103"): {"LCSC": "C314264", "MPN": "PESD5V0S1BBN"},  # E, bidirectional, 8 pF
+    ("C100", "C101"): {"LCSC": "C15008"},  # 100 uF 6.3 V 1206, B
+    ("C102", "C103"): {"LCSC": "C45783"},  # 22 uF 0805, B
+    ("C104", "C105", "C106", "C107"): {"LCSC": "C19702"},  # 10 uF 0603, B
+    ("C108", "C109", "C110", "C111", "C112", "C113"): {"LCSC": "C1525"},  # 100 nF 0402, B
+    ("C114", "C115", "C116", "C117", "C118", "C119"): {"LCSC": "C52923"},  # 1 uF 0402, B
+    "R103": {"LCSC": "C25741"},  # 100k 0402, B
+    "R104": {"LCSC": "C25879"},  # 2.2k 0402, B
+    "R105": {"LCSC": "C26083"},  # 1M 0402, B
+    "R106": {"LCSC": "C25076"},  # 100 ohm 0402, B
 }
 # The final board is assembled whole (CLAUDE.md §8 item 4): no part is left to fit by hand, as Rev 0 did.
 for _v in kisch.PARTS.values():
@@ -52,7 +69,8 @@ for _k, _v in _SOURCING.items():
         kisch.PARTS[_r] = _v
 
 # Signals that join blocks to each other, not to the processor: kept off the stand-in's pins.
-NOT_PROCESSOR = {"VSYS", "VBAT", "VBUS", "QI_5V", "+5V_LCD", "RTC_CLKOUT", "EXP_3V3", "LCD_EXTCOMIN"}
+NOT_PROCESSOR = {"VSYS", "VBAT", "VBUS", "QI_5V", "+5V_LCD", "RTC_CLKOUT", "EXP_3V3", "LCD_EXTCOMIN",
+                 "FM_ANT", "RADIO_L", "RADIO_R"}
 NOT_PROCESSOR_RE = re.compile(r"^X_")  # the slot's own side of the module lines (block 11)
 
 
@@ -506,6 +524,169 @@ def block6(path, page):
     return s
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# Block 13: sound (new on Rev 1): the stereo codec, two speakers and the headphone jack (docs/audio-out.md)
+
+def tlv320dac3101():
+    """TI TLV320DAC3101IRHB, VQFN-32 (SLAS666B Table 3-1; pad 33 the thermal pad, to ground)."""
+    return make_ic(
+        "TLV320DAC3101", "U", "Package_DFN_QFN:Texas_RHB0032E_VQFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm_ThermalVias",
+        "https://www.ti.com/lit/ds/symlink/tlv320dac3101.pdf",
+        "Stereo audio DAC, headphone driver with jack detection, stereo 1.29 W class-D speaker drivers; I2C 0x18, I2S",
+        left=[("3", "DVDD", "power_in"), ("2", "IOVDD", "power_in"), None, ("31", "~{RESET}", "input"),
+              ("32", "GPIO1", "bidirectional"), None, ("7", "BCLK", "bidirectional"), ("6", "WCLK", "bidirectional"),
+              ("5", "DIN", "input"), ("8", "MCLK", "input"), None, ("9", "SDA", "bidirectional"),
+              ("10", "SCL", "input"), None, ("4", "NC", "no_connect"), ("15", "NC", "no_connect")],
+        right=[("27", "HPL", "output"), ("30", "HPR", "output"), None, ("22", "SPLP", "output"),
+               ("19", "SPLM", "output"), ("26", "SPRP", "output"), ("23", "SPRM", "output"), None,
+               ("12", "MICBIAS", "power_out"), ("11", "VOL/MICDET", "input"), None, ("13", "AIN1", "input"),
+               ("14", "AIN2", "input")],
+        top=[("17", "AVDD", "power_in"), ("28", "HPVDD", "power_in"), ("21", "SPLVDD", "power_in"),
+             ("24", "SPRVDD", "power_in")],
+        bottom=[("1", "IOVSS", "power_in"), ("18", "DVSS", "power_in"), ("16", "AVSS", "power_in"),
+                ("29", "HPVSS", "power_in"), ("20", "SPLVSS", "power_in"), ("25", "SPRVSS", "power_in"),
+                ("33", "EP", "passive")],
+        width=30.48, keywords="audio codec DAC class-D headphone")
+
+
+def block13(path, page):
+    s = Sheet("13_sound", PROJECT, path, title="Rev 1: sound: codec, speakers and headphone jack", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 13 (hardware/rev1/README.md, docs/audio-out.md): new on Rev 1", DRAFT]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
+                      ("Device", "FerriteBead"), ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"),
+                      ("Regulator_Linear", "TLV73318PDBV"), ("Connector_Audio", "AudioJack4"),
+                      ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:TLV320DAC3101", tlv320dac3101())
+    FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
+    A3, A18 = lab("AOUT_3V3"), lab("AOUT_1V8")
+    C = lambda ref, v, at, top, fp=FP_C0402, note="": two(  # noqa: E731
+        s, "Device:C", ref, v, at, top, G, fp, {"Note": note} if note else {})
+
+    # --- The codec's switched supply: TPS22917 (as Rev 0's card, SLVSEJ5) from +3V3 for AVDD and HPVDD, and the
+    # TLV73318 (1.8 V, SBVS235) after it for DVDD. IOVDD stays on +3V3 so the shared I2C bus never sees an
+    # unpowered input; SPLVDD/SPRVDD on VSYS, straight from the battery side (section 6.3.10.12.2: 2.7-5.5 V).
+    L = "Power_Management:TPS22917DBV"
+    u102 = (60.96, 55.88)
+    s.symbol(L, "U102", "TPS22917DBV", u102, footprint="Package_TO_SOT_SMD:SOT-23-6",
+             ref_at=(u102[0] - 2.54, u102[1] - 10.16), val_at=(u102[0] + 5.08, u102[1] - 10.16))
+    s.term(L, u102, "1", "3v3", length=5.08)
+    s.term(L, u102, "3", "glabel", "AOUT_EN", length=7.62, shape="input")
+    s.term(L, u102, "2", "gnd")
+    s.term(L, u102, "6", "label", "AOUT_3V3", length=7.62)
+    s.term(L, u102, "5", "label", "AOUT_QOD", length=7.62)
+    s.term(L, u102, "4", "nc")
+    two(s, "Device:R", "R106", "100", (88.9, 83.82), A3, lab("AOUT_QOD"), FP_R0402,
+        {"Note": "QOD resistor: the rail discharges when switched off"})
+    two(s, "Device:R", "R105", "1M", (27.94, 83.82), glab("AOUT_EN", "input"), G, FP_R0402,
+        {"Note": "holds the codec off while the processor starts or sleeps"})
+    C("C114", "1uF", (40.64, 83.82), V3, note="at the switch's VIN")
+    C("C115", "1uF", (101.6, 83.82), A3, note="at the switch's VOUT")
+    R = "Regulator_Linear:TLV73318PDBV"
+    u103 = (60.96, 119.38)
+    s.symbol(R, "U103", "TLV73318PDBV", u103, footprint="Package_TO_SOT_SMD:SOT-23-5",
+             ref_at=(u103[0] - 2.54, u103[1] - 8.89), val_at=(u103[0] + 5.08, u103[1] - 8.89))
+    s.term(R, u103, "1", "label", "AOUT_3V3", length=5.08)
+    s.term(R, u103, "3", "label", "AOUT_3V3", length=5.08)
+    s.term(R, u103, "2", "gnd")
+    s.term(R, u103, "5", "label", "AOUT_1V8", length=7.62)
+    s.term(R, u103, "4", "nc")
+    C("C116", "1uF", (40.64, 144.78), A3, note="at the LDO's IN")
+    C("C117", "1uF", (88.9, 144.78), A18, note="at the LDO's OUT (1 uF minimum, SBVS235)")
+    s.label("AOUT_1V8", (101.6, 139.7), 270)
+    s.symbol("Connector:TestPoint", "TP100", "AOUT_1V8", (101.6, 139.7), footprint=FP_TP, in_bom=False,
+             ref_at=(104.14, 137.16), val_at=(104.14, 134.62), hide_val=True)
+
+    # --- The codec (SLAS666B Figure 7-1).
+    X = "almanac:TLV320DAC3101"
+    u = (205.74, 114.3)
+    s.symbol(X, "U101", "TLV320DAC3101", u, props={"Note": "I2C address 0x18"},
+             ref_at=(u[0] - 12.7, u[1] - 30.48), val_at=(u[0] + 2.54, u[1] - 30.48))
+    s.term(X, u, "17", "label", "AOUT_3V3", length=7.62)
+    s.term(X, u, "28", "label", "AOUT_3V3", length=22.86)
+    s.term(X, u, "21", "glabel", "VSYS", length=7.62)
+    s.term(X, u, "24", "glabel", "VSYS", length=22.86)
+    s.term(X, u, "3", "label", "AOUT_1V8", length=7.62)
+    s.term(X, u, "2", "3v3", length=25.4)
+    s.term(X, u, "31", "glabel", "AOUT_RST", length=7.62, shape="input")
+    s.term(X, u, "32", "glabel", "AOUT_INT", length=7.62, shape="output")
+    for n, net in (("7", "I2S_BCLK"), ("6", "I2S_WCLK"), ("5", "I2S_DIN")):
+        s.term(X, u, n, "glabel", net, length=7.62, shape="input")
+    s.term(X, u, "8", "gnd", length=5.08)
+    s.term(X, u, "9", "glabel", "I2C_SDA", length=7.62)
+    s.term(X, u, "10", "glabel", "I2C_SCL", length=7.62, shape="input")
+    for n in ("4", "15"):
+        s.term(X, u, n, "nc")
+    for n in ("1", "18", "16", "29", "20", "25", "33"):
+        s.term(X, u, n, "gnd", length=5.08)
+    for n, net in (("27", "HPL"), ("30", "HPR"), ("22", "SPLP"), ("19", "SPLM"), ("26", "SPRP"), ("23", "SPRM"),
+                   ("12", "MICBIAS"), ("11", "MIC_J"), ("13", "AIN1"), ("14", "AIN2")):
+        s.term(X, u, n, "label", net, length=7.62)
+    two(s, "Device:R", "R103", "100k", (152.4, 81.28), glab("AOUT_RST", "input"), G, FP_R0402,
+        {"Note": "holds the codec in reset while DVDD comes up (section 6.3.2) and while the processor starts"})
+    # Decoupling at each supply pin (Figure 7-1): 100 nF + 10 uF, 100 nF + 22 uF on each speaker supply.
+    caps = [("C102", "22uF", "C108", glab("VSYS"), "SPLVDD", FP_C0805), ("C103", "22uF", "C109", glab("VSYS"), "SPRVDD", FP_C0805),
+            ("C104", "10uF", "C110", A3, "AVDD", FP_C0603), ("C105", "10uF", "C111", A3, "HPVDD", FP_C0603),
+            ("C106", "10uF", "C112", A18, "DVDD", FP_C0603), ("C107", "10uF", "C113", V3, "IOVDD", FP_C0603)]
+    for i, (big, bv, small, net, pin, fp) in enumerate(caps):
+        x = 142.24 + 20.32 * i
+        C(big, bv, (x, 172.72), net, fp=fp, note=f"at {pin}")
+        C(small, "100nF", (x + 10.16, 172.72), net, note=f"at {pin}")
+
+    # --- Speakers: two 8 ohm speakers, BTL class-D straight from the pins (filterless, short leads), on JST SH.
+    J = "Connector_Generic:Conn_01x02"
+    for ref, name, p, m, y in (("J102", "Speaker L", "SPLP", "SPLM", 63.5), ("J103", "Speaker R", "SPRP", "SPRM", 81.28)):
+        s.symbol(J, ref, name, (287.02, y), footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+                 props={"Note": "8 ohm speaker, bottom edge beside the USB-C; pin 1 +"},
+                 ref_at=(289.56, y - 2.54), val_at=(289.56, y + 5.08))
+        s.term(J, (287.02, y), "1", "label", p, length=7.62)
+        s.term(J, (287.02, y), "2", "label", m, length=7.62)
+
+    # --- The jack: 4-pole (CTIA: tip L, ring 1 R, ring 2 ground, sleeve mic). The codec's headset detection
+    # (section 6.3.10.5, Figure 6-17) watches the mic contact, biased from MICBIAS through R104: a 3-pole plug's
+    # sleeve grounds it, a headset's mic loads it. HPL/HPR single-ended through 100 uF (about 50 Hz into 32 ohm).
+    # Ferrite beads on all three lines keep the cable free at FM, so its ground can be the radio's antenna
+    # (FM_ANT, to the radio sheet; docs/radio.md): to check with the Si4735's antenna note at that sheet.
+    C2 = lambda ref, at, a, b: two(s, "Device:C", ref, "100uF", at, lab(a), lab(b), FP_C1206,  # noqa: E731
+                                  {"Note": "6.3 V X5R, headphone coupling"})
+    C2("C100", (271.78, 116.84), "HPL", "HPL_C")
+    C2("C101", (284.48, 116.84), "HPR", "HPR_C")
+    F = lambda ref, at, a, b, note: two(s, "Device:FerriteBead", ref, "600R", at, lab(a), b,  # noqa: E731
+                                       "Inductor_SMD:L_0402_1005Metric", {"Note": note})
+    F("FB100", (271.78, 152.4), "HPL_C", lab("JACK_L"), "BLM15AG601SN1D")
+    F("FB101", (284.48, 152.4), "HPR_C", lab("JACK_R"), "BLM15AG601SN1D")
+    two(s, "Device:FerriteBead", "FB102", "600R", (342.9, 157.48), glab("FM_ANT", "output"), G,
+        "Inductor_SMD:L_0402_1005Metric", {"Note": "the cable's ground: FM antenna above it, ground below"})
+    two(s, "Device:R", "R104", "2.2k", (322.58, 137.16), lab("MICBIAS"), lab("MIC_J"), FP_R0402,
+        {"Note": "mic bias for headset detection (Figure 6-17)"})
+    JK = "Connector_Audio:AudioJack4"
+    jk = (330.2, 104.14)
+    s.symbol(JK, "J101", "Headphones", jk, footprint="Connector_Audio:Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal",
+             props={"Note": "bottom edge near the left corner, 10 mm in (user, 2026-12-25)"},
+             ref_at=(jk[0], jk[1] - 10.16), val_at=(jk[0], jk[1] + 10.16))
+    for n, net in (("T", "JACK_L"), ("R1", "JACK_R"), ("S", "MIC_J")):
+        s.term(JK, jk, n, "label", net, length=7.62)
+    s.term(JK, jk, "R2", "glabel", "FM_ANT", length=7.62, shape="output")
+    for i, (ref, net) in enumerate((("D101", "JACK_L"), ("D102", "JACK_R"), ("D103", "MIC_J"))):
+        two(s, "Device:D_TVS", ref, "PESD5V0S1BBN", (355.6 + 20.32 * i, 63.5), lab(net), G, "Diode_SMD:D_SOD-523",
+            {"Note": "ESD at the jack: bidirectional, as the coupled audio swings both ways"}, rot=90)
+
+    # --- The radio's audio (Si4735 LOUT/ROUT, the next sheet) into the output mixer through 1 uF.
+    two(s, "Device:C", "C118", "1uF", (271.78, 193.04), lab("AIN1"), glab("RADIO_L", "input"), FP_C0402,
+        {"Note": "coupling, the radio's left"})
+    two(s, "Device:C", "C119", "1uF", (284.48, 193.04), lab("AIN2"), glab("RADIO_R", "input"), FP_C0402,
+        {"Note": "coupling, the radio's right"})
+
+    s.text("Power (section 6.3.1): SPLVDD/SPRVDD (VSYS) and IOVDD (+3V3) are always there; AOUT_EN brings AVDD, HPVDD\n"
+           "and, through the LDO, DVDD, with AOUT_RST held low until DVDD is up. Off (AOUT_EN low) the codec draws\n"
+           "only leakage from VSYS (to measure). VSYS below AVDD (a nearly flat battery under 3.3 V) only raises that\n"
+           "leakage (Table 4.3 note 1). Detection needs AVDD: the rail stays on while the device is awake.\n"
+           "No MCLK: the PLL runs from BCLK (docs/audio-out.md). Layout: thermal pad to ground with vias (section 9),\n"
+           "speaker traces short and paired; the 100 uF and beads near the jack.", (25.4, 233.68))
+    return s
+
 # ---------------------------------------------------------------------------------------------------
 
 def blocks():
@@ -535,6 +716,7 @@ def blocks():
         ("12 Qi", "sheets/12_qi.kicad_sch", lambda p, n: rev1(r0.block12(p, n), 12,
          "As Rev 0 for now. To change (user, 2026-12-28): the BQ51013C receiver on the board and the stacked\n"
          "NFC + Qi coil (docs/parts-proposals.md).", keep_text=True)),
+        ("13 Sound", "sheets/13_sound.kicad_sch", block13),
     ]
 
 
@@ -544,7 +726,7 @@ def write_lib(signals):
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
         for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), tps610997(), r0.tps61160(),
-                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125()):
+                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
