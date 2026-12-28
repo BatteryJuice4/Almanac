@@ -1587,3 +1587,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    2026-12" on the back silkscreen; the board's footprints synced with the schematic (DNP, board-only, fields).
    Every LCSC number looked up (stock for 5 boards), CPL positions checked against the pads, fab files made again
    and compared. Verdict: ready to order.
+51. **Rev 0 order set to 2 assembled boards** (2026-12-28, user): `hardware/rev0/ORDERING.md` and
+   `hardware/FAB-REVIEW.md` (PCBA qty 2 for the main and slot boards; the fee figures corrected to $3.07 for 24
+   non-preferred kinds, 12 preferred ones free). Case and button models open source, printed without supports
+   (`docs/decisions.md`, `docs/licensing.md` section 5).

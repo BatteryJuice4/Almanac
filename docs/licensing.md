@@ -126,6 +126,13 @@ are addresses, not our labels.
 | **Speech models for Desktop's transcription** (2026-12-18, Desktop's `src/transcribe.cpp`) | ✅ | Desktop downloads a Whisper model only when the user asks (Voice ▸ Speech Model…), from Hugging Face's `ggerganov/whisper.cpp` repository: OpenAI's Whisper weights, **MIT**, converted by whisper.cpp's authors (MIT). Recordings never leave the PC. The request carries only a generic `User-Agent`. | If models are ever bundled with Desktop: include the MIT notices of Whisper and whisper.cpp. |
 | **Encryption export rules** (2026-12-09: noted with the apps' crypto API; TLS in Mail/Weather and SSH in Terminal already use it) | ⚠️ **verify** | A device with encryption (AES-256-GCM, TLS, SSH) is usually controlled for export: in the US, typically mass-market encryption (EAR category 5 part 2, often 5A992.c / 5D992.c), which may need a classification or self-classification report before export; publishing encryption source code may need a notification to the authorities (EAR 742.15(b)). Other countries (the EU's dual-use rules, the UK) have their own. Not legal advice. | Before selling or shipping abroad, check the current rules for each market (or ask an export adviser) and file what is needed. |
 
+## 5. Hardware designs and 3D models
+
+| Item | Status | What it means | Action |
+|---|---|---|---|
+| **Case and button 3D models** (user, 2026-12-28) | ⚠️ | **All open source**, so people can print, remix and show their own colours, cases and button designs. Sold colours and button packs are printed on demand by a service; anyone may print the same files. Which licence is still to choose. | Choose the licence, then put it beside the model files. |
+| **Printed cases sold with or for the device** | ⚠️ **verify** | A case around a lithium battery is safer, and easier through product safety checks, in a flame-retardant material. PETG and ASA, the planned materials, are usually not rated (a V-0 grade exists for some); PLA is not. | Before selling cases, check the service's materials for a flame rating and what the device's safety testing asks of the case. |
+
 ## Before the first sale
 
 - [ ] Rev 1 uses the RM2 module (BTstack license, radio certification).
@@ -138,6 +145,7 @@ are addresses, not our labels.
 - [ ] FCC/CE and other regional testing done for the device (including NFC at 13.56 MHz), and for the LoRa module if sold.
 - [ ] Wireless charging: WPC (Qi) certification, or no "Qi" name or logo.
 - [ ] MIFARE trademark wording and Crypto-1 patent check.
+- [ ] Licence chosen for the case and button models; sold cases in a material that passes the safety checks.
 - [ ] Product name and trademark use checked ("Almanac", "Meshtastic", "Bluetooth", "Wi-Fi", microSD logo).
 - [ ] NTP vendor zone.
 - [ ] Battery, RoHS, WEEE and safety paperwork.

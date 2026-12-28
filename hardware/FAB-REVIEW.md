@@ -42,9 +42,11 @@ none real:
 
 ## Watch when ordering
 
-- **Low stock:** the battery and Qi JST PH connector (C295747, hand-fitted) has **27** at LCSC: you need 10 for
-  5 boards. Order it early. The slot socket (C4808067) has 50, and TPS61160 (U6) 510: enough.
-- **36 extended part kinds** on the main board's BOM (about $3 each in setup fees), 1 on the slot board.
+- **Low stock:** the battery and Qi JST PH connector (C295747, hand-fitted) has **27** at LCSC: you need 4 for
+  the 2 assembled boards (10 for all 5). Order it early. The slot socket (C4808067) has 50, and TPS61160 (U6) 510: enough.
+- **36 extended part kinds** on the main board's BOM, 1 on the slot board. 12 of the 36 are JLCPCB "preferred"
+  parts with no fee on Economic assembly; the other 24 cost $3.07 each (about $74). **Assemble 2 of the 5
+  boards** (user, 2026-12-28): the fees stay the same, the parts for 3 boards (about $83) are saved.
 - **Placement preview:** the 52 parts in `rev0/fab/orientation_check.csv`, and the slot socket's mouth to the top
   edge.
 - **Slot board:** Standard assembly (castellations), and no rail on the socket's side (`rev0/ORDERING.md` section 5).

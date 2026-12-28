@@ -4845,3 +4845,16 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
 - **For the user to review**: the TPS63802 loop, J1 / BAT_CONN and the charger's thermal pad (§10's list as it
   applies to Rev 0, where the module carries the RP2350's regulator, QSPI, RM2 and USB). Details in
   `hardware/rev0/README.md` "Routing".
+
+## 2026-12-28: assemble 2 Rev 0 boards; cases and buttons printed, models open source (user)
+- **Rev 0: JLCPCB assembles 2 of the 5 boards** (and 2 slot boards). Two are enough for testing; the feeder fees are
+  the same for any quantity ($3.07 per non-preferred extended kind on Economic, 24 kinds, about $74; 12 more are
+  "preferred" and free), so the saving is the parts for 3 boards, about $83. **The NFC parts stay with JLCPCB**, not
+  hand-fitted: a fault in NFC must not be blamed on hand soldering. `hardware/rev0/ORDERING.md`.
+- **Cases:** the user prints the first Rev 1 cases in **PETG and/or ASA** (both survive falls better than PLA; ASA
+  looks smoother). Later, **colours and variants are sold separately and printed and shipped by a service** (Slant 3D
+  offers PETG, not ASA, so the colours offered there are ones that look good in PETG). **Swappable button packs** in
+  other colours, printed the same way. **The models must print without supports**: services charge for, or refuse,
+  support removal.
+- **All 3D models (case, buttons) are open source**, so people can show off their own colours, cases and button
+  designs. The licence is still to choose (`docs/licensing.md` section 5).
