@@ -7,6 +7,8 @@ board. Every file named here is in `hardware/rev0/fab/`, made from the board app
 
 - [ ] **The files match the board.** If anything changed in the board or schematic since the files were made,
       make them again (section 7) before ordering.
+- [ ] **Read the pre-order review**, `hardware/FAB-REVIEW.md` (2026-12-28): what was checked, and what to watch.
+- [ ] **Order the battery connector early** (JST PH, LCSC C295747): only 27 were in stock on 2026-12-28.
 - [ ] **Read the earlier checks** in `README.md` ("Routing" and the sourcing part) if you want the reasons
       behind any choice.
 

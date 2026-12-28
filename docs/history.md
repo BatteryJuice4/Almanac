@@ -1582,3 +1582,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `jlc_cpl.py` now places each part by its body's centre (Fab outline), which also moved J5, J6 and U15 on the main
    board's CPL; ORDERING.md section 5 lists what differs (2 layers, 1.0 mm, castellated, Standard assembly, rails
    kept off the socket's side).
+50. **Pre-order review of both boards and their fab files** (2026-12-28, user): `hardware/FAB-REVIEW.md`. Fixed: U15
+   was the TFDU4101-TT3 (taped for top view) on a side-view footprint, now the TR3 (C222419); "Almanac Rev 0
+   2026-12" on the back silkscreen; the board's footprints synced with the schematic (DNP, board-only, fields).
+   Every LCSC number looked up (stock for 5 boards), CPL positions checked against the pads, fab files made again
+   and compared. Verdict: ready to order.

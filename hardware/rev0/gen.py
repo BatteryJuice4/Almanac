@@ -56,7 +56,7 @@ _SOURCING = {
     ("U10", "U12", "U13", "U16"): _src("C2681320"), ("U17", "U18"): _src("C6059", "74LVC125APW,118"),
     "U7": _src("C5366550", "RV-3032-C7-32.768KHZ-2.5PPM-TA-QA", "the grade LCSC stocks: fine for Rev 0"),
     "U14": _src("C141632", hand=True),  # through-hole
-    "U15": _src("C52862", note="Vishay marks it not for new designs: fine for Rev 0"),
+    "U15": _src("C222419", "TFDU4101-TR3", note="TR3: taped for side-view mounting (data sheet 81288 rev 2.5); Vishay marks it not for new designs: fine for Rev 0"),
     # semiconductors
     ("Q7", "Q8"): _src("C8545"), "D29": _src("C19077500"), ("D3", "D26", "D27", "D28"): _src("C20615805", "H5VLD3B", "preferred: 5 V two-way, 50 nA; was PESD5V0S1BA"),
     "D21": _src("C73929", "IR26-21C/L110/TR8", "Everlight 940 nm, 65 mA DC: R44's ~130 mA pulses at the carrier's "
@@ -1291,7 +1291,7 @@ def block9(path, page):
     # on VCC1). Always powered: shut down by SD (pulled up 100k in block 2, < 1 uA); TXD is GP14, ignored
     # while shut down.
     u15 = (213.36, 139.7)
-    s.symbol(T, "U15", "TFDU4101", u15, props={"MPN": "TFDU4101-TT3", "Note": "side-view footprint (Vishay Fig. 4): "
+    s.symbol(T, "U15", "TFDU4101", u15, props={"MPN": "TFDU4101-TR3", "Note": "side-view footprint (Vishay Fig. 4): "
              "lenses at the top edge, beside the remote's LED"},
              ref_at=(u15[0] - 2.54, u15[1] - 12.7), val_at=(u15[0] + 5.08, u15[1] - 12.7))
     s.term(T, u15, "6", "label", "IRDA_VCC1", length=7.62)
