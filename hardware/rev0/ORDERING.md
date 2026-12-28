@@ -81,7 +81,7 @@ board. Every file named here is in `hardware/rev0/fab/`, made from the board app
 | J2 2-pin header (current meter) | LCSC C42431798 | on the back |
 | U14 TSOP38238 (IR receiver) | LCSC C141632 | through-hole |
 | BZ1 CUI CMT-8504-100-SMT (buzzer) | LCSC C22359707 | on the back |
-| J9 the slot board | section 5 | |
+| J9 the slot board, with its socket | section 5 | |
 
 **Not fitted on purpose** (leave empty): C29, D16-D20, SW12-SW16.
 
@@ -90,12 +90,29 @@ LCSC parts can be ordered at lcsc.com in the same week, so they ship with JLCPCB
 
 ## 5. The slot board (`hardware/slot`), a separate PCB order
 
-- It is a small 30 x 15 mm, 2-layer, **1.0 mm** board with **castellated holes**. Turn on JLCPCB's castellated
-  option.
-- **Its Gerbers aren't made yet.** Ask Claude for them, and for the slot board's own review, before ordering it.
-  Its README says it has not been reviewed by you yet.
-- Its socket, the Samtec HSEC8-120 (LCSC C4808067), is soldered on by hand: first the socket to the slot board,
-  then the slot board onto the main board's back.
+Its review is in `hardware/slot/README.md`. **Review it in KiCad yourself first** (`hardware/slot/slot.kicad_pro`):
+it's small, two layers, one socket.
+
+1. In the same JLCPCB cart, start a second PCB: **Add gerber file**, `hardware/slot/fab/gerbers.zip`.
+2. Settings:
+
+   | Setting | Choose |
+   |---|---|
+   | Layers | **2** |
+   | Dimensions | 30 x 15 mm (read from the file) |
+   | PCB qty | 5 |
+   | PCB thickness | **1.0 mm** (not 1.6: the socket's height is worked out for 1.0) |
+   | Surface finish | the same as the main board; ENIG makes the half holes solder best |
+   | **Castellated holes** | **Yes** (adds a fee). If it asks how many edges: 3 |
+   | Via covering | Tented |
+   | Min via hole / diameter | 0.3 mm / 0.6 mm |
+   | Min track / spacing | 0.15 mm / 0.15 mm |
+
+3. No assembly: you solder the socket. If you'd rather JLCPCB fit it (0.8 mm pitch, 40 pins), ask Claude for a
+   BOM and CPL. It's an extended part, about $3 setup plus assembly.
+4. The socket: **Samtec HSEC8-120-01-L-RA**, LCSC C4808067 (or Samtec/DigiKey). Buy one per board plus a spare.
+5. Fitting: solder the socket to the slot board first, then the slot board onto the main board's back at J9
+   (hot air, or an iron on each half hole).
 
 ## 6. Other things to buy for bring-up
 

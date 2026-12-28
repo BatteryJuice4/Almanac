@@ -1574,3 +1574,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    kicad-happy's Gerber analyzer (complete, 80 x 130 mm, 1378 vias).
    `hardware/rev0/ORDERING.md`: the ordering checklist. Fixed on the way: the side keys SW1/SW4/SW8 carried the front
    keys' part number; now Omron B3U-3000P, LCSC C963349, as their footprint (schematic and `gen.py`).
+48. **Slot board reviewed and its Gerbers made** (2026-12-28): ERC, DRC and parity clean (footprint fields synced);
+   every kicad-happy analyzer, findings accepted in `hardware/slot/README.md`; castellations checked against JLCPCB's
+   rules; `hardware/slot/fab/gerbers.zip` (`jlc_gerbers.sh` now handles 2-layer boards); ordering steps in
+   `hardware/rev0/ORDERING.md` section 5.

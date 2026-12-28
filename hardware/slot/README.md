@@ -27,4 +27,25 @@ the edge; six short pieces it ran *outside* the board edge between neighbouring 
 0.6 mm inside. Rules for this board: copper to edge 0.3 mm (JLCPCB's minimum for a routed edge; castellations put
 copper at the edge by design) and one thermal spoke allowed (three edge pads can only get one). **DRC: 0
 violations, 0 unconnected.** ERC 0; kicad-happy: "VBAT has no declared source" (it only passes through from the
-main board) and the BOM notes. Not reviewed by the user, not ordered.
+main board) and the BOM notes.
+
+**Review and fab files (2026-12-28).** ERC 0; DRC 0 violations, 0 unconnected, and schematic parity now clean too
+(the footprints were given the symbols' MPN, LCSC, Fit and Note fields). kicad-happy, every analyzer: schematic,
+PCB (`--full`), cross-check, EMC, thermal, SPICE, Gerbers. Nothing blocks ordering; accepted, with reasons:
+- *PM-002 (J1 over the edge, J2 at the edge):* by design: the socket's mouth overhangs 0.30 mm (Samtec's layout),
+  and castellations are at the edge.
+- *EMC GP-001 / RP-001 (signals without a plane under them, layer changes without a ground via), CK-003 (X_SCK near
+  the connectors):* a 2-layer board whose lower half is all fan-out on both layers. The tracks are 6-10 mm long,
+  the signals slow (I2C, UART, SPI at a few MHz), GND is one piece on both layers with 19 vias, and the
+  board is a connector to a connector. Heuristic findings: no change.
+- *CC-002 (0.15 mm signals), TE-001 (no test points; the castellations are the probe points), FD-001 (no
+  fiducials: a bare board, the socket fitted by hand), RS-001 (VBAT passes through from the main board),
+  DS-002 / SS-002 (J2 is the board's own edge, so it has no part number).*
+- Thermal: no part dissipates power. SPICE: no circuits to simulate. Gerbers: complete, 30 x 15 mm, 2 layers;
+  40 plated 0.6 mm half holes, 2 plated 0.81 mm (the socket's tabs), 2 unplated 1.4 mm (its posts), 19 vias.
+- Castellations against JLCPCB's rules: 0.6 mm holes at 1.27 mm, so 0.67 mm between them (their minimum is
+  0.6 mm hole and 0.6 mm gap; one of their guides says 0.5 mm); the nearest is 1.7 mm from a corner (minimum 1.0 mm).
+- Not done: a datasheet sync (only Samtec's drawing, already used for the footprint) and the lifecycle check.
+
+**Fab files:** `hardware/tools/jlc_gerbers.sh hardware/slot/slot.kicad_pcb hardware/slot/fab` writes `fab/gerbers/`
+and `fab/gerbers.zip`. Ordering: `../rev0/ORDERING.md` section 5. Not reviewed by the user yet.

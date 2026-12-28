@@ -127,15 +127,59 @@
 				)
 			)
 		)
-		(property "Description" "Samtec HSEC8-120-01-L-RA / -S-RA right-angle card-edge socket, 2x20, 0.8 mm, 1.6 mm card; land pattern from Samtec's recommended PCB layout HSEC8-1XX-XX-X-RA-XX-XX rev AA"
+		(property "Description" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1b8d489c-c285-43b3-a588-ffb979e9d4f2")
+			(uuid "b122a1fa-77e7-4d81-9846-4429724a5c5f")
 			(effects
 				(font
-					(size 0.8 0.8)
+					(size 1.27 1.27)
 					(thickness 0.12)
+				)
+			)
+		)
+		(property "MPN" "HSEC8-120-01-L-RA-TR"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "98c64e39-ff75-4699-8aed-93908578bcc5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fit" "hand"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6275f097-434f-4c96-a3a3-41d74fb75fae")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "final board: HSEC8-120-01-S-RA (30 u-inch gold); pin order in docs/expansion.md"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "32d093b7-2faa-4512-ae7d-59268d7120f6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C4808067"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1ed2102d-fcb0-4e96-ac3e-b2a1b67daf36")
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
@@ -559,7 +603,7 @@
 				)
 			)
 		)
-		(property "Description" "Almanac slot board edge: 40 castellated pads, 1.27 mm, around a 30 x 15 mm board (hardware/slot)"
+		(property "Description" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -568,6 +612,17 @@
 				(font
 					(size 0.8 0.8)
 					(thickness 0.12)
+				)
+			)
+		)
+		(property "Note" "the board's own edge: soldered to the main board's J9 (almanac:SlotBoard_Land_40)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a385aa85-5cfe-41e8-9ecd-fda427fd7335")
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
