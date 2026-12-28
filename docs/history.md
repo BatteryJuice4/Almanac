@@ -1594,3 +1594,6 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 52. **Hardware licences** (2026-12-28, user): board designs CERN-OHL-S-2.0 (`hardware/LICENSE`), case and button
    models CC BY-SA 4.0 (`hardware/case/LICENSE`, `hardware/case/README.md` with the support-free rules); scope in
    `hardware/NOTICE.md`; README, CLAUDE.md §9 and `docs/licensing.md` updated. Texts from SPDX's license list.
+53. **Rev 1 silkscreen plan and the logo** (2026-12-28, user): Source Location on Rev 1's silkscreen, the logo on
+   the final sellable board (CLAUDE.md §10); name and logo kept outside the open licences (`hardware/NOTICE.md`,
+   `docs/licensing.md` section 3).

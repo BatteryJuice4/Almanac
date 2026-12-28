@@ -18,3 +18,7 @@ Pimoroni and Raspberry Pi belong to their owners; footprints drawn from a maker'
 
 **On products:** CERN-OHL-S asks that boards made from these designs say where their source is, where practical.
 Rev 1's silkscreen will carry the Source Location; Rev 0 (a test board) has only its name and revision.
+
+**The name and logo are not licensed.** Neither licence gives rights to the Almanac name or logo (the logo is not
+designed yet; it will go on the final, sellable board). You may say your design is based on Almanac, but a board,
+case or button you change and sell must not carry the Almanac logo or be sold as an Almanac.

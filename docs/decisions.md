@@ -4859,3 +4859,9 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
 - **All 3D models (case, buttons) are open source**, so people can show off their own colours, cases and button
   designs: **CC BY-SA 4.0** (`hardware/case/LICENSE`). **The board designs: CERN-OHL-S-2.0** (`hardware/LICENSE`;
   scope in `hardware/NOTICE.md`; the generating scripts stay GPL-3.0-or-later). User, 2026-12-28.
+
+## 2026-12-28: Rev 1's silkscreen and the logo (user)
+- **Rev 1's silkscreen carries the Source Location**, `github.com/BatteryJuice4/Almanac`, with the name and revision
+  (CERN-OHL-S asks for it where practical).
+- **The Almanac logo** (to design) goes on the **final, sellable board** once the device is sold. The open licences
+  don't cover the name or logo (`hardware/NOTICE.md`), so changed designs sold by others can't carry it.

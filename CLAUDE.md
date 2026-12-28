@@ -540,6 +540,9 @@ Resolved:
 - **Rev 1 — full main board (4-layer).** Bare RP2350B + RM2 + W25Q128 flash + APS6404L
   PSRAM, buttons on direct GPIO with a diode-OR wake line, production display. Start from Raspberry Pi's published RP2350 reference/minimal design and copy its
   layout for the core-voltage regulator, crystal, flash, and USB as closely as possible.
+  **Silkscreen (user, 2026-12-28):** the name and revision, and the **Source Location**
+  `github.com/BatteryJuice4/Almanac` (CERN-OHL-S asks for it; `hardware/NOTICE.md`). The **Almanac logo** (not
+  designed yet) goes on the **final, sellable board** once the device is sold, after its trademark check.
 
 ### Division of labor
 **Claude Code does:**
