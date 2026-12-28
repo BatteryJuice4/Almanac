@@ -1570,3 +1570,5 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `jlc_bom.csv` (186 parts, 66 kinds), `hand_fit.csv` (24 parts, 12 kinds) and `jlc_cpl.csv`, the pick-and-place
    file from new `hardware/tools/jlc_cpl.py` (the BOM's parts only; all on the top, so Economic assembly).
    Rotations are KiCad's: 52 parts listed in `orientation_check.csv` to check in JLCPCB's preview.
+   Gerbers and drill (new `hardware/tools/jlc_gerbers.sh`): `fab/gerbers/` and `fab/gerbers.zip`, checked with
+   kicad-happy's Gerber analyzer (complete, 80 x 130 mm, 1378 vias).

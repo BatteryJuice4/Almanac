@@ -306,8 +306,12 @@ fitted (C29, D16-D20, SW12-SW16) and the fiducials are left out. Every assembled
 **Economic assembly** will do; the 18 parts on the back are all fitted by hand. Positions are in mm in KiCad's own
 coordinates, as the Gerbers are; rotations are KiCad's, uncorrected: check the 52 parts in
 `orientation_check.csv` (ICs, diodes, transistors, the thermistor, crystal and connectors J5/J6) in JLCPCB's
-placement preview, and put any correction found there in `ROT_FIX` in `jlc_cpl.py`. Run both again after any
-change to the board or schematic.
+placement preview, and put any correction found there in `ROT_FIX` in `jlc_cpl.py`.
+**Gerbers and drill:** `hardware/tools/jlc_gerbers.sh hardware/rev0/rev0.kicad_pcb hardware/rev0/fab` writes
+`fab/gerbers/` (11 layers, PTH and NPTH Excellon in mm) and `fab/gerbers.zip`, the file to upload. Checked with
+kicad-happy's Gerber analyzer: every layer and both drill files there, 80 x 130 mm, 4 layers, 1378 vias of 0.3 mm
+(its two paste warnings count vias as pads: expected). Order settings: 4 layers, 1.6 mm, min track and gap 0.15 mm,
+min hole 0.3 mm, via 0.6 mm. Run all three again after any change to the board or schematic.
 
 **Footprints (2026-12-21): every part on the board has one**, and every symbol pin has its pad (checked from the
 netlist, 233 parts). Our own, in `almanac.pretty` (made by `footprints.py`, listed in `fp-lib-table`), each from
