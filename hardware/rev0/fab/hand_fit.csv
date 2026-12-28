@@ -1,0 +1,13 @@
+Value,Designator,Quantity,Footprint,LCSC Part #,MPN,Note
+Pimoroni Pico Plus 2 W,U1,1,RaspberryPi_Pico_Common_SMD,,Pimoroni Pico Plus 2 W,from Pimoroni: soldered by hand
+Battery / Qi receiver,"J1,J10",2,JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,C295747,S2B-PH-SM4-TB(LF)(SN),
+Meter,J2,1,PinHeader_1x02_P2.54mm_Vertical,C42431798,,
+LS044Q7DH01,J3,1,Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal,,Molex 54548-1071,not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)
+Front light / NFC antenna / vibration motor,"J4,J7,J8",3,JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal,C160402,SM02B-SRSS-TB(LF)(SN),
+CPH3225A,C22,1,Seiko_CPH3225A,,CPH3225A,not at LCSC: buy from DigiKey/Mouser and fit by hand
+POWER / VOL_UP / VOL_DOWN,"SW1,SW4,SW8",3,SW_SPST_B3U-3000P,C116501,PTS810SJM250SMTRLFS,
+APP1 / APP2 / APP3 / APP4 / UP / DOWN / LEFT / RIGHT,"SW2,SW3,SW5,SW6,SW7,SW9,SW10,SW11",8,SW_SPST_PTS810,C116501,PTS810SJM250SMTRLFS,
+TSOP38238,U14,1,Vishay_MINICAST-3Pin,C141632,TSOP38238,
+CMT-8504-100-SMT,BZ1,1,MagneticBuzzer_CUI_CMT-8504-100-SMT,C22359707,CMT-8504-100-SMT-TR,
+brightness wheel,J11,1,JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal,C160403,SM03B-SRSS-TB(LF)(SN),
+module slot,J9,1,SlotBoard_Land_40,,Almanac slot board (hardware/slot),our own small board: the socket (LCSC C4808067) on it

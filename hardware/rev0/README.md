@@ -298,6 +298,17 @@ expanders, buffers, load switches, power inductors, the NFC crystal and matching
 IrDA, card socket and touch connector. `python3 hardware/tools/jlc_bom.py hardware/rev0/rev0.kicad_sch -o DIR`
 writes `jlc_bom.csv` (to upload) and `hand_fit.csv` (to buy and solder).
 
+**Assembly files (2026-12-27, after the user's layout review): `hardware/rev0/fab/`.** `jlc_bom.csv` (186 parts
+in 66 kinds), `hand_fit.csv` (24 parts in 12 kinds) and `jlc_cpl.csv`, the pick-and-place file made by
+`python3 hardware/tools/jlc_cpl.py hardware/rev0/rev0.kicad_pcb hardware/rev0/fab/jlc_bom.csv -o hardware/rev0/fab`:
+only the BOM's parts (JLCPCB refuses a placement row with no BOM line), so the hand-fitted parts, the 11 not
+fitted (C29, D16-D20, SW12-SW16) and the fiducials are left out. Every assembled part is on the top, so
+**Economic assembly** will do; the 18 parts on the back are all fitted by hand. Positions are in mm in KiCad's own
+coordinates, as the Gerbers are; rotations are KiCad's, uncorrected: check the 52 parts in
+`orientation_check.csv` (ICs, diodes, transistors, the thermistor, crystal and connectors J5/J6) in JLCPCB's
+placement preview, and put any correction found there in `ROT_FIX` in `jlc_cpl.py`. Run both again after any
+change to the board or schematic.
+
 **Footprints (2026-12-21): every part on the board has one**, and every symbol pin has its pad (checked from the
 netlist, 233 parts). Our own, in `almanac.pretty` (made by `footprints.py`, listed in `fp-lib-table`), each from
 its maker's land pattern: the TPS63802's VSON-HR 10 (TI SLVSEU9D, DLA0010A), the RV-3032-C7 (Micro Crystal

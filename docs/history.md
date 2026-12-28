@@ -1566,3 +1566,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    re-routed with fastroute (two full runs, leftovers by hand and with `reach.py`, which no longer puts a via in or
    touching an SMD pad). **DRC: 0 unconnected, 0 copper violations, no via in a pad**; parity unchanged (225); the
    second review left only accepted findings (`hardware/rev0/README.md` "Routing"). Not reviewed by the user.
+47. **Rev 0 layout approved by the user; JLCPCB assembly files** (2026-12-27): `hardware/rev0/fab/` holds
+   `jlc_bom.csv` (186 parts, 66 kinds), `hand_fit.csv` (24 parts, 12 kinds) and `jlc_cpl.csv`, the pick-and-place
+   file from new `hardware/tools/jlc_cpl.py` (the BOM's parts only; all on the top, so Economic assembly).
+   Rotations are KiCad's: 52 parts listed in `orientation_check.csv` to check in JLCPCB's preview.
