@@ -97,6 +97,8 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   spring contacts; speakers on PicoBlade J102/J103; the thumbwheel RV1 (Alps RK10J) on the board at y 30, J11 not
   fitted; the receiver U14 is the side-view TSOP75238TR. Rev 0 parts on reused sheets change through `kisch.PARTS`
   (`_footprint`, `_value`, `_on_board`, `_in_bom`, `_dnp`).
-- Next: the outline in KiCad from `mech.py`; the coil tab's small board; the processor sheet once the chip is chosen.
+- The coil tab (the door's small board with the spring blocks): `../coiltab`. J121 and J7 on the back, pad 1 on the
+  left seen from the front.
+- Next: the outline in KiCad from `mech.py`; the processor sheet once the chip is chosen.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

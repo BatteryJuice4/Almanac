@@ -1611,3 +1611,6 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (J7, J121), speakers 2015BOXCF (PicoBlade plugs), thumbwheel Alps RK10J on the board at y 30, SMD side-view
    receiver TSOP75238TR, loopstick SL4X30MW100T in saddles, a detent test coupon. New footprints in
    `rev0/almanac.pretty`; `tools/kisch.py` lets a later board change a reused block's part (`_footprint`, ...).
+57. **The coil tab** (2026-12-28, user): `hardware/coiltab`, the small board in Rev 1's battery door joining the coil
+   to the main board's J121 and J7 through two spring blocks (C5200667, 2.54 mm, 7.0 mm working height). Placed and
+   routed by `gen.py`; ERC 0, DRC 0 with parity; Gerbers and BOM in `fab/`. Not ordered.

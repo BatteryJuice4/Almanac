@@ -68,14 +68,16 @@ DETENT = dict(y=SHELL_END_Y - 5.0, len=2.0, depth=0.8)
 # 2026-12-28), so a battery swap leaves it in place: its four leads go to a small tab on a pedestal of the door with
 # two 2-pin spring blocks (YZ188815093P-02025-03, LCSC C5200667: 2.5 pitch, 9.3 free, 7.0 working height, 6.5 the
 # limit; through-hole), which press on gold pads on the board's back (J121 Qi, J7 NFC). The door's opening reaches
-# 7 mm below the cell for them.
+# 8.5 mm below the cell for them.
 BATTERY = dict(x0=2.0, y0=40.0, x1=55.0, y1=74.0, t=5.5)
 COIL = dict(x0=10.5, y0=42.0, x1=46.5, y1=72.0, t=1.0)          # on the door's inside: z from the back wall's inside
-DOOR = dict(x0=2.0, y0=40.0, x1=55.0, y1=81.0)                   # the opening (plus 0.4 each side), seen from the front
-CONTACT_PADS = [("J121", 18.75, 78.0), ("J7", 31.25, 78.0)]      # pad pairs' centres (2.5 pitch along x) on the back
-SPRING = dict(pitch=2.5, free=8.5, work=7.0, limit=6.5, block_w=5.0, block_d=2.0, block_h=1.5, tail=0.8)  # free:
-# above its board (9.3 with the 0.8 tails; reading of the drawing to check on a sample)
-TAB = dict(w=16.5, l=4.5, t=0.8)                                 # the door's tab: both blocks, the coil's leads soldered
+DOOR = dict(x0=2.0, y0=40.0, x1=55.0, y1=82.5)                   # the opening (plus 0.4 each side), seen from the front
+CONTACT_PADS = [("J121", 18.75, 79.5), ("J7", 31.25, 79.5)]      # pad pairs' centres (2.5 pitch along x) on the back
+# The spring block's drawing (2013-09-05): pins at 2.54, housing 5.30 x 2.50 x 1.50 on a 0.5 collar, 9.3 long with
+# 0.8 tails, so 8.5 free above its board; 7.00 working height, 120 g per pin there (4.7 N on the door for four).
+SPRING = dict(pitch=2.54, free=8.5, work=7.0, limit=6.5, block_w=5.3, block_d=2.5, block_h=2.0, tail=0.8, force_g=120)
+TAB = dict(w=24.0, l=6.5, t=0.8, dy=-0.75, holes=10.5)           # hardware/coiltab: centred 0.75 above the pins' row,
+#                                                                 # 1.2 mm holes at +-10.5 on the door's pins
 
 # Bottom edge (user, 2026-12-25): USB-C centred, a speaker each side of it, the headphone jack 13 mm in from the
 # case's left side (10 mm decided; 3 mm further in for the corner screw, user 2026-12-28).
@@ -93,7 +95,7 @@ GRILLE = dict(inner=11.0, outer=24.4, z=Z_BOARD_BACK - 0.2 - 4.2 / 2)   # the sp
 # FM/AM radio (Rev 1): the AM ferrite loopstick on J120, away from the noisy parts: below the battery door, left,
 # along x. Jiaxin SL4X30MW100T (AN383 Table 17, for portable radios): a 4 x 30 mm rod, about 6 across its winding.
 # Held in two printed saddles from the back wall, 0.5 mm off the board.
-LOOPSTICK = dict(x0=6.0, x1=36.0, cy=86.0, rod_d=4.0, d=6.0, z=Z_BOARD_BACK - 0.5 - 3.0)
+LOOPSTICK = dict(x0=6.0, x1=36.0, cy=87.5, rod_d=4.0, d=6.0, z=Z_BOARD_BACK - 0.5 - 3.0)
 
 
 def checks():

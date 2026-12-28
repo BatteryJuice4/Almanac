@@ -4,7 +4,7 @@ Copyright (c) 2026 Ray3. Source Location: https://github.com/BatteryJuice4/Alman
 
 | What | Licence |
 |---|---|
-| The board designs: KiCad projects, schematics, boards, our own symbols and footprints (`rev0/`, `slot/`, `rev0/almanac.pretty`, `rev0/lib`), their STEP exports and fab files | **CERN-OHL-S-2.0** ([LICENSE](LICENSE)) |
+| The board designs: KiCad projects, schematics, boards, our own symbols and footprints (`rev0/`, `slot/`, `coiltab/`, `rev0/almanac.pretty`, `rev0/lib`), their STEP exports and fab files | **CERN-OHL-S-2.0** ([LICENSE](LICENSE)) |
 | The 3D-printed case and button models (`case/`) | **CC BY-SA 4.0** ([case/LICENSE](case/LICENSE)) |
 | The scripts that generate or check the designs (`*.py`, `tools/`, `concept/`'s code) | GPL-3.0-or-later, like the rest of the repository ([../LICENSE](../LICENSE)) |
 

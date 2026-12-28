@@ -257,16 +257,42 @@ def alps_rk10j_reflow():
 
 
 def contact_pads_2():
-    # Two gold pads for spring contacts (the battery door's coil tab presses its pins on them; hardware/case):
-    # 2.4 mm square at 2.5 pitch, no paste, so nothing is fitted. ENIG finish.
-    pads = [pad(n, (i - 0.5) * 2.5, 0, 2.4, 2.4, layers=("F.Cu", "F.Mask"), shape="rect") for i, n in enumerate("12")]
-    footprint("ContactPads_1x02_P2.5mm", "Two 2.4 mm gold pads at 2.5 mm for spring contacts (no part fitted)",
-              "contact pad pogo spring", (-2.45, -1.2, 2.45, 1.2), (-2.7, -1.45, 2.7, 1.45), pads, attr="smd")
+    # Two gold pads for spring contacts (the battery door's coil tab presses its pins on them; hardware/coiltab):
+    # 2.0 x 2.6 at the springs' 2.54 pitch (0.54 between them), no paste, so nothing is fitted. ENIG finish. A
+    # plunger tip (0.9 across) may land 0.55 off centre along the row and 0.85 across it.
+    pads = [pad(n, (i - 0.5) * 2.54, 0, 2.0, 2.6, layers=("F.Cu", "F.Mask"), shape="rect") for i, n in enumerate("12")]
+    footprint("ContactPads_1x02_P2.54mm", "Two 2.0 x 2.6 mm gold pads at 2.54 mm for spring contacts (no part fitted)",
+              "contact pad pogo spring", (-2.27, -1.3, 2.27, 1.3), (-2.52, -1.55, 2.52, 1.55), pads, attr="smd")
+
+
+def tht_pad(num, x, y, d, drill):
+    return (f'\t(pad "{num}" thru_hole {"rect" if num == "1" else "circle"} (at {f(x)} {f(y)}) (size {f(d)} {f(d)})'
+            f' (drill {f(drill)}) (layers "*.Cu" "*.Mask"))')
+
+
+def xyz_pogo_2p():
+    # Shenzhen Xin Yang Ze YZ188815093P-02025-03 (LCSC C5200667), drawing 2013-09-05: two spring pins at 2.54 in a
+    # 5.30 x 2.50 x 1.50 housing on a 0.5 collar, tails 0.9 x 0.8 through the board; recommended holes 1.10 in
+    # 2.20 pads. 9.3 long, working height 7.00 above the board, 120 g per pin there.
+    pads = [tht_pad(n, (i - 0.5) * 2.54, 0, 2.2, 1.1) for i, n in enumerate("12")]
+    footprint("XYZ_YZ188815093P-02025_2P_P2.54mm", "Spring-pin block, 2 pins at 2.54 mm, through-hole, 7.0 mm "
+              "working height (Xin Yang Ze YZ188815093P-02025-03 drawing)", "pogo spring pin contact 2.54",
+              (-2.65, -1.25, 2.65, 1.25), (-2.9, -1.5, 2.9, 1.5), pads, attr="through_hole")
+
+
+def coiltab_lead_pads():
+    # The coil tab's four solder pads for the coil's leads (hardware/coiltab): 1.4 x 1.8 above each spring pin,
+    # Qi's pair on the left, NFC's on the right (pins 1-4 as the springs' order, left to right).
+    xs = (-7.52, -4.98, 4.98, 7.52)
+    pads = [pad(str(i + 1), x, 0, 1.4, 1.8, layers=("F.Cu", "F.Mask")) for i, x in enumerate(xs)]
+    footprint("CoilTab_LeadPads", "Four 1.4 x 1.8 mm pads for the coil's leads on the coil tab (soldered by hand)",
+              "solder pad wire coil", (-8.22, -0.9, 8.22, 0.9), (-8.47, -1.15, 8.47, 1.15), pads, attr="smd")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for fn in (rv3032_c7, tps63802_dla, tfdu4101_side, cph3225a, hsec8_120_ra, slot_board_castellated_40,
-               slot_board_land_40, texas_dsbga6_yff, tsop75_side, alps_rk10j_reflow, contact_pads_2):
+               slot_board_land_40, texas_dsbga6_yff, tsop75_side, alps_rk10j_reflow, contact_pads_2,
+               xyz_pogo_2p, coiltab_lead_pads):
         fn()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.kicad_mod"))))

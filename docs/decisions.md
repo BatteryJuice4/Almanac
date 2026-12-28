@@ -4911,7 +4911,10 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   2-pin spring blocks (YZ188815093P-02025-03, LCSC C5200667, 2.5 mm pitch, 7.0 mm working height, through-hole,
   soldered to the tab with the coil's leads), which press on **gold pads** on the board's back: Rev 1's J121 (Qi)
   and J7 (NFC) become two pads each, no part fitted. The door's opening reaches 7 mm below the cell for them; the
-  cell's lower rib is on the door; the latch moves right of the tab. The tab is a small board still to draw (ENIG).
+  cell's lower rib is on the door; the latch moves right of the tab. The tab is a small board (ENIG): drawn the same
+  day, `hardware/coiltab`, 24 x 6.5 mm, 0.8 mm. Its spring blocks' drawing gives a **2.54 mm** pitch (the pads on
+  the main board follow: `ContactPads_1x02_P2.54mm`) and **120 g per pin**: about 4.7 N on the door for the four,
+  for the latch to hold (lighter pins as the fallback). The door's opening now reaches 8.5 mm below the cell.
 - **Speakers: Xinghuaxin 2015BOXCF-2P1.25** (LCSC C49247025, 8 ohm 1 W, 20 x 15 x 4.2, 609 in stock). Its drawing
   shows the openings on a 20 mm side, so each lies with that side along the bottom edge into a short duct to the
   grille (check the port on a sample). It comes with a 1.25 mm plug on 120 mm leads: **J102/J103 become Molex

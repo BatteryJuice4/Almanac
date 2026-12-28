@@ -1,0 +1,717 @@
+(kicad_pcb
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(general
+		(thickness 0.8)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(layers
+		(0 "F.Cu" signal)
+		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
+		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
+		(1 "F.Mask" user)
+		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
+		(25 "Edge.Cuts" user)
+		(27 "Margin" user)
+		(31 "F.CrtYd" user "F.Courtyard")
+		(29 "B.CrtYd" user "B.Courtyard")
+		(35 "F.Fab" user)
+		(33 "B.Fab" user)
+		(39 "User.1" user)
+		(41 "User.2" user)
+		(43 "User.3" user)
+		(45 "User.4" user)
+	)
+	(setup
+		(pad_to_mask_clearance 0)
+		(allow_soldermask_bridges_in_footprints no)
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(covering
+			(front no)
+			(back no)
+		)
+		(plugging
+			(front no)
+			(back no)
+		)
+		(capping no)
+		(filling no)
+		(pcbplotparams
+			(layerselection 0x00000000_00000000_55555555_5755f5ff)
+			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
+			(disableapertmacros no)
+			(usegerberextensions no)
+			(usegerberattributes yes)
+			(usegerberadvancedattributes yes)
+			(creategerberjobfile yes)
+			(dashed_line_dash_ratio 12)
+			(dashed_line_gap_ratio 3)
+			(svgprecision 4)
+			(plotframeref no)
+			(mode 1)
+			(useauxorigin no)
+			(pdf_front_fp_property_popups yes)
+			(pdf_back_fp_property_popups yes)
+			(pdf_metadata yes)
+			(pdf_single_document no)
+			(dxfpolygonmode yes)
+			(dxfimperialunits yes)
+			(dxfusepcbnewfont yes)
+			(psnegative no)
+			(psa4output no)
+			(plot_black_and_white yes)
+			(sketchpadsonfab no)
+			(plotpadnumbers no)
+			(hidednponfab no)
+			(sketchdnponfab yes)
+			(crossoutdnponfab yes)
+			(subtractmaskfromsilk no)
+			(outputformat 1)
+			(mirror no)
+			(drillshape 1)
+			(scaleselection 1)
+			(outputdirectory "")
+		)
+	)
+	(footprint "almanac:CoilTab_LeadPads"
+		(layer "F.Cu")
+		(uuid "31fb1333-56ca-49a8-82cf-c4ae20f5e453")
+		(at 100 97.7)
+		(descr "Four 1.4 x 1.8 mm pads for the coil's leads on the coil tab (soldered by hand)")
+		(tags "solder pad wire coil")
+		(property "Reference" "J3"
+			(at 0 -1.95 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "d1910011-11a7-4a25-97a1-99931abe372c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "coil leads"
+			(at 0 1.95 0)
+			(layer "F.Fab")
+			(uuid "078d50b2-e5fe-4869-860f-30f82c859f5c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5f68f83d-51b5-41cc-b399-55a91b42f2a2")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "466ea055-6fe1-4ef3-ba92-422fa8076d46")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Note" "solder pads: 1-2 the Qi coil (TDK WR222230-26M8-G), 3-4 the NFC loop"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "fc124291-7867-4bd7-ac69-4dafdb7ca947")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(path "/a3565438-49db-5629-be2b-74f97322af06")
+		(attr smd exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -8.47 -1.15)
+			(end 8.47 1.15)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "37844421-3e7c-4427-923a-62b84061e7d6")
+		)
+		(fp_rect
+			(start -8.22 -0.9)
+			(end 8.22 0.9)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "adb10a8a-0691-4fbb-930d-2ef682f28b5f")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "85cad94b-21a9-43ab-9387-0b420a01e6eb")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.08)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -7.52 0)
+			(size 1.4 1.8)
+			(layers "F.Cu" "F.Mask")
+			(roundrect_rratio 0.25)
+			(net "/QI_COIL")
+			(uuid "f38fbb59-9034-4fbb-88d8-b0f3b963e3f1")
+		)
+		(pad "2" smd roundrect
+			(at -4.98 0)
+			(size 1.4 1.8)
+			(layers "F.Cu" "F.Mask")
+			(roundrect_rratio 0.25)
+			(net "/QI_AC2")
+			(uuid "1fc311e0-9cf5-482d-87fb-bb2bf8398841")
+		)
+		(pad "3" smd roundrect
+			(at 4.98 0)
+			(size 1.4 1.8)
+			(layers "F.Cu" "F.Mask")
+			(roundrect_rratio 0.25)
+			(net "/NFC_ANT1")
+			(uuid "23014664-65b8-4ca4-b4d9-921dcd493c8b")
+		)
+		(pad "4" smd roundrect
+			(at 7.52 0)
+			(size 1.4 1.8)
+			(layers "F.Cu" "F.Mask")
+			(roundrect_rratio 0.25)
+			(net "/NFC_ANT2")
+			(uuid "87f99c0e-8390-446b-a974-e69db6a55fef")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "almanac:XYZ_YZ188815093P-02025_2P_P2.54mm"
+		(layer "F.Cu")
+		(uuid "5a9e23ad-92ac-4f03-862e-0e55ac627e6d")
+		(at 93.75 100.5)
+		(descr "Spring-pin block, 2 pins at 2.54 mm, through-hole, 7.0 mm working height (Xin Yang Ze YZ188815093P-02025-03 drawing)")
+		(tags "pogo spring pin contact 2.54")
+		(property "Reference" "J1"
+			(at 0 -2.3 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "d552722a-850e-40c1-9f6f-bcdc20d54e4a")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "Qi coil"
+			(at 0 2.3 0)
+			(layer "F.Fab")
+			(uuid "6ab2c2ed-e8e5-4d29-9a3f-7f27dc5d505a")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "27c4d079-7a53-40c4-b3de-a45d755aa764")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a80ede00-1c1c-42fc-ac78-00cf305a4dbb")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "MPN" "YZ188815093P-02025-03"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "aa0dd05b-b9f5-42ed-8fad-dd0946544f29")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5200667"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "ec213953-45e9-4750-9cf1-104f963abc46")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fit" "hand"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "acea8222-d9b1-4bec-ab85-9c32eeba17d4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "2 spring pins at 2.54, 7.0 mm working height, 120 g each; through-hole"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "3fa64e73-c76e-43c2-b0b8-986fafaffbe8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(path "/9aa60b5b-d10c-5f9d-bfcc-23b1828b0247")
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -2.9 -1.5)
+			(end 2.9 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "5b121e8f-399f-44cf-a805-59b6fb88308c")
+		)
+		(fp_rect
+			(start -2.65 -1.25)
+			(end 2.65 1.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "8e2131a0-f932-42da-9b8d-f558bf439d26")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "e52e07d3-ddc6-41cc-b175-e32594d65fcd")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.08)
+				)
+			)
+		)
+		(pad "1" thru_hole rect
+			(at -1.27 0)
+			(size 2.2 2.2)
+			(drill 1.1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/QI_COIL")
+			(uuid "8fa152ea-8c04-4931-a410-4341214a1d08")
+		)
+		(pad "2" thru_hole circle
+			(at 1.27 0)
+			(size 2.2 2.2)
+			(drill 1.1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/QI_AC2")
+			(uuid "c89ebeca-ec19-4d76-9187-e8cfb9d92aad")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "almanac:XYZ_YZ188815093P-02025_2P_P2.54mm"
+		(layer "F.Cu")
+		(uuid "e17ae2c5-c02a-43c4-b5ed-3431db37d3a3")
+		(at 106.25 100.5)
+		(descr "Spring-pin block, 2 pins at 2.54 mm, through-hole, 7.0 mm working height (Xin Yang Ze YZ188815093P-02025-03 drawing)")
+		(tags "pogo spring pin contact 2.54")
+		(property "Reference" "J2"
+			(at 0 -2.3 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "78b68fa4-8d17-49d1-987f-7fb936410d5e")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "NFC loop"
+			(at 0 2.3 0)
+			(layer "F.Fab")
+			(uuid "0466b0e4-75bd-458d-9e06-b31b01917d29")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1a922d14-5b20-4690-a07c-04e0ba98aab8")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8cd86628-0703-4f1a-a1c9-27a121b4b6b0")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "MPN" "YZ188815093P-02025-03"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "4282712b-0297-49a3-9a52-dbb7b37f19b5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5200667"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "52d64b7e-343f-4db1-8f2c-a7fe6c213236")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fit" "hand"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "8088c399-37d3-4e30-887c-bf2d1de3241e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "2 spring pins at 2.54, 7.0 mm working height, 120 g each; through-hole"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "122f530c-510d-41ef-b54b-ff7c241a6ffa")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(path "/19f4c5e8-de0d-5dfb-aa7c-fb21b6058f60")
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -2.9 -1.5)
+			(end 2.9 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "6d355597-b308-4f69-a4c1-4c69291f47be")
+		)
+		(fp_rect
+			(start -2.65 -1.25)
+			(end 2.65 1.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "bbadc3e1-232c-4784-ae94-2762276457dd")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "7f707b0a-c4a7-41ee-b054-b1c6391a2432")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.08)
+				)
+			)
+		)
+		(pad "1" thru_hole rect
+			(at -1.27 0)
+			(size 2.2 2.2)
+			(drill 1.1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/NFC_ANT1")
+			(uuid "6040417b-24f0-4427-91a2-481cae029653")
+		)
+		(pad "2" thru_hole circle
+			(at 1.27 0)
+			(size 2.2 2.2)
+			(drill 1.1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/NFC_ANT2")
+			(uuid "d0539fc9-89f2-4a66-af31-9a1353e2eebf")
+		)
+		(embedded_fonts no)
+	)
+	(gr_line
+		(start 88 96)
+		(end 112 96)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "1772208a-b634-4900-ac37-d210666e8916")
+	)
+	(gr_line
+		(start 88 102.5)
+		(end 88 96)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "20577bb0-9a8f-4689-8581-22cebc112600")
+	)
+	(gr_circle
+		(center 89.5 100.5)
+		(end 90.1 100.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "ec0c8db8-187d-441f-b5fd-b7003a1cdf4e")
+	)
+	(gr_circle
+		(center 110.5 100.5)
+		(end 111.1 100.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "376bcb8d-f681-4cc0-9c57-fc615ca78f67")
+	)
+	(gr_line
+		(start 112 96)
+		(end 112 102.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "e8ad2100-e252-488d-9d89-c526a4ba70cc")
+	)
+	(gr_line
+		(start 112 102.5)
+		(end 88 102.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "a46fe987-1688-4d53-a1c3-a7b32cd5dfb9")
+	)
+	(gr_text "1"
+		(at 90.58 100.5 0)
+		(layer "F.SilkS")
+		(uuid "a606e070-6730-4f75-8c0a-70520b4e6857")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "1"
+		(at 103.08 100.5 0)
+		(layer "F.SilkS")
+		(uuid "5da749dd-4083-41b8-aea9-be5af3687fb3")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "CERN-OHL-S-2.0"
+		(at 95 98.35 0)
+		(layer "B.SilkS")
+		(uuid "11f842ec-f4ba-440b-9f59-dff93e30a6bd")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "github.com/BatteryJuice4/Almanac"
+		(at 100 97 0)
+		(layer "B.SilkS")
+		(uuid "a0e3ff38-d507-4a10-9bb0-6d6746aa51b2")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "Almanac"
+		(at 100 101 0)
+		(layer "B.SilkS")
+		(uuid "2693c500-dc6f-4999-b94e-62d242b42fcf")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "coil tab 0.1"
+		(at 106 98.35 0)
+		(layer "B.SilkS")
+		(uuid "65b85905-6d3e-4eca-87e9-735bba6f0c6d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "Qi"
+		(at 93.75 99.4 0)
+		(layer "F.Fab")
+		(uuid "1ac5827c-9314-4cf8-9537-0bda45e9f96c")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "NFC"
+		(at 106.25 99.4 0)
+		(layer "F.Fab")
+		(uuid "cb8c9a1f-2ca3-4ca4-a276-15ba5ae10e1e")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.15)
+			)
+		)
+	)
+	(segment
+		(start 104.98 97.7)
+		(end 104.98 100.5)
+		(width 0.8)
+		(layer "F.Cu")
+		(net "/NFC_ANT1")
+		(uuid "ca876448-c6e0-4c8c-a066-17d4ff726097")
+	)
+	(segment
+		(start 107.52 97.7)
+		(end 107.52 100.5)
+		(width 0.8)
+		(layer "F.Cu")
+		(net "/NFC_ANT2")
+		(uuid "3187501e-be89-4650-ab12-599be83c7574")
+	)
+	(segment
+		(start 95.02 97.7)
+		(end 95.02 100.5)
+		(width 0.8)
+		(layer "F.Cu")
+		(net "/QI_AC2")
+		(uuid "32222a02-eb25-481d-84be-6444d5faf090")
+	)
+	(segment
+		(start 92.48 97.7)
+		(end 92.48 100.5)
+		(width 0.8)
+		(layer "F.Cu")
+		(net "/QI_COIL")
+		(uuid "ed7a33ff-d030-4acd-a58c-dff0ab89272e")
+	)
+	(embedded_fonts no)
+)

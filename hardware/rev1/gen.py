@@ -73,7 +73,8 @@ _SOURCING = {
     # Sheet 12, Qi (looked up 2026-12-28)
     "U130": {"LCSC": "C45632607", "MPN": "BQ51013CRHLR"},  # E: LCSC has the Q1 grade (BQ51013CQWRHLRQ1, same RHL), 137
     # J121 and J7: gold pads, no part: the battery door's coil tab presses spring pins on them (user 2026-12-28)
-    "J121": {"Note": "two gold pads; the door's tab (2 x YZ188815093P-02025-03, LCSC C5200667) presses on them"},
+    "J121": {"Note": "two gold pads on the back, pad 1 on the left seen from the front: the coil tab's J1 "
+                     "(hardware/coiltab) presses on them"},
     ("C130", "C131"): {"LCSC": "C15195"},  # 10 nF 50 V 0402, B (BOOT)
     ("C132", "C133"): {"LCSC": "C1532"},  # 22 nF 50 V 0402, B (COMM)
     ("C134", "C135"): {"LCSC": "C1623"},  # 470 nF 25 V 0603, B (CLAMP)
@@ -99,8 +100,9 @@ _SOURCING = {
     "R105": {"LCSC": "C26083"},  # 1M 0402, B
     "R106": {"LCSC": "C25076"},  # 100 ohm 0402, B
     # Sheet 8: the NFC loop's leads on the door's tab too (user 2026-12-28)
-    "J7": {"_footprint": "almanac:ContactPads_1x02_P2.5mm", "_in_bom": False, "LCSC": "", "MPN": "",
-           "Note": "two gold pads; the door's coil tab presses spring pins on them (hardware/case/README.md)"},
+    "J7": {"_footprint": "almanac:ContactPads_1x02_P2.54mm", "_in_bom": False, "LCSC": "", "MPN": "",
+           "Note": "two gold pads on the back, pad 1 on the left seen from the front: the coil tab's J2 presses on them "
+                   "(hardware/coiltab)"},
     # Sheet 9: the receiver in the SMD side-view TSOP75238 (the TSOP38238 is 8.3 mm tall, the space 5.2), same family
     "U14": {"_footprint": "almanac:Vishay_TSOP75_SideView", "_value": "TSOP75238TR", "LCSC": "C511498",
             "MPN": "TSOP75238TR", "Note": "side view (taping TR), lens at the top edge; 3.0 mm tall"},  # E
@@ -616,7 +618,7 @@ def block12(path, page):
     # (J7): both pairs on one tab on the door with spring pins, gold pads on the board.
     j = (40.64, 99.06)
     s.symbol("Connector_Generic:Conn_01x02", "J121", "Qi coil", j,
-             footprint="almanac:ContactPads_1x02_P2.5mm", in_bom=False,
+             footprint="almanac:ContactPads_1x02_P2.54mm", in_bom=False,
              props={"Note": "gold pads: the coil (TDK WR222230-26M8-G, or one measured to match) is on the battery "
                     "door, its tab's spring pins press here (user 2026-12-28)"},
              ref_at=(j[0] - 2.54, j[1] - 5.08), val_at=(j[0] - 2.54, j[1] + 7.62))

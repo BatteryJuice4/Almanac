@@ -1,0 +1,472 @@
+(kicad_sch
+  (version 20250114)
+  (generator "eeschema")
+  (generator_version "10.0")
+  (uuid "9b3387f3-2314-584f-bf6e-91fe78d8f780")
+  (paper "A3")
+  (title_block
+  (title "Almanac coil tab (Rev 1's battery door)")
+  (date "2026-12-28")
+  (rev "0.1")
+  (company "Almanac")
+  (comment 1 "The NFC + Qi coil's leads to spring contacts on the main board's J121 and J7 (hardware/coiltab)")
+  (comment 2 "Draft: not reviewed, not ordered")
+  )
+  (lib_symbols
+(symbol "Connector_Generic:Conn_01x02"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x02"
+			(at 0 -5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x02_1_1"
+			(rectangle
+				(start -1.27 1.27)
+				(end 1.27 -3.81)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Connector_Generic:Conn_01x04"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x04"
+			(at 0 -7.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x04_1_1"
+			(rectangle
+				(start -1.27 3.81)
+				(end 1.27 -6.35)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "Pin_4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+  )
+(symbol
+  (lib_id "Connector_Generic:Conn_01x02")
+  (at 152.4 88.9 0)
+  (unit 1)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (dnp no)
+  (uuid "9aa60b5b-d10c-5f9d-bfcc-23b1828b0247")
+  (property "Reference" "J1" (at 154.94 86.36 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "Qi coil" (at 154.94 93.98 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "almanac:XYZ_YZ188815093P-02025_2P_P2.54mm" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Datasheet" "~" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "MPN" "YZ188815093P-02025-03" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C5200667" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Fit" "hand" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Note" "2 spring pins at 2.54, 7.0 mm working height, 120 g each; through-hole" (at 152.4 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (pin "1" (uuid "a64ddf17-0eaf-5c59-be90-cf406149df47"))
+  (pin "2" (uuid "4df1f72f-ec81-5731-9cd7-ddef27d3700f"))
+  (instances (project "coiltab" (path "/9b3387f3-2314-584f-bf6e-91fe78d8f780" (reference "J1") (unit 1))))
+)
+(wire (pts (xy 147.32 88.9) (xy 139.7 88.9)) (stroke (width 0) (type default)) (uuid "ddbd403e-9959-524a-b88a-5bb0095e0437"))
+(label "QI_COIL" (at 139.7 88.9 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "e45e8b62-826f-515c-87f2-b3be0a15d385"))
+(wire (pts (xy 147.32 91.44) (xy 139.7 91.44)) (stroke (width 0) (type default)) (uuid "ffe3b4a2-249e-5b63-b217-f5644c4f3b3a"))
+(label "QI_AC2" (at 139.7 91.44 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8f07e7a5-3713-5c5c-90b1-0898395ced78"))
+(symbol
+  (lib_id "Connector_Generic:Conn_01x02")
+  (at 152.4 114.3 0)
+  (unit 1)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (dnp no)
+  (uuid "19f4c5e8-de0d-5dfb-aa7c-fb21b6058f60")
+  (property "Reference" "J2" (at 154.94 111.76 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "NFC loop" (at 154.94 119.38 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "almanac:XYZ_YZ188815093P-02025_2P_P2.54mm" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Datasheet" "~" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "MPN" "YZ188815093P-02025-03" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "C5200667" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Fit" "hand" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Note" "2 spring pins at 2.54, 7.0 mm working height, 120 g each; through-hole" (at 152.4 114.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (pin "1" (uuid "e0e0fe38-f09a-5e35-9431-05ad1cf98164"))
+  (pin "2" (uuid "5cc93390-7ef6-50b2-bc56-baa4026597fe"))
+  (instances (project "coiltab" (path "/9b3387f3-2314-584f-bf6e-91fe78d8f780" (reference "J2") (unit 1))))
+)
+(wire (pts (xy 147.32 114.3) (xy 139.7 114.3)) (stroke (width 0) (type default)) (uuid "9326b402-f458-5743-9734-9b03250dab71"))
+(label "NFC_ANT1" (at 139.7 114.3 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9ed16484-9b2d-5140-b210-05a4e1a75714"))
+(wire (pts (xy 147.32 116.84) (xy 139.7 116.84)) (stroke (width 0) (type default)) (uuid "7d4b615d-57b6-5b38-80b9-257aa7ff216c"))
+(label "NFC_ANT2" (at 139.7 116.84 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "a0b4c97d-9993-5ba9-bd7b-115fe93a0466"))
+(symbol
+  (lib_id "Connector_Generic:Conn_01x04")
+  (at 101.6 101.6 0)
+  (unit 1)
+  (exclude_from_sim no)
+  (in_bom no)
+  (on_board yes)
+  (dnp no)
+  (uuid "a3565438-49db-5629-be2b-74f97322af06")
+  (property "Reference" "J3" (at 99.06 93.98 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "coil leads" (at 99.06 111.76 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "almanac:CoilTab_LeadPads" (at 101.6 101.6 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Datasheet" "~" (at 101.6 101.6 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Note" "solder pads: 1-2 the Qi coil (TDK WR222230-26M8-G), 3-4 the NFC loop" (at 101.6 101.6 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (pin "1" (uuid "1a2db757-a885-52aa-8e84-098ec47bbd36"))
+  (pin "2" (uuid "8f013945-033b-52bf-b6f7-c0b728cd04c7"))
+  (pin "3" (uuid "544aff53-5632-5b8f-8b2e-1fdfad8403b1"))
+  (pin "4" (uuid "4077ca04-cd89-5d18-98d5-98b8fcbd19bf"))
+  (instances (project "coiltab" (path "/9b3387f3-2314-584f-bf6e-91fe78d8f780" (reference "J3") (unit 1))))
+)
+(wire (pts (xy 96.52 99.06) (xy 88.9 99.06)) (stroke (width 0) (type default)) (uuid "e7b0819e-e081-59ba-927f-1146e924fd6b"))
+(label "QI_COIL" (at 88.9 99.06 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "20e1fe99-1b19-583c-8d5d-216af77c26e4"))
+(wire (pts (xy 96.52 101.6) (xy 88.9 101.6)) (stroke (width 0) (type default)) (uuid "87312726-ee9f-5d4d-a4e1-504c7e28a728"))
+(label "QI_AC2" (at 88.9 101.6 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2e91057b-38ec-51ee-8b63-7da4c6d4dfe8"))
+(wire (pts (xy 96.52 104.14) (xy 88.9 104.14)) (stroke (width 0) (type default)) (uuid "9a81143b-4dc1-50f4-9890-aa582d5977ca"))
+(label "NFC_ANT1" (at 88.9 104.14 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "77573896-c490-5bef-b2b9-bd730a6a0d7c"))
+(wire (pts (xy 96.52 106.68) (xy 88.9 106.68)) (stroke (width 0) (type default)) (uuid "2ba7ce8f-3e38-5430-8db6-61ffce76cff0"))
+(label "NFC_ANT2" (at 88.9 106.68 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "38c45c8e-878b-56bc-b81a-dcefa10ea479"))
+(text "J1 presses on the main board's J121 (Qi), J2 on J7 (NFC), pin 1 on pin 1. The coil's leads are\nsoldered to J3 by hand. No ground: the coil and the loop float here, as on the main board's plugs.\nBoard 24 x 6.5 mm, 2 layers, 0.8 mm, ENIG; it rests on the battery door's pedestal (hardware/case)." (exclude_from_sim no) (at 63.5 152.4 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "42eb0d3c-5bd2-5f16-b69e-131a286ee06e"))
+  (sheet_instances (path "/" (page "1")))
+  (embedded_fonts no)
+)

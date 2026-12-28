@@ -162,7 +162,7 @@ def back_shell():
         body -= cyl_z(X(hx), Y(hy), FIT["screw_d"], -0.1, ZB + 0.1)
         body -= cyl_z(X(hx), Y(hy), FIT["head_d"], -0.1, FIT["head_h"])
 
-    # ---- battery: an opening bevelled 45° (wider outside) for the door, reaching 7 mm below the cell for the
+    # ---- battery: an opening bevelled 45° (wider outside) for the door, reaching 8.5 mm below the cell for the
     # coil's contacts; ribs round it (the cell's lower rib is on the door)
     ix0, iy0, ix1, iy1 = door_opening(0.4)
     body -= Pos((ix0 + ix1) / 2, (iy0 + iy1) / 2, -0.01) * extrude(
@@ -271,10 +271,11 @@ def battery_door():
     z_top, xs, ty = coil_tab()
     t = M.TAB
     tx0, tx1 = (xs[0] + xs[-1]) / 2 - t["w"] / 2, (xs[0] + xs[-1]) / 2 + t["w"] / 2
-    ped = box(tx0, ty - t["l"] / 2, tx1, ty + t["l"] / 2, BACK, z_top - t["t"])
-    for x in xs:
-        ped -= box(x - 3.0, ty - 1.2, x + 3.0, ty + 1.2, BACK, z_top)
-    for x in (tx0 + 1.2, tx1 - 1.2):
+    tyc = ty - t["dy"]                                                     # case Y is up: the tab's centre
+    ped = box(tx0, tyc - t["l"] / 2, tx1, tyc + t["l"] / 2, BACK, z_top - t["t"])
+    for x in xs:                                                            # under the pins: their tails' solder
+        ped -= box(x - 2.6, ty - 1.4, x + 2.6, ty + 1.4, BACK, z_top)
+    for x in ((xs[0] + xs[-1]) / 2 - t["holes"], (xs[0] + xs[-1]) / 2 + t["holes"]):
         ped += cyl_z(x, ty, 1.0, z_top - t["t"], z_top - 0.05)
     door += ped
     return door
@@ -326,14 +327,16 @@ def stand_ins():
     z_top, xs, ty = coil_tab()
     t, sp = M.TAB, M.SPRING
     mx = (xs[0] + xs[-1]) / 2
-    s["coil tab"] = box(mx - t["w"] / 2, ty - t["l"] / 2, mx + t["w"] / 2, ty + t["l"] / 2, z_top - t["t"], z_top)
-    for x in (mx - t["w"] / 2 + 1.2, mx + t["w"] / 2 - 1.2):              # its locating holes, on the door's pins
+    tyc = ty - t["dy"]
+    s["coil tab"] = box(mx - t["w"] / 2, tyc - t["l"] / 2, mx + t["w"] / 2, tyc + t["l"] / 2, z_top - t["t"], z_top)
+    for x in (mx - t["holes"], mx + t["holes"]):                           # its locating holes, on the door's pins
         s["coil tab"] -= cyl_z(x, ty, 1.2, z_top - t["t"] - 0.1, z_top + 0.1)
     for i, x in enumerate(xs):                                              # 2-pin blocks, pins at working height
         blk = box(x - sp["block_w"] / 2, ty - sp["block_d"] / 2, x + sp["block_w"] / 2, ty + sp["block_d"] / 2,
                   z_top, z_top + sp["block_h"])
         for dx in (-sp["pitch"] / 2, sp["pitch"] / 2):
             blk += cyl_z(x + dx, ty, 1.5, z_top + sp["block_h"], ZB - 1.0) + cyl_z(x + dx, ty, 0.9, ZB - 1.0, ZB)
+            blk += cyl_z(x + dx, ty, 0.9, z_top - t["t"], z_top)            # tails through the tab
         s[f"springs{i + 1}"] = blk
     w = M.WHEEL
     wx, wy = X(w["cx"]), Y(w["y"])

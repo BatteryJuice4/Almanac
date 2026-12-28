@@ -50,5 +50,5 @@ Pictures: `render/` (three.js, as the concept renders).
   SL4X30MW100T in two saddles, the TSOP75238TR receiver and TFDU4101 in the infrared notch.
 - **Detent test:** print `rev1/detent-coupon.stl` (four bay pieces, bumps 0.4 / 0.6 / 0.8 / 1.0 mm, 1 to 4 holes
   in the floor, and a cartridge edge), push the edge through each, and set `DETENT["depth"]` in `mech.py`.
-- **Open:** the coil tab's small board (to draw), and checks on samples: the speaker's port side, the spring
-  blocks' heights.
+- **Open:** checks on samples: the speaker's port side, the spring blocks' heights; whether the door's latch holds
+  the springs' 4.7 N (`../coiltab/README.md`).
