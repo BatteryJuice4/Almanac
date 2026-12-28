@@ -22,6 +22,8 @@ on gold pads on the main board's back when the door is closed: **J1 on J121 (Qi)
   the coil in the door's frame and press the tab onto the pedestal's pins.
 - **Force:** each pin pushes 120 g at working height, so the four push the door outward with about 4.7 N. The
   door's latch must hold that: try it on the first print; lighter pins (about 50 g) are the fallback.
+- **Testing:** the list for these pins (gap, latch, tips on the pads, resistance, Qi and NFC through them, battery
+  swaps) is in `../rev1/TESTING.md`.
 
 Files: `gen.py` writes `coiltab.kicad_sch` and, with `--pcb`, `coiltab.kicad_pcb` placed and routed (it refuses
 to overwrite the board without `--force`); `fab/gerbers.zip` (copper, mask, silk, outline, drill), `fab/bom.csv`,

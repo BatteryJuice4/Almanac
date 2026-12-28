@@ -1,0 +1,51 @@
+# Rev 1: what to test
+
+Checks that Rev 1 and its test case need beyond the usual bring-up (`docs/bringup.md`, CLAUDE.md §10). Each
+section says why the check is there and what counts as passing. Write the results under the section (date,
+board, numbers) and change the design where one fails.
+
+## The battery door's spring pins (coil tab)
+
+**Why:** the NFC + Qi coil lives in the battery door (user, 2026-12-28). Its connection to the board is four
+spring pins on the coil tab (`../coiltab`, two YZ188815093P-02025-03 blocks) pressing on gold pads J121 (Qi) and
+J7 (NFC) on the board's back. Nothing about it has been tried: the heights come from a drawing and a printed
+door, and the pins push hard. Numbers to test against (the blocks' drawing; `mech.py` SPRING):
+free height 8.5 mm above the tab, working height 7.0, limit 6.5; 120 g per pin at working height (about 4.7 N
+for the four); 50 mΩ per pin at most; 10,000 cycles.
+
+Can start before Rev 1, with a printed door, a coil tab and any board or plate standing in for the main board's
+back:
+
+1. **The gap.** Door closed, measure from the tab's top to the board's back (or the pins' compression). It must be
+   between **6.5 and 8.0 mm**: 7.0 is the aim; over 8.0 the pins barely touch (under 0.5 mm of travel), under 6.5
+   they bottom out. The printed pedestal sets it: shim or trim it, then put the right height into `case.py`.
+2. **The latch holds.** With the pins pressing, the door stays shut and flat: no gap at the latch end, no bulge
+   in the middle (check with a straight edge). Then leave it closed for a week, somewhere warm (a car in summer
+   is the hard case: PETG creeps), and check again. If it fails, first stiffen the latch, else use lighter pins
+   (about 50 g each).
+3. **Where the tips land.** Close and open the door on clean pads, then look at the marks the tips leave: each
+   must be inside its pad, within 0.55 mm of the centre along the row and 0.85 mm across it.
+4. **Pin 1 on pad 1.** Before any power: continuity from each coil lead's pad on the tab (J3) to the matching
+   pad on the main board (Qi lead 1 to J121 pad 1, NFC lead 1 to J7 pad 1), door closed.
+
+On Rev 1:
+
+5. **Contact resistance.** Door closed, through each pin from the tab's lead pad to the board's net: **50 mΩ or
+   less** per pin (a milliohm meter or 4 wires; a plain meter can't read it). Press and twist the door a little
+   while watching: it must not jump.
+6. **The coil through the pins.** Measure the Qi coil's inductance at the board's side of J121 with the door
+   closed: it must match the coil's own (about 27 µH for the WR222230-26M8-G; measured in the case it is the Ls'
+   that sets C1, sheet 12). Same for the NFC loop at J7.
+7. **Qi works.** On a charging pad: power transfer starts, QI_STAT reports it, the battery charges. Then tap and
+   shake the device on the pad: transfer must not drop out (watch QI_STAT and the charger's status for blips).
+8. **NFC works.** Read a tag at the usual distance and compare with the same coil soldered straight to the
+   board, if a board is spare: the pins must not cost range (their resistance and the pads add to the loop).
+   Check the antenna's tuning through the pins (the ST25R3916B's antenna measurement).
+9. **Battery swaps.** Open and close the door 50 times, swapping the battery now and then, and repeat 5 and 7:
+   resistance still under 50 mΩ, no worn gold on the pads or the pins' tips.
+
+Fallbacks if a check fails: pins too weak or tips off the pads, change the pedestal or the tab's holes; latch
+won't hold, a stiffer latch or lighter pins; contact noisy, more compression (still above 6.5 mm) or new pins.
+The plan B from 2026-12-28 stays possible: the coil on the cell with a plug.
+
+Results: none yet.

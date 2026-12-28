@@ -81,6 +81,7 @@ CLAUDE.md §10's bring-up order, with the kit:
    should change from MISSING to present; Hardware Test (the `hwtest` app) checks what needs eyes and fingers
    (the picture, taps landing, keys).
 6. Before calling a board good: the sleep figure in `docs/power-log.md` (target ≤ 0.3 mA, §3).
+7. On Rev 1, also the checks in `hardware/rev1/TESTING.md` (the battery door's spring pins first).
 
 ## Tests
 - `unit.test_port` runs `bringup_run` on the simulated board: one `@part` per part, five states each ended,

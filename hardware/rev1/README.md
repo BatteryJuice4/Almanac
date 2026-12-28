@@ -99,6 +99,7 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   (`_footprint`, `_value`, `_on_board`, `_in_bom`, `_dnp`).
 - The coil tab (the door's small board with the spring blocks): `../coiltab`. J121 and J7 on the back, pad 1 on the
   left seen from the front.
+- **What to test on Rev 1** beyond the usual bring-up: `TESTING.md` (the spring pins first).
 - Next: the outline in KiCad from `mech.py`; the processor sheet once the chip is chosen.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.
