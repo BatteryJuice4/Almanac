@@ -516,6 +516,8 @@ Resolved:
   for the OS, Desktop, Studio, the Rust SDK and the Apps; AGPL-3.0-or-later for the Store; MIT only
   for the chip drivers. `EXCEPTIONS.md` is the same file in all five repositories: change it in
   all, and only when the user agrees.
+- **Hardware licences (user, 2026-12-28):** the board designs CERN-OHL-S-2.0 (`hardware/LICENSE`), the 3D-printed
+  case and button models CC BY-SA 4.0 (`hardware/case/LICENSE`); scope in `hardware/NOTICE.md`.
 
 ---
 

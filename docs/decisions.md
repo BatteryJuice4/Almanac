@@ -4857,4 +4857,5 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   other colours, printed the same way. **The models must print without supports**: services charge for, or refuse,
   support removal.
 - **All 3D models (case, buttons) are open source**, so people can show off their own colours, cases and button
-  designs. The licence is still to choose (`docs/licensing.md` section 5).
+  designs: **CC BY-SA 4.0** (`hardware/case/LICENSE`). **The board designs: CERN-OHL-S-2.0** (`hardware/LICENSE`;
+  scope in `hardware/NOTICE.md`; the generating scripts stay GPL-3.0-or-later). User, 2026-12-28.

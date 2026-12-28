@@ -130,7 +130,8 @@ are addresses, not our labels.
 
 | Item | Status | What it means | Action |
 |---|---|---|---|
-| **Case and button 3D models** (user, 2026-12-28) | ⚠️ | **All open source**, so people can print, remix and show their own colours, cases and button designs. Sold colours and button packs are printed on demand by a service; anyone may print the same files. Which licence is still to choose. | Choose the licence, then put it beside the model files. |
+| **Case and button 3D models** (user, 2026-12-28) | ✅ | **CC BY-SA 4.0** (`hardware/case/LICENSE`): anyone may print, remix and sell them, crediting Almanac and sharing changed models alike. Sold colours and button packs are printed on demand by a service; anyone may print the same files. | Keep the notice beside the files. |
+| **Board designs** (user, 2026-12-28) | ✅ | **CERN-OHL-S-2.0** (`hardware/LICENSE`, scope in `hardware/NOTICE.md`): the KiCad projects, our footprints and symbols, STEP and fab files. The KiCad library parts used are CC BY-SA 4.0 with an exception for designs. Products should carry the Source Location where practical. | Put the Source Location on Rev 1's silkscreen. |
 | **Printed cases sold with or for the device** | ⚠️ **verify** | A case around a lithium battery is safer, and easier through product safety checks, in a flame-retardant material. PETG and ASA, the planned materials, are usually not rated (a V-0 grade exists for some); PLA is not. | Before selling cases, check the service's materials for a flame rating and what the device's safety testing asks of the case. |
 
 ## Before the first sale
@@ -145,7 +146,8 @@ are addresses, not our labels.
 - [ ] FCC/CE and other regional testing done for the device (including NFC at 13.56 MHz), and for the LoRa module if sold.
 - [ ] Wireless charging: WPC (Qi) certification, or no "Qi" name or logo.
 - [ ] MIFARE trademark wording and Crypto-1 patent check.
-- [ ] Licence chosen for the case and button models; sold cases in a material that passes the safety checks.
+- [x] Licences chosen: boards CERN-OHL-S-2.0, case and button models CC BY-SA 4.0 (2026-12-28).
+- [ ] Sold cases in a material that passes the safety checks; Source Location on the final board.
 - [ ] Product name and trademark use checked ("Almanac", "Meshtastic", "Bluetooth", "Wi-Fi", microSD logo).
 - [ ] NTP vendor zone.
 - [ ] Battery, RoHS, WEEE and safety paperwork.

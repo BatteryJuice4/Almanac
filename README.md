@@ -61,3 +61,5 @@ adds two permissions: it may be linked with the Pico's Bluetooth and Wi-Fi libra
 Contributions come under the same terms.
 The chip drivers in `third_party/*-driver` are our own too, but MIT, in their own repositories;
 everything else in `third_party/` keeps its authors' licence (`docs/third-party.md`).
+The hardware is open too ([hardware/NOTICE.md](hardware/NOTICE.md)): the board designs are **CERN-OHL-S-2.0**, and
+the 3D-printed case and button models **CC BY-SA 4.0**, so anyone may make and share their own colours and designs.

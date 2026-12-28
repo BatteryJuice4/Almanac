@@ -1591,3 +1591,6 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `hardware/FAB-REVIEW.md` (PCBA qty 2 for the main and slot boards; the fee figures corrected to $3.07 for 24
    non-preferred kinds, 12 preferred ones free). Case and button models open source, printed without supports
    (`docs/decisions.md`, `docs/licensing.md` section 5).
+52. **Hardware licences** (2026-12-28, user): board designs CERN-OHL-S-2.0 (`hardware/LICENSE`), case and button
+   models CC BY-SA 4.0 (`hardware/case/LICENSE`, `hardware/case/README.md` with the support-free rules); scope in
+   `hardware/NOTICE.md`; README, CLAUDE.md §9 and `docs/licensing.md` updated. Texts from SPDX's license list.
