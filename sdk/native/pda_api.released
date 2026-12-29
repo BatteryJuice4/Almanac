@@ -324,3 +324,4 @@ pda_ctl_set_qr_bytes
 pda_notify_sound
 pda_keys_borrow
 pda_keys_held
+pda_media_speed
