@@ -100,6 +100,20 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
 - The coil tab (the door's small board with the spring blocks): `../coiltab`. J121 and J7 on the back, pad 1 on the
   left seen from the front.
 - **What to test on Rev 1** beyond the usual bring-up: `TESTING.md` (the spring pins first).
-- Next: the outline in KiCad from `mech.py`; the processor sheet once the chip is chosen.
+- **Layout started 2026-12-28 (user): placement draft, not routed** (`place.py`, run by `layout.sh`; picture
+  `img/rev1-placement.png`). Outline, holes and every part the case touches come from `mech.py`: USB-C, jack,
+  speaker plugs, side keys, wheel, cartridge land, contact pads, front keys, card socket, infrared parts, the
+  panel's FPC (J3 at x 70.4, with the glass 1.4 mm right). 4 layers with Rev 0's rules and net classes
+  (`rev1.kicad_pro`). Chips: the top edge as Rev 0; NFC and Qi beside their contact pads under the battery; power
+  above the buttons by the battery plug; touch by its tail; sound and radio on the back below the battery door,
+  between the jack and the loopstick. **Kept free for the processor block:** the front at x 48-78, y 60-98, and the
+  radio antenna's keep-out on all four layers at the right edge (x 56-80, y 70-87). Six fiducials. Decoupling moved
+  to its pins (`../tools/far.py` lists, `near.py` moves): 84 parts over 3 mm before, 20 after (bulk and Qi tank
+  capacitors in crowded spots). DRC with schematic parity: nothing but unrouted nets and the items below.
+- Open from the layout: the **USB-C's front shell legs end 0.25 mm from the board edge** with its face 1.6 mm past
+  the edge (mech.py); 0.5 is the rule, so either 1.35 mm overhang or accept it. The **Qi chip's footprint has
+  0.2 mm thermal vias** (rule 0.3): our own vias at 0.3 instead, or allow 0.2 (JLCPCB can). **The buzzer** now sits
+  on the back at (70, 100) and the case has no hole for it yet (or drop it: the speakers can beep).
+- Next: the processor block once the chip is chosen, then routing.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

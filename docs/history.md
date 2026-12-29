@@ -1614,3 +1614,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 57. **The coil tab** (2026-12-28, user): `hardware/coiltab`, the small board in Rev 1's battery door joining the coil
    to the main board's J121 and J7 through two spring blocks (C5200667, 2.54 mm, 7.0 mm working height). Placed and
    routed by `gen.py`; ERC 0, DRC 0 with parity; Gerbers and BOM in `fab/`. Not ordered.
+58. **Rev 1 layout started** (2026-12-28, user): `hardware/rev1/place.py` + `layout.sh` place all 285 parts on a
+   4-layer board from `mech.py`, with the processor block's area and the radio's keep-out kept free; decoupling
+   moved to its pins (`tools/far.py`, new); DRC with parity clean apart from unrouted nets and three open items
+   (`hardware/rev1/README.md`). The screen centred on the device (glass 1.4 mm right) the same day.

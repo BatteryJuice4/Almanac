@@ -4934,3 +4934,14 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   bay with bumps 0.4, 0.6, 0.8 and 1.0 mm deep and a cartridge edge to push through them.
 - The new footprints (TSOP75 side view, RK10J, contact pads) are in `rev0/almanac.pretty`, drawn from the makers'
   drawings: check each again before Rev 1's layout. ERC clean; case check clean.
+
+## 2026-12-28: Rev 1's layout begins with the placement (user: "Start the Rev 1 board layout")
+- The processor is still not chosen, so the layout starts with the **placement of everything else** and **keeps an
+  area free for the processor block**: front, x 48-78, y 60-98 (about 30 x 38 mm, room for the RP2350B with its
+  flash, PSRAM, crystal and regulator, or an ESP32-S31), with the radio antenna's keep-out at the right edge on all
+  four layers where Rev 0's module had it. Routing waits for the chip: its pins decide most routes.
+- Blocks sit beside what they serve: NFC (U11) and Qi (U130) next to the coil's contact pads J7 / J121 (short
+  antenna lines), the charger and buck-boost by the battery plug, the codec and radio on the back between the jack
+  (the FM antenna), the speaker plugs and the loopstick.
+- To decide: the USB-C's shell legs 0.25 mm from the edge (or 1.35 mm overhang), the Qi footprint's 0.2 mm vias,
+  and where the buzzer sounds out (or drop it). `hardware/rev1/README.md`.
