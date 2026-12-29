@@ -1,395 +1,397 @@
 === datebook
-Your days: what happens when, and a reminder before it.
+Your calendar, with reminders before events.
 
-## A new event
-- Tap an hour and write, or tap **New** to choose the time.
-- Writing on an empty day makes an event without a time.
-- Tap an event to change it: its alarm, how it repeats, and who it is **With** (tap a name there to open or text that person).
-- **Sound...** beside the alarm chooses the sound of this event's alarm; **Default** plays Date Book's. **Options ▸ Alarm Sound...** chooses Date Book's sound for every event without one of its own.
+## Add an event
+- Tap an hour and start writing, or tap **New** to pick a time.
+- Writing on an empty day adds an all-day event.
+- Tap an event to change its alarm, how it repeats, and who it's **With**. Tap a name there to open that contact or send them a text.
+- **Sound...** next to the alarm sets the sound for this event. **Default** uses Date Book's sound, which you set in **Options ▸ Alarm Sound...**.
 
-## Moving around
-- The letters at the top are the days of this week; the arrows there are the weeks before and after.
-- **Month** shows a month; tap a day to see it.
-- A cake is the birthday of somebody in Address.
+## Get around
+- The letters at the top are this week's days. The arrows go to the previous or next week.
+- **Month** shows the whole month. Tap a day to open it.
+- A cake marks a contact's birthday.
 
-## Events you make often
-Open one and choose **Save as Template...** in the Record menu. **New from Template...** makes another on the day shown.
+## Templates
+Open an event and choose **Save as Template...** in the Record menu. **New from Template...** adds a copy on the day shown.
 
-## Calendars from the web
-**Options ▸ Subscriptions...** adds a calendar from the web, such as holidays or a school's: tap **Add...** and give its address (https:// or webcal://). Its events show beside yours with the calendar's name at the right; tap one to read it. They can't be changed here. Untick a calendar to hide it, or hold it to refresh, rename, choose how often it updates, or delete it. Updates happen when Date Book opens with Wi-Fi connected.
+## Web calendars
+**Options ▸ Subscriptions...** adds a calendar from the web, like public holidays or a school calendar. Tap **Add...** and enter its address (https:// or webcal://). Its events appear next to yours, with the calendar's name on the right. Tap one to read it; they can't be edited. Uncheck a calendar to hide it, or touch and hold it to refresh, rename, delete it, or choose how often it updates. Calendars update when Date Book opens and Wi-Fi is connected.
 === address
-People: their phones, mail, addresses, birthdays and notes.
+Your contacts: phone numbers, email, addresses, birthdays and notes.
 
-- **New** adds somebody. Tap a name to read it, then **Edit** to change it.
+- Tap **New** to add a contact. Tap a name to see it, then **Edit** to change it.
 - Write the first letters of a name in **Look Up** to jump to it.
-- Hold a name for **Beam Address** and **Delete Address...**.
-- A birthday written there shows in Date Book each year.
-- **Private** in the edit screen hides the record when Security hides private ones.
-- **Ringtone** and **Text tone** at the end of the edit screen choose the sound of this
-  person's calls and texts; **Default** plays the system's.
+- Touch and hold a name for **Beam Address** and **Delete Address...**.
+- A birthday you add appears in Date Book every year.
+- Check **Private** to hide the contact when Security hides private records.
+- **Ringtone** and **Text tone**, at the end of the edit screen, set the sounds for this
+  contact's calls and texts. **Default** uses the system sound.
 
-Deleted addresses wait in Trash for 30 days.
+Deleted contacts stay in Trash for 30 days.
 === todo
-Things to do, the most important first.
+Your to-do list, most important first.
 
-- **New** adds an item, or just start writing on the list.
-- Tap the box to tick it off, the text to change it.
-- 1 is the highest priority, 5 the lowest.
-- An item can have a date, repeat after a while, and be **With** somebody: tap the name to open or text that person.
-- Ticking a repeating item moves it to its next date and leaves a ticked copy.
-- Hold an item for Beam and Delete. **Delete Completed...** in the Record menu clears what is done.
+- Tap **New**, or just start writing on the list.
+- Tap the box to check off an item. Tap the text to edit it.
+- Priority 1 is the highest and 5 the lowest.
+- An item can have a due date, repeat, and be **With** a contact. Tap the name to open that contact or send them a text.
+- Checking off a repeating item moves it to its next date and keeps a checked copy.
+- Touch and hold an item to beam or delete it. **Delete Completed...** in the Record menu removes checked items.
 
 ## Sub-items
-Hold an item and choose **New Sub-item** (or use **New Sub-item** in the Record menu of an item you
-are editing) to break it into steps. They are listed under it, and it shows how many are done: tap
-that count to fold them away or show them. Ticking the item ticks its steps; when the item repeats,
-its steps start again unticked next time. Hold a step for **Not a Sub-item**, or an item for
-**Sub-item of...** to put it under another. Deleting an item deletes its steps with it.
+To break an item into steps, touch and hold it and choose **New Sub-item**. While editing an
+item, it's also in the Record menu. Steps are listed under the item, which shows how many are
+done: tap that count to hide or show them. Checking off the item checks off its steps. When the
+item repeats, its steps start over. Touch and hold a step for **Not a Sub-item**, or an item for
+**Sub-item of...** to move it under another. Deleting an item also deletes its steps.
 === memo
 Notes of any length.
 
-- **New** starts one, or just start writing on the list. The first line is its name in the list.
-- It is saved by itself as you write.
-- Hold a memo in the list to beam or delete it.
-- **Record Voice Note** adds a recording, when the device has a microphone.
-- **Send To...** in the Record menu hands the memo to Mail, To Do or an app that takes text.
-- **Quick note:** in any app, hold the pen still in the writing area for a second. Write, then
-  **Save**: it becomes a new memo here and the app you were in stays as it was.
+- Tap **New**, or just start writing on the list. The first line is the memo's name.
+- Memos save automatically as you write.
+- Touch and hold a memo in the list to beam or delete it.
+- **Record Voice Note** adds a recording, if the device has a microphone.
+- **Send To...** in the Record menu shares the memo with Mail, To Do or another app that accepts text.
+- **Quick note:** in any app, touch and hold the writing area for a second. Write, then tap
+  **Save**. The note is added here, and the app you were using stays as it was.
 
 ## Checklists
-Tap the box button at the bottom (or **Check Box** in the Record menu) to put a box before a line,
-or before every line you have chosen; tap it again to take them away. Tap a box to tick it. Return
-after a box line starts the next with a box; Return on an empty one ends the list. In the file a
-box is written "- [ ]" and a ticked one "- [x]", as many note programs on a computer do.
+Tap the box button at the bottom (or **Check Box** in the Record menu) to add a box before the
+line, or before every selected line. Tap it again to remove the boxes. Tap a box to check it.
+Pressing Return after a box line starts the next line with a box; Return on an empty one ends
+the list. In the file, a box is saved as "- [ ]" and a checked one as "- [x]", like many note
+apps on computers.
 
 ## Links between memos
-Write a memo's name between double brackets, like [[Recipes]], or use **Insert Link...** in the
-Record menu to choose one. Tap the link to open that memo (if there is none of that name, Memo Pad
-offers to make it), and **Back** to return. **Linked From...** lists the memos that link to the one
-you are reading.
+Write a memo's name in double brackets, like [[Recipes]], or choose **Insert Link...** in the
+Record menu. Tap a link to open that memo (if it doesn't exist yet, Memo Pad offers to create
+it), and tap **Back** to return. **Linked From...** lists the memos that link to this one.
 
-## Notes you make often
-**Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.
+## Templates
+**Save as Template...** in the Record menu saves a memo to start others from. Write {date}, {time} or {day} in a template and new memos get today's values.
 === calc
-A calculator with four faces, chosen at the top right.
+A calculator with four modes. Switch modes at the top right.
 
-- **Basic**: sums, with a memory.
-- **Sci**: write a whole expression, like 2*(3+4), with functions. Angles are in degrees unless you change it.
-- **RPN**: numbers first, then what to do with them.
+- **Basic**: everyday math, with memory.
+- **Sci**: enter a whole expression, like 2*(3+4), with functions. Angles are in degrees unless you change it.
+- **RPN**: enter the numbers first, then the operation.
 - **Prog**: whole numbers in four bases, with bit operations.
 === clock
-The time, your alarms, and things to time. The list at the top right switches between them.
+The time, alarms, timers and a stopwatch. Switch views with the list at the top right.
 
-- **Alarms**: tap **New** for one, up to 999. Each rings at its time, also when the device is off. Tap its box to turn it on or off; tap the rest of the row to change it. (Date Book rings before events.)
-- In an alarm: **Time**, **On**, the days it repeats on (none: it rings once, then turns itself off), a **Label**, and its **Sound**: **Default** is the Clock's sound, which **Options ▸ Alarm Sound...** chooses. **Delete** takes it away; **Undo** puts it back.
-- **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound, at half volume at least. **OK** leaves it playing, for an hour at most; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound rings.
-- **Timers**: up to 999 countdowns, each with a name and, if you like, a sound of its own (**Sound:** in the timer). **Options ▸ Timer Sound...** chooses the sound of the others and of Focus.
+- **Alarms**: tap **New** to add one (up to 999). Alarms ring on time, even when the device is off. Tap an alarm's box to turn it on or off, or tap the rest of the row to edit it. (Date Book handles event reminders.)
+- Each alarm has a **Time**, an **On** switch, the days it repeats (none means it rings once and then turns off), a **Label** and a **Sound**. **Default** uses the Clock's sound, which you set in **Options ▸ Alarm Sound...**. **Delete** removes the alarm; **Undo** brings it back.
+- **Wake to radio** (with a built-in radio or a Radio module) plays the last station you listened to instead of the alarm sound, at half volume or louder. **OK** keeps it playing for up to an hour; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound plays.
+- **Timers**: up to 999 countdowns, each with a name and, if you want, its own sound (**Sound:** in the timer). **Options ▸ Timer Sound...** sets the sound for the other timers and for Focus.
 - **Watch**: a stopwatch with laps.
-- **Focus**: work and breaks in turn.
+- **Focus**: alternating work and break periods.
 
-When an alarm rings, **Snooze** waits a little and **Later...** lets you say how long. Settings > Snooze has the usual time.
+When an alarm rings, **Snooze** rings again in a few minutes, and **Later...** lets you choose when. Set the default snooze time in Settings > Snooze.
 === ir
-A remote control for televisions and other things with infrared.
+A remote control for TVs and other infrared devices.
 
-- **New Remote...** in the menu makes an empty one.
-- **Learn Button...**: give the button a name, point the old remote at the top of this device and press its button.
+- **New Remote...** in the menu adds a blank remote.
+- **Learn Button...**: name the button, point your old remote at the top of this device, then press the button on it.
 - Tap a button to send it.
 === nfc
-Reads and writes tags that are touched to the back of the device.
+Read and write NFC tags held to the back of the device.
 
-- Hold a tag to the back: what is on it shows here.
-- **Save As...** keeps it on the card. **Act as Tag** shows a saved one to a phone or a reader as if this device were the tag.
-- **Copy** writes a saved tag onto another. **Write Link...** and **Write Text...** in the menu put something new on a tag that allows it.
+- Hold a tag to the back to see what's on it.
+- **Save As...** saves it to the SD card. **Act as Tag** lets a phone or reader read a saved tag from this device.
+- **Copy** writes a saved tag to another tag. **Write Link...** and **Write Text...** in the menu write new content to a writable tag.
 
-Bank cards and most door cards are locked: only their type shows.
+Bank cards and most door cards are locked, so only their type is shown.
 === mesh
-Messages over a Meshtastic radio module, without any network.
+Messages over a Meshtastic radio module, with no network needed.
 
-- Choose a channel or a person, write, and tap **Send**.
-- The list of nodes shows who the radio has heard, and when.
-- Messages are kept on the card, and new ones show in the notification list.
+- Choose a channel or a person, write your message, and tap **Send**.
+- The node list shows who the radio has heard, and when.
+- Messages are saved to the SD card. New ones appear in your notifications.
 === calls
-The phone's calls, newest first. An arrow up is a call you made, an arrow down one you took, a cross one missed or declined.
+Your recent calls, newest first. An up arrow is an outgoing call, a down arrow an incoming one, and a cross a missed or declined call.
 
-- Type a number anywhere and press **Call**. Hold 0 for +. Back rubs out.
-- Press **Call** on a call in the list to call back; OK gives its menu.
-- Hold 1 to call your voicemail. New messages stand at the top of the list.
+- Type a number from anywhere and press **Call**. Hold 0 for +. Back deletes a digit.
+- Press **Call** on a call in the list to call back. OK opens its menu.
+- Hold 1 to call voicemail. New voicemail appears at the top of the list.
 
-# A call comes in
+# Incoming calls
 
-It rings over any app. **Call** or OK answers, **End** declines, a volume key silences it. With the phone closed, opening it answers.
+Calls ring over any app. Press **Call** or OK to answer, or **End** to decline. A volume key silences the ringing. If the phone is closed, open it to answer.
 
 # During a call
 
-The number keys send tones. The soft keys mute the microphone and put the call away: the Call key shows it again. OK turns the speakerphone on and off. **End**, or closing the phone, hangs up.
+The number keys send tones. The soft keys mute the microphone and hide the call; press Call to show it again. OK turns the speaker on or off. Press **End**, or close the phone, to hang up.
 
 # Emergency calls
 
-Emergency numbers can be called with no SIM card, and from the lock screen with the Call key.
+You can call emergency numbers without a SIM card, and from the lock screen with the Call key.
 === messages
 Text messages, with a cellular module and a SIM card.
 
-- **New** writes to somebody from Address, or to a number.
-- Tap a conversation to read it and answer.
-- Texts arrive while the device is off too, as long as Cellular is on.
-- The menu turns the modem on and off, and asks for the SIM's PIN.
+- Tap **New** to text a contact or a number.
+- Tap a conversation to read it and reply.
+- Texts arrive even when the device is off, as long as Cellular is on.
+- The menu turns the modem on or off and asks for the SIM PIN.
 === mail
-E-mail over Wi-Fi, as plain text.
+Email over Wi-Fi, in plain text.
 
-- **Accounts...** in the Options menu adds an account: choose your provider, or write the servers yourself. Many providers need an app password.
-- **Get Mail** looks for new messages. **Preferences...** can do it every so often.
-- Open a message to answer, forward, or delete it.
+- **Accounts...** in the Options menu adds an account. Choose your provider, or enter the servers yourself. Many providers need an app password.
+- **Get Mail** checks for new messages. **Preferences...** can check automatically.
+- Open a message to reply, forward or delete it.
 
-Messages are kept on the card: you can read them anywhere.
+Messages are saved to the SD card, so you can read them offline.
 === terminal
 A command line.
 
-- **Local** works with the files on the card. Type help for its commands.
-- **Serial** talks to what is wired to a Maker module.
-- **Remote...** keeps computers to reach by SSH or Telnet. **SSH Keys...** makes a key for them.
+- **Local** works with the files on the SD card. Type help to see its commands.
+- **Serial** talks to devices wired to a Maker module.
+- **Remote...** saves computers to connect to over SSH or Telnet. **SSH Keys...** creates a key for them.
 
-As you type, a suggestion shows faintly after the cursor: the right arrow takes it, Tab shows the choices. The Options menu has smaller text and colors.
+As you type, a suggestion appears faintly after the cursor. The right arrow accepts it; Tab shows the choices. The Options menu has text size and colors.
 === security
-A password, and what is private.
+Your password and private records.
 
-- **Password**: needed to see private records. Without encryption there is no way around a forgotten one, so choose one you will remember.
-- **Private**: such records can be shown, masked with a gray bar, or hidden. Each record has a Private box in its edit screen.
-- **Lock** asks for the password when the device is turned on.
-- With a fingerprint reader, a finger can be used in place of the password.
-- **Encrypt** keeps private records encrypted on the memory card, so the card alone does not
-  show them. Turning it on shows a recovery code once: write it down. It opens the records,
-  and sets a new password, if you forget yours. After the device turns off, the first private
-  record you open asks for the password.
+- **Password**: needed to see private records. Without encryption, a forgotten password can't be recovered, so choose one you'll remember.
+- **Private**: show private records, mask them with a gray bar, or hide them. Each record has a Private box on its edit screen.
+- **Lock** asks for the password when the device turns on.
+- With a fingerprint reader, you can use your fingerprint instead of the password.
+- **Encrypt** keeps private records encrypted on the SD card, so the card alone doesn't reveal
+  them. When you turn it on, a recovery code appears once: write it down. It opens your records
+  and sets a new password if you forget yours. After the device turns off, you're asked for the
+  password the first time you open a private record.
 === phone
-Your phone's notifications, on this device.
+Your phone's notifications on this device.
 
-Pair the phone in Settings > Bluetooth. Its notifications then show here while it is near. When the phone starts a sync, memos, addresses, events and to-dos become the same on both.
+Pair your phone in Settings > Bluetooth. Its notifications then appear here while it's nearby. When the phone starts a sync, memos, contacts, events and to-dos are updated on both.
 === sketch
-Drawings, and notes by hand.
+Drawings and handwritten notes.
 
-- Draw with the pen. The buttons choose the ink, how wide the pen is, and the eraser.
-- On a black and white screen the inks are grays.
-- It is saved by itself, as a picture in the card's PDA/sketches folder.
-- **Clear Sketch...** empties the page, **Delete Sketch...** removes it.
+- Draw with the stylus. The buttons choose the ink, the pen width and the eraser.
+- On a black-and-white screen, the inks are shades of gray.
+- Sketches save automatically as pictures in PDA/sketches on the SD card.
+- **Clear Sketch...** erases the page. **Delete Sketch...** removes the sketch.
 === worldclock
 The time here and in four other cities.
 
-Tap a city to choose another. Each shows the day there and how far it is ahead or behind. Home is the city in Settings > Time Zone.
+Tap a city to change it. Each shows the day there and how many hours it's ahead or behind. Home is the city set in Settings > Time Zone.
 === weather
 The forecast, over Wi-Fi.
 
-- The first time, choose who to ask and a city.
-- Tap a day for its hours.
-- A warning in force shows on the line at the bottom: tap it to read.
-- The last forecast stays on the card, so it can be read without a network.
+- The first time, choose a weather service and a city.
+- Tap a day to see it by hour.
+- Active weather alerts appear on the bottom line. Tap to read them.
+- The last forecast is saved to the SD card, so you can see it offline.
 
-**Preferences...** has the units, the city, and the service. Alerts can be looked for while the device is off: see Settings > App Settings.
+**Preferences...** has units, city and service. Weather alerts can also be checked while the device is off: see Settings > App Settings.
 === air
-The air around you, with an Environment Sensor module: temperature, humidity, pressure and carbon dioxide.
+Air quality, with an Environment Sensor module: temperature, humidity, pressure and carbon dioxide.
 
-- The arrow by the pressure says where it is going: falling often means rain.
+- The arrow next to the pressure shows its trend. Falling pressure often means rain.
 - The graph shows a day or a week.
-- While the app is open it writes a line to the card every 15 minutes. **Clear Log...** starts again.
+- While the app is open, it saves a reading to the SD card every 15 minutes. **Clear Log...** starts over.
 - Above about 1,000 ppm of carbon dioxide, open a window.
 === camera
-Pictures, and codes, with a camera module.
+Photos and code scanning, with a camera module.
 
-- **Photo** and then **Take** takes a picture. **Photos** shows them.
-- **Scan** reads QR codes: a Wi-Fi network, a person, an event or a link, and you are asked what to do with it.
-- **Photo Size...** in the Options menu: bigger ones take longer to store.
+- Tap **Photo**, then **Take**, to take a picture. **Photos** shows them.
+- **Scan** reads QR codes, like a Wi-Fi network, a contact, an event or a link, and asks what to do with it.
+- **Photo Size...** is in the Options menu. Larger photos take longer to save.
 === gps
-Where you are, with a GPS module.
+Your location, with a GPS module.
 
-- Outdoors, the first position can take a minute; under a roof it may not come.
-- **Record** keeps your way as a track on the card, also while the device is off.
-- Other apps, such as Maps and Weather, use the same position.
+- Outdoors, the first fix can take a minute. Indoors, you might not get one.
+- **Record** saves your route as a track on the SD card, even while the device is off.
+- Other apps, like Maps and Weather, use the same location.
 - **Coordinates...** and **Units...** are in the Options menu.
 === photos
-The photos in the card's PDA/photos folder.
+The photos in PDA/photos on the SD card.
 
-Tap one to see it, and the arrows for the next. **Details...** says when it was taken and how big it is. JPEG pictures copied there from a computer show here too.
+Tap a photo to view it, and the arrows to go to the next one. **Details...** shows when it was taken and its size. JPEG pictures copied there from a computer appear here too.
 === files
-Everything on the card.
+Everything on the SD card.
 
-- Tap a folder to open it, a file to open it in the app that keeps it.
-- Hold a row, or use the File menu, to rename, copy, cut or delete. **Paste Here** puts it in the folder shown.
-- **Info** says how big a file is and when it changed.
+- Tap a folder to open it, or a file to open it in its app.
+- Touch and hold a row, or use the File menu, to rename, copy, cut or delete. **Paste Here** pastes into the folder shown.
+- **Info** shows a file's size and when it was last changed.
 
-Files with a name that starts with a dot are the system's: **Show Hidden Files** lists them. What you delete here is gone, it does not go to Trash.
+Files whose names start with a dot belong to the system. **Show Hidden Files** lists them. Files deleted here are deleted permanently; they don't go to Trash.
 === transfer
-Files between a computer and the card, over Wi-Fi.
+Move files between a computer and the SD card, over Wi-Fi.
 
-- Add the computer with **New Site...** in the popup at the top: its name or address, and your user name there. It needs an SSH server with SFTP (Linux and macOS have one; on Windows, turn on OpenSSH Server). Then **Connect**.
-- **Card** shows the card's folders, **Computer** the computer's. Tap a folder to open it; the popup under the tabs goes back up.
-- Choose a file or folder and tap **Upload** to send it into the computer's folder shown, or **Download** to bring it into the card's folder shown. Folders go with everything in them.
-- **Queue** shows what is being sent and what waits. Hold a row there to cancel it.
-- Hold a row on the computer's side to rename it, delete it or make a new folder.
+- Add a computer with **New Site...** in the menu at the top: its name or address, and your user name on it. It needs an SSH server with SFTP (Linux and macOS have one; on Windows, turn on OpenSSH Server). Then tap **Connect**.
+- **Card** shows the SD card's folders and **Computer** the computer's. Tap a folder to open it; the menu under the tabs goes back up.
+- Select a file or folder and tap **Upload** to copy it to the computer folder shown, or **Download** to copy it to the SD card folder shown. Folders are copied with everything in them.
+- **Queue** shows transfers in progress and waiting. Touch and hold one to cancel it.
+- Touch and hold a row on the computer side to rename it, delete it or create a folder.
 
-The password is asked each time and never saved; an SSH key (Terminal > SSH Keys) logs in without one. The first time, the computer's key is shown: trust it only if it is your computer.
+Your password is asked for each time and never saved. An SSH key (Terminal > SSH Keys) signs in without one. The first time you connect, the computer's key is shown: trust it only if it's your computer.
 === store
 Apps for this device.
 
-- **Apps** lists what there is. Tap one to read about it and install it.
-- **Updates** lists newer versions of what you have; **Update All** gets them.
-- **Sources...** has the places apps come from. Add only ones you trust: compare the key shown with the one on their website.
+- **Apps** lists what's available. Tap an app to read about it and install it.
+- **Updates** lists newer versions of your apps. **Update All** installs them.
+- **Sources...** lists where apps come from. Only add sources you trust, and check that the key shown matches the one on their website.
 
-Apps can also be copied to the card's PDA/apps folder from a computer.
+You can also copy apps from a computer to PDA/apps on the SD card.
 === macros
-Taps and typing, recorded once and played back.
+Record taps and typing once, then play them back.
 
-- **Record** goes to your apps. Do what you want to keep, then tap **Stop** in the writing area.
-- **Run** does it again.
+- **Record** takes you to your apps. Do what you want to record, then tap **Stop** in the writing area.
+- **Run** plays it back.
 - **Steps** shows what was recorded.
 
-Macros remember buttons and menus by name, not by place, so they still work when a list has grown. Passwords are never recorded.
+Macros find buttons and menus by name, not position, so they keep working when a list grows. Passwords are never recorded.
 === trash
-Records deleted in the last 30 days.
+Items deleted in the last 30 days.
 
-- Tap one, then **Put Back** to have it in its app again.
-- **Put Back All...** and **Empty Trash...** are in the menu.
-- After 30 days they are gone for good.
+- Tap an item, then **Restore** to put it back in its app.
+- **Restore All...** and **Empty Trash...** are in the menu.
+- Items are deleted permanently after 30 days.
 
-Just after deleting a memo or a to-do item, **Undo** on the dark bar at the bottom puts it back at once.
+Right after you delete a memo or a to-do, tap **Undo** on the bar at the bottom to restore it.
 === voice
-Recordings, when the device or a module has a microphone.
+Voice recordings, when the device or a module has a microphone.
 
-- **Record** starts and **Stop** ends one. Tap a recording to hear it.
-- **Attach to New Memo** starts a memo that has the recording with it.
-- **Recording Level...** in the Options menu, if voices are too soft or crackle.
-- Recordings play on the speaker, headphones or Bluetooth headphones: the line at the top
-  says which.
+- Tap **Record** to start and **Stop** to finish. Tap a recording to play it.
+- **Attach to New Memo** creates a memo with the recording attached.
+- Use **Recording Level...** in the Options menu if voices are too quiet or distorted.
+- Recordings play through the speaker, headphones or Bluetooth headphones. The line at the top
+  shows which.
 
-They are WAV files in the card's PDA/voice folder.
+Recordings are saved as WAV files in PDA/voice on the SD card.
 === thermal
-Heat, as a picture, with a thermal camera module.
+See heat as a picture, with a thermal camera module.
 
-- The spot shows the temperature at one point: tap to move it.
-- **Hold** stops the picture so you can look at it. **Save** keeps the picture and all its temperatures on the card.
-- Shiny metal shows the heat of what it mirrors. **Emissivity...** corrects for a surface; most others are right as they are.
+- The spot shows the temperature at one point. Tap to move it.
+- **Hold** freezes the picture. **Save** saves the picture and all its temperatures to the SD card.
+- Shiny metal reflects the heat of things around it. **Emissivity...** corrects for a surface; most surfaces are fine as they are.
 === expense
-What you spent.
+Track what you spend.
 
-- **New** adds one: the amount, what it was for, how you paid.
-- The period is chosen at the bottom, and the total is for what is shown.
-- **Export to CSV...** writes the period shown to the card, for a spreadsheet.
+- Tap **New** to add an expense: the amount, what it was for and how you paid.
+- Choose the period at the bottom. The total is for the expenses shown.
+- **Export to CSV...** saves the period shown to the SD card, for use in a spreadsheet.
 === reader
-Books from the card's PDA/books folder: text, Markdown, EPUB and HTML.
+Books from PDA/books on the SD card: text, Markdown, EPUB and HTML.
 
-- Tap the lower part of the page for the next one, the upper part for the one before. The up and down buttons do the same.
-- Each book opens where you left it.
-- **Add Bookmark...** marks a place. Chapters are listed for books that have them.
-- Settings > Display > Large text makes the print bigger.
+- Tap the lower part of the page for the next page, or the upper part for the previous one. The up and down buttons do the same.
+- Each book opens where you left off.
+- **Add Bookmark...** marks your place. Books with chapters list them.
+- Settings > Display > Large text makes the text bigger.
 === notify
-What happened while you were not looking: alarms, messages, mail, and news from other apps.
+What you missed: alarms, messages, mail and updates from other apps.
 
-- Tap one to open its app.
-- **Settings...** says which apps may show here, and whether opening one clears it.
-- The bell in the writing area shows when something is waiting.
-- Hold the pen still in the writing area for a second, in any app, for a quick note that goes
-  to Memo Pad.
-- **Hold the pen still on text** to copy it: in a field for Select Word, Select All, Cut, Copy
-  and Paste (held on text you dragged over, it keeps it chosen: a tap still lets it go); on a text message, a mail or a page for Copy Text, Select Text... and, when the
-  text has a sign-in code, Copy Code.
-- **Edit ▸ Clipboard History...**, in any app where you write, pastes one of the last ten
-  things you copied. They are forgotten when the Almanac turns off.
+- Tap a notification to open its app.
+- **Settings...** chooses which apps can show notifications, and whether opening one clears it.
+- The bell in the writing area shows when you have notifications.
+- In any app, touch and hold the writing area for a second for a quick note. It's saved to
+  Memo Pad.
+- **Touch and hold text** to copy it. In a text field you get Select Word, Select All, Cut, Copy
+  and Paste (holding text you've selected keeps it selected; a tap clears it). On a text message, an email or a page you get Copy Text, Select Text... and, if the
+  text contains a sign-in code, Copy Code.
+- **Edit ▸ Clipboard History...**, in any app where you can type, pastes one of the last ten
+  things you copied. They're cleared when the Almanac turns off.
 === nowplaying
-The music or podcast that is playing, whichever app started it.
+The music or podcast that's playing, from any app.
 
-- **Back**, **Pause** or **Play**, **Next** and **Stop** work the list; drag the line to go to another place.
+- **Back**, **Pause** or **Play**, **Next** and **Stop** control playback. Drag the line to skip to another point.
 - The volume is the same as in Settings ▸ Sounds.
-- The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.
-- Buttons on headphones pause and skip too.
+- Playback continues after you close the app that started it, and while the screen is off. The music note at the top of the app list opens this screen.
+- Headphone buttons can pause and skip too.
 === radio
-FM and AM radio, and shortwave and longwave, from the receiver built in or a Radio module.
+FM and AM radio, plus shortwave and longwave, from the built-in receiver or a Radio module.
 
-- Choose the band at the top and tap **Play**. **Seek** finds the next station up or down; **<** and **>** move one step (hold them to keep going).
-- A station's name and its text show under the frequency when it sends them. The bars are how strong it comes in.
-- **Save** keeps the station in the presets; tap a preset to listen to it. Hold one to rename it, move it or delete it.
-- **Station ▸ Scan for Stations** goes through the whole band and saves every station it finds.
-- **Options ▸ Sleep Timer...** turns the radio off after a while. **Region...** sets the bands' limits and steps for where you are; the time zone chooses it unless you do.
-- The radio goes on when you close the app, and while the screen is off. The antenna at the top of the app list opens this page; hold it to stop the radio.
-- Headphones' wire is the antenna for FM: plug them in for a better sound. AM uses the antenna inside; turn the Almanac for the best signal.
-- The presets are in PDA/radio/presets.json on the card.
+- Choose a band at the top and tap **Play**. **Seek** finds the next station up or down. **<** and **>** tune one step at a time (hold them to keep tuning).
+- When a station sends its name and text, they appear under the frequency. The bars show signal strength.
+- **Save** adds the station to your presets. Tap a preset to play it. Touch and hold one to rename, move or delete it.
+- **Station ▸ Scan for Stations** searches the whole band and saves every station it finds.
+- **Options ▸ Sleep Timer...** turns the radio off after a while. **Region...** sets the band limits and steps for your area. It follows your time zone unless you change it.
+- The radio keeps playing after you close the app, and while the screen is off. The antenna icon at the top of the app list opens this screen; touch and hold it to stop the radio.
+- For FM, the headphone cable is the antenna: plug in headphones for better sound. AM uses the built-in antenna; turn the Almanac for the best signal.
+- Presets are saved in PDA/radio/presets.json on the SD card.
 === flashlight
-The white light beside the camera.
+The white light next to the camera.
 
-- Tap the big circle, or **Turn On**, to light it; again to put it out.
-- **Brightness** chooses Low, Medium or High. High runs the battery down fastest.
+- Tap the big circle, or **Turn On**, to turn the light on. Tap again to turn it off.
+- **Brightness** sets Low, Medium or High. High uses the most battery.
 - The light stays on when you leave the app. The quick button at the top of the app list turns it on and off too.
-- **Flash: On** in Camera's Options menu lights photos with it.
+- **Flash: On** in Camera's Options menu uses it for photos.
 === launcher
 Your apps.
 
-- Tap an icon to open it, or type the first letters of its name.
-- Hold an icon for its details, its category, and more.
-- The list at the top right shows one category, your favorites, or the apps used last.
-- The small icons at the top turn things on and off; hold one for its settings. **Quick Buttons...** in the Options menu chooses them.
-- Beside them are the battery (its look is in Settings ▸ Power) and apps' icons: unread mail, texts and mesh messages, a GPS track being recorded, the next alarm, a running timer, and icons offered by apps you installed. Tap one to open its app. When the row is full they wait in a folder on their side; Quick Buttons chooses which show and on which side.
-- Glance cards, if you turn them on in Settings ▸ Glance Cards, show what your apps have to say (a plant to water, a game waiting) above the icons. Tap one to open its app. They are off at first.
-- Apps copied to the card's PDA/apps folder are installed by themselves.
+- Tap an icon to open an app, or type the first letters of its name.
+- Touch and hold an icon for its details, its category and more.
+- The list at the top right shows one category, your favorites or recent apps.
+- The small icons at the top are quick settings: tap to turn something on or off, or touch and hold for its settings. **Quick Buttons...** in the Options menu chooses them.
+- Next to them are the battery (its style is in Settings ▸ Power) and status icons: unread mail, texts and mesh messages, a GPS track being recorded, the next alarm, a running timer, and icons from apps you've installed. Tap one to open its app. When the row is full, the extra icons go in a folder; Quick Buttons chooses which icons appear and on which side.
+- Glance cards show updates from your apps (a plant to water, a game waiting for you) above the icons. Tap one to open its app. They're off by default; turn them on in Settings ▸ Glance Cards.
+- Apps copied to PDA/apps on the SD card are installed automatically.
 === settings
 How the device works and looks.
 
-- Each row shows what is chosen now. Tap it to change it, or to open its page.
-- Write in the line at the top to find a setting by name, the settings of your apps too.
-- **App Settings** has the pages of apps that have some.
-- **Comfort** makes the device easier to use: **Bold text** for heavier letters, **Larger
-  buttons** so a tap just beside a button, box or arrow still counts, and **Left-handed** to put
-  scroll bars on the left and swap the writing area's buttons.
-- **Backup** keeps a copy of everything on the card each night.
-- **Power** shows the battery over the last two weeks. **Battery Use...** there lists what used
-  it today or over seven days: apps on screen, background checks, Wi-Fi, the light, time off.
-  These are estimates from how long each was on; tap one to see how long.
-- **Sounds** shows where sound plays when there is more than one place: the speaker,
-  headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
-  in or connected is used; tap its name to choose another. On a device with both a buzzer
-  and a speaker, **Alerts:** chooses which one alarms and messages are heard from.
-  **Tones...** chooses the system's message sound, alarm sound and ringtone; each plays as you mark it. Your
-  own recordings (WAV files in the card's PDA/sounds folder) are in the list too.
-  **Vibrate only** in any list of sounds vibrates without a sound; **None** is neither.
-- **Volumes...** shows each volume: **Media** (music, the radio, games), **Notifications**,
-  **Alarms**, and on a phone **Ring** and **Calls**. Drag a bar to set it. One at 0 makes
-  its alerts only vibrate. The side buttons change the volume that matters at the moment:
-  a call's during a call, the ring while one comes in, the alarm's while it rings, media
-  while something plays, otherwise notifications. A bar shows it beside the buttons; tap
-  its icon to see them all. It goes by itself two seconds later.
-- The speaker, headphones and each Bluetooth device keep their own **Media** volume: plug
-  headphones in and it is what it was last time there; unplug and the speaker's comes
-  back. Headphones and earbuds start at 40 the first time.
-- **Do Not Disturb** (also the bell on the Home screen) keeps alerts quiet. **Apps...** chooses
-  what each app may do while it is on: **Silent**, **Vibrate only** or **Sound**, for its
-  notifications, reminders and alarms. At first every app is silent and the Clock vibrates;
-  set a weather or stocks app to Sound to hear it all the same. **Do Not Disturb on a
-  schedule** turns it on by itself every day between two times; the crossed-out bell shows
-  then too, and tapping it turns Do Not Disturb off until the schedule ends.
+- Each row shows its current setting. Tap it to change it or open its page.
+- Write in the line at the top to search for a setting by name, including your apps' settings.
+- **App Settings** has the settings of apps that have them.
+- **Comfort** makes the device easier to use: **Bold text** makes letters heavier, **Larger
+  buttons** counts a tap just outside a button, box or arrow, and **Left-handed** moves scroll
+  bars to the left and swaps the writing area's buttons.
+- **Backup** saves a copy of everything to the SD card each night.
+- **Power** shows battery level over the last two weeks. **Battery Use...** lists what used the
+  battery today or over the last seven days: apps on screen, background checks, Wi-Fi, the light
+  and time off. These are estimates based on how long each was on; tap one to see the time.
+- **Sounds** shows where sound plays when more than one output is available: the speaker,
+  wired headphones, Bluetooth headphones or the audio module. The most recently connected one
+  is used; tap its name to choose another. On a device with both a buzzer and a speaker,
+  **Alerts:** chooses which one plays alarms and notifications.
+  **Tones...** sets the notification sound, alarm sound and ringtone; each plays when you select it.
+  Your own recordings (WAV files in PDA/sounds on the SD card) are listed too.
+  **Vibrate only** in any sound list vibrates without sound; **None** does neither.
+- **Volumes...** shows each volume: **Media** (music, radio, games), **Notifications**,
+  **Alarms**, and on a phone, **Ring** and **Calls**. Drag a bar to adjust it. At 0, alerts
+  only vibrate. The volume buttons change whichever volume is in use: the call volume during a
+  call, the ring volume while a call comes in, the alarm volume while an alarm rings, media
+  volume while something plays, and notification volume otherwise. A bar appears next to the
+  buttons; tap its icon to see all volumes. It hides after two seconds.
+- The speaker, headphones and each Bluetooth device remember their own **Media** volume. Plug
+  in headphones and the volume goes back to what it was last time; unplug them and the
+  speaker's volume returns. Headphones and earbuds start at 40 the first time.
+- **Do Not Disturb** (also the bell on the Home screen) silences alerts. **Apps...** sets what
+  each app can do while it's on: **Silent**, **Vibrate only** or **Sound**, for its
+  notifications, reminders and alarms. By default every app is silent and the Clock vibrates.
+  Set a weather or stocks app to Sound to hear it anyway. **Do Not Disturb on a
+  schedule** turns it on every day between two times. The crossed-out bell appears then too;
+  tap it to turn Do Not Disturb off until the schedule ends.
 - **Notifications** chooses whether opening an app clears its notifications. **Sounds...** there
-  lists the apps with the sound each one's notifications play: tap one to choose another, or
-  **App's own** to put back the sound the app came with.
-- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
-  "Sound". Up to four are remembered; **Sound:** chooses which one to use.
-- **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it
-  ready at once; the small screen on or off, and whether a side key shows it.
-- **Parts** lists what the device can do and where each thing comes from. With **Open a module's
-  app on waking** off (as it comes), the Almanac wakes to the app you were using; on, a module that is
-  plugged in opens its app each time the Almanac wakes from off.
+  lists each app's notification sound. Tap an app to change it, or choose **App's own** to go
+  back to the app's original sound.
+- **Bluetooth** pairs headphones, earbuds and speakers: tap **Scan**, then tap a device marked
+  "Sound". Up to four are saved; **Sound:** chooses which one to use.
+- **When Closed** (flip phones): **Sleep** saves the most battery and **Doze** keeps the phone
+  ready instantly. You can also turn the outer screen on or off, and choose whether a side key
+  shows it.
+- **Parts** lists what the device can do and which part or module provides it. With **Open a
+  module's app on waking** off (the default), the Almanac wakes up to the app you were using.
+  When it's on, a plugged-in module opens its app each time the Almanac wakes up.
 - **Software Update** installs a new version of the Almanac over Wi-Fi.
-- **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or
-  in **safe mode**: card apps, their background runs and reminders stay off until the next
-  restart, so one that causes trouble can be deleted. Holding the Up button while the Almanac
-  starts does the same, and it starts that way by itself after stopping twice while starting.
+- **Reset** restores pages to their defaults. **Restart...** restarts the Almanac normally or
+  in **safe mode**, where card apps, their background tasks and reminders stay off until the
+  next restart, so you can delete one that causes problems. Holding the Up button while the
+  Almanac starts does the same. It also starts in safe mode by itself after failing to start
+  twice.
 
-To see the first questions again, search for "welcome".
+To see the setup questions again, search for "welcome".
 === update
-New versions of the Almanac, over Wi-Fi or from the card.
+New versions of the Almanac, over Wi-Fi or from the SD card.
 
-- **Check Now** looks for a new version. With **Look for updates every week** on, it looks by
-  itself while Wi-Fi is connected and tells you in the notification list.
-- **Download and Install** writes the new version beside the one running; your data on the
-  card is never touched. **Restart Now** starts it.
-- If the new version doesn't start well, the Almanac goes back to the one before by itself and
-  says so.
-- **Install from Card...** in the Update menu installs an update file (.fwu) copied to the top
-  of the card or to its PDA folder. Files opens one too.
-- An older version from the card can be installed too, after a warning: apps you installed may
-  need the newer one. Once it has started well, the newer version is erased.
-- Only versions signed by the Almanac's maker are installed.
+- **Check Now** checks for a new version. With **Check for updates weekly** on, the Almanac checks
+  automatically while Wi-Fi is connected and lets you know in your notifications.
+- **Download and Install** installs the new version next to the current one. Your data on the
+  SD card isn't touched. **Restart Now** starts the new version.
+- If the new version doesn't start properly, the Almanac goes back to the previous version and
+  tells you.
+- **Install from SD Card...** in the Update menu installs an update file (.fwu) copied to the top
+  of the SD card or to its PDA folder. You can also open one from Files.
+- You can install an older version from the SD card after a warning, because your apps might
+  need the newer one. Once the older version starts properly, the newer one is erased.
+- Only versions signed by the Almanac's developer are installed.
