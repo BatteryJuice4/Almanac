@@ -12,6 +12,7 @@
 #include "apps/icons.h"
 #include "apps/messages/messages.h"
 #include "hal.h"
+#include "os/alertsnd.h"
 #include "os/call.h"
 #include "os/cell.h"
 #include "os/dt.h"
@@ -456,4 +457,5 @@ void calls_setup(void)
     call_set_screen(call_screen_run);
     call_set_names(address_who);
     cell_set_names(address_who); /* the new-text alert too */
+    alertsnd_set_contacts(address_tones); /* each contact's ringtone and text tone */
 }

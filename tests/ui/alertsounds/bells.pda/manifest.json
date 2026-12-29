@@ -1,0 +1,10 @@
+{
+    "name": "Bells",
+    "version": "1.0",
+    "api": 1,
+    "sounds": {
+        "ping": "T240 O7 E16 B8",
+        "ding": {"file": "sounds/ding.wav", "tune": "O6 C8 G4", "title": "Ding"}
+    },
+    "notify_sound": "ping"
+}

@@ -56,6 +56,8 @@ enum {
     ADDR_COUNTRY,
     ADDR_BDAY, /* "1990-05-21", "--05-21": bday.h */
     ADDR_NOTE,
+    ADDR_RINGTONE, /* X-ALMANAC-RINGTONE: a call's sound (os/alertsnd.h spec; "" the system's) */
+    ADDR_TEXTTONE, /* X-ALMANAC-TEXTTONE: a text's sound (2026-12-28) */
     ADDR_EDIT_FIELDS, /* fields the app edits */
     ADDR_MIDDLE = ADDR_EDIT_FIELDS,
     ADDR_PREFIX,

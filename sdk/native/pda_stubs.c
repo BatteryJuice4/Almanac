@@ -1615,3 +1615,8 @@ int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len)
 {
     return pda__api->ctl_set_qr_bytes(id, data, len);
 }
+
+int pda_notify_sound(const char *title, const char *text, const char *sound)
+{
+    return pda__api->notify_sound(title, text, sound);
+}

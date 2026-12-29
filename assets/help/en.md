@@ -24,6 +24,8 @@ People: their phones, mail, addresses, birthdays and notes.
 - Hold a name for **Beam Address** and **Delete Address...**.
 - A birthday written there shows in Date Book each year.
 - **Private** in the edit screen hides the record when Security hides private ones.
+- **Ringtone** and **Text tone** at the end of the edit screen choose the sound of this
+  person's calls and texts; **Default** plays the system's.
 
 Deleted addresses wait in Trash for 30 days.
 === todo
@@ -340,6 +342,11 @@ How the device works and looks.
   headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
   in or connected is used; tap its name to choose another. On a device with both a buzzer
   and a speaker, **Alerts:** chooses which one alarms and messages are heard from.
+  **Tones...** chooses the system's message sound and ringtone; each plays as you mark it. Your
+  own recordings (WAV files in the card's PDA/sounds folder) are in the list too.
+- **Notifications** chooses whether opening an app clears its notifications. **Sounds...** there
+  lists the apps with the sound each one's notifications play: tap one to choose another, or
+  **App's own** to put back the sound the app came with.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
 - **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it

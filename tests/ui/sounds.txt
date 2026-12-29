@@ -23,8 +23,11 @@ sound was message both
 wait 1000
 tap 12 97                       # A tick for each tap
 wait 100
-tap 130 197                     # Try Message: its own sound, after the tick
+tap 130 197                     # Tones...: the message sounds, each heard as it is marked
+wait 50
+key down press
 sound was message both
+tap 90 221                      # Cancel
 wait 1000
 
 # An alarm that comes while Memo Pad is open, snoozed; then one nobody answers.

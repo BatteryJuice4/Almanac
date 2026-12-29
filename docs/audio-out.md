@@ -34,6 +34,9 @@ output while playing stops the sound (the app hears that it ended); it does not 
 motor, so an alarm still rings with headphones in.
 
 ### Alerts on the speaker (2026-12-28)
+An alert may also be a recording (a WAV file, `os/alertwav.c`): it plays on the output in use, and only when
+alerts are on the speaker; on a buzzer the sound's tune stands in. Which sound plays, for which app or caller:
+`docs/alert-sounds.md`.
 
 **Rev 1 has no buzzer (user, 2026-12-28)**, and a later device may have one again, so the
 firmware takes either, or both:

@@ -14,6 +14,7 @@
 #include "apps/memo/memo_db.h"
 #include "apps/todo/todo_db.h"
 #include "apps/transfer/xfer.h"
+#include "os/alertsnd.h"
 #include "os/cfg.h"
 #include "os/crc32.h"
 #include "os/dt.h"
@@ -50,6 +51,7 @@ static const struct {
     {"podcast-places.txt", MEDIA_POS_FILE, BACKUP_SETTINGS}, /* os/media.h */
     {"sftp-sites.json", XF_SITES_FILE, BACKUP_SETTINGS},       /* the SFTP app's computers, no passwords */
     {"radio-presets.json", RADIO_PRESETS, BACKUP_SETTINGS},    /* the radio's stations (os/radio.h) */
+    {"app-sounds.json", ALERTSND_APPS_FILE, BACKUP_SETTINGS},  /* each app's sound (os/alertsnd.h) */
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 static const struct {

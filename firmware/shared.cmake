@@ -146,6 +146,10 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/game_img.c
     ${PDA_FIRMWARE_DIR}/os/game_map.c
     ${PDA_FIRMWARE_DIR}/os/game_tune.c
+    ${PDA_FIRMWARE_DIR}/os/tune.c
+    ${PDA_FIRMWARE_DIR}/os/alertwav.c
+    ${PDA_FIRMWARE_DIR}/os/alertsnd.c
+    ${PDA_FIRMWARE_DIR}/os/alertsnd_pick.c
     ${PDA_FIRMWARE_DIR}/os/glance.c
     ${PDA_FIRMWARE_DIR}/os/remind.c
     ${PDA_FIRMWARE_DIR}/os/open.c

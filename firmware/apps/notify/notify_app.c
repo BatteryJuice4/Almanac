@@ -14,7 +14,9 @@
 #include "apps/apps.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/alertsnd.h"
 #include "os/notify.h"
+#include "os/tr.h"
 #include "os/pkg.h"
 #include "os/tz.h"
 #include "ui/fb.h"
@@ -74,7 +76,7 @@ static ui_form_t s_form = {
 
 /* ---- Settings: clearing when an app opens ---- */
 
-enum { ID_ALL = 1, ID_HINT, ID_APPS, ID_SET_DONE };
+enum { ID_ALL = 1, ID_HINT, ID_APPS, ID_SET_DONE, ID_SOUNDS };
 
 static ui_list_t s_apps_list;
 static const char **s_titles; /* on the app heap: the launcher's apps */
@@ -106,12 +108,13 @@ static ui_widget_t s_set_w[] = {
      UI_A_WIDE | UI_A_TALL,
      UI_S_LIST_CHECKS},
     {ID_SET_DONE, UI_BUTTON, 0, {4, 220, 40, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_SOUNDS, UI_BUTTON, 0, {50, 220, 60, 18}, "Sounds...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_set_form = {
     .title = "Notification Settings",
     .widgets = s_set_w,
-    .count = 4,
+    .count = 5,
 };
 
 /* "7:05 am" today, "Dec 7" before. */
@@ -286,6 +289,55 @@ static void app_stop(void)
     s_open_settings = false;
 }
 
+/* Each app's notification sound (os/alertsnd.h): a list of the apps by name with the sound
+ * each plays; choosing one opens the sounds, with the app's own first. Until Cancel. */
+static void app_sounds(void)
+{
+    int n = s_apps_list.count, sel = -1;
+    size_t mark = os_app_heap_mark();
+    char *lines = os_app_alloc((size_t)(n > 0 ? n : 1) * 64);
+    const char **items = os_app_alloc(sizeof(char *) * (size_t)(n > 0 ? n : 1));
+    int *order = os_app_alloc(sizeof(int) * (size_t)(n > 0 ? n : 1));
+    if (!lines || !items || !order || n <= 0) {
+        os_app_heap_release(mark);
+        return;
+    }
+    for (int i = 0; i < n; i++) { /* by the name shown */
+        int at = i;
+        while (at > 0 && strcmp(tr(s_titles[order[at - 1]]), tr(s_titles[i])) > 0) {
+            order[at] = order[at - 1];
+            at--;
+        }
+        order[at] = i;
+    }
+    for (;;) {
+        for (int k = 0; k < n; k++) {
+            int i = order[k];
+            char spec[ALERTSND_SPEC], t[ALERTSND_TITLE];
+            if (!alertsnd_app_override(s_names[i], spec, sizeof(spec))) {
+                alertsnd_app_default(s_names[i], spec, sizeof(spec));
+            }
+            alertsnd_title(s_names[i], spec, ALERTSND_MESSAGE, t, sizeof(t));
+            snprintf(lines + k * 64, 64, "%s: %s", tr(s_titles[i]), t);
+            items[k] = lines + k * 64;
+        }
+        sel = ui_choose(tr("Notification Sounds"), items, n, sel);
+        if (sel < 0) {
+            break;
+        }
+        int i = order[sel];
+        char spec[ALERTSND_SPEC];
+        alertsnd_app_override(s_names[i], spec, sizeof(spec));
+        if (alertsnd_pick(s_titles[i], s_names[i], ALERTSND_MESSAGE,
+                          ALERTSND_PICK_OWN | ALERTSND_PICK_SYSTEM | ALERTSND_PICK_APPS, spec,
+                          sizeof(spec))) {
+            alertsnd_set_app_override(s_names[i], spec);
+        }
+    }
+    os_app_heap_release(mark);
+    show_settings();
+}
+
 static void settings_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
@@ -298,6 +350,8 @@ static void settings_handle(const evt_t *e)
     if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_ALL) {
         notify_set_clear_on_open(e->ctl.value != 0);
         show_settings();
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_SOUNDS) {
+        app_sounds();
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_SET_DONE) {
         save_apps();
         s_settings_mode = false;

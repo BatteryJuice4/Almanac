@@ -357,7 +357,7 @@ static void begin(call_state_t st, bool out, const char *num, int idx)
         C.music = true;
     }
     if (!out) {
-        ring(true); /* before the name: a big address book takes a moment */
+        snd_ring_from(C.num); /* the contact's ringtone (os/alertsnd.h); the name after */
     }
     name_of(C.num, C.name);
     os_activity();
@@ -599,7 +599,7 @@ void call_voicemail(int count)
     s_version++;
     if (count > had) {
         notify_post("calls", tr("New voicemail"), tr("Hold 1 in Calls to hear it."));
-        snd_play(PDA_SOUND_MESSAGE);
+        snd_notify("calls", NULL);
     }
     evt_post_simple(EVT_NOTIFY);
 }

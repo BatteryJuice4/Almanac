@@ -3438,13 +3438,19 @@ static int l_body_font(lua_State *L)
     return 1;
 }
 
-/* pda.notify(title, [text]): a notification in the system's list (revision 18). */
+/* pda.notify(title, [text], [sound]): a notification in the system's list (revision 18),
+ * with one of the app's sounds by name, "none", or its default when sound is given as ""
+ * (revision 71: pda_notify_sound). Without sound it is quiet, as before. */
 static int l_notify(lua_State *L)
 {
     const char *title = luaL_checkstring(L, 1);
     const char *text = luaL_optstring(L, 2, "");
     luaL_argcheck(L, title[0], 1, "empty title");
-    pda_notify(title, text);
+    if (lua_isnoneornil(L, 3)) {
+        pda_notify(title, text);
+    } else {
+        pda_notify_sound(title, text, luaL_checkstring(L, 3));
+    }
     return 0;
 }
 

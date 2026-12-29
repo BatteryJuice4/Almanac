@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 #include "apps/settings/settings.h"
+#include "os/alertsnd.h"
 #include "os/aout.h"
 #include "os/cfg.h"
 #include "os/dt.h"
@@ -82,7 +83,8 @@ static ui_widget_t s_w[] = {
     {ID_MIC_L, UI_LABEL, 0, {6, 195, 76, 14}, "Microphone", NULL, 0, NULL},
     {ID_MIC, UI_POPUP, 0, {84, 195, 80, 15}, NULL, NULL, 0, &s_mic_list},
     {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Try Alarm", NULL, 0, NULL},
-    {ID_TRY_M, UI_BUTTON, 0, {90, 188, 92, 18}, "Try Message", NULL, 0, NULL},
+    /* The system's message sound and ringtone (os/alertsnd.h), each heard as it is marked. */
+    {ID_TRY_M, UI_BUTTON, 0, {90, 188, 92, 18}, "Tones...", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
@@ -161,6 +163,40 @@ static void sync(void)
     ta->r.y = tm->r.y = low ? ui_form_get(&s_form, ID_DONE)->r.y - 1 : 188;
     dt_format_time(from / 60, from % 60, s_from, sizeof(s_from));
     dt_format_time(to / 60, to % 60, s_to, sizeof(s_to));
+}
+
+/* The system's sounds: the message sound, and the ringtone where calls can come (a cellular
+ * part). Choosing one opens the sounds; until Cancel. */
+static void choose_tones(void)
+{
+    static const char *const k_what[] = {"Messages", "Ringtone"};
+    bool calls = part_src(PDA_FEAT_CELLULAR) != 0;
+    int sel = 0;
+    for (;;) {
+        char lines[2][64];
+        const char *items[2];
+        for (int k = 0; k < 2; k++) {
+            char spec[ALERTSND_SPEC], t[ALERTSND_TITLE];
+            alertsnd_system(k, spec, sizeof(spec));
+            alertsnd_title("", spec, k, t, sizeof(t));
+            snprintf(lines[k], sizeof(lines[k]), "%s: %s", tr(k_what[k]), t);
+            items[k] = lines[k];
+        }
+        int k = calls ? ui_choose(tr("Tones"), items, 2, sel) : (sel < 0 ? -1 : ALERTSND_MESSAGE);
+        if (k < 0) {
+            return;
+        }
+        sel = k;
+        char spec[ALERTSND_SPEC];
+        alertsnd_system(k, spec, sizeof(spec));
+        if (alertsnd_pick(k == ALERTSND_RING ? "Ringtone" : "Message Sound", "", k, 0, spec,
+                          sizeof(spec))) {
+            alertsnd_set_system(k, spec);
+        }
+        if (!calls) {
+            return;
+        }
+    }
 }
 
 static void redraw(void)
@@ -268,7 +304,8 @@ static void sounds_handle(const evt_t *e)
         snd_try(PDA_SOUND_ALARM); /* until the next tap */
         break;
     case ID_TRY_M:
-        snd_try(PDA_SOUND_MESSAGE);
+        choose_tones();
+        redraw();
         break;
     case ID_VOL_L:
         sounds_choose_output();

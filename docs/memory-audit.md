@@ -29,6 +29,7 @@ macro, hand-off and media areas and the PDA Link buffers. The 16 MB build adds 7
 | IrDA beam buffer | 256 KB | areas.c `hal_irda_buffer` |
 | Media (music decoding) | 192 KB | `HAL_MEDIA_AREA_BYTES` |
 | Weather alerts while off | 128 KB | `HAL_WXWATCH_AREA_BYTES` |
+| Alert sounds: recordings, the chooser (2026-12-28) | 40 KB | `HAL_ALERT_AREA_BYTES` |
 | Clipboard history | 128 KB | `HAL_CLIP_AREA_BYTES` |
 | Screen save area | 94 KB | `hal_ui_save_area` |
 | PDA Link over Wi-Fi | 80 KB | `HAL_LINKNET_AREA_BYTES` |

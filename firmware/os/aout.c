@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "os/alertwav.h"
 #include "os/audio.h"
 #include "os/media.h"
 #include "os/cfg.h"
@@ -124,6 +125,7 @@ static void changed(int src_before)
         s_cur = now;
         audio_output_moved();
         media_output_moved();
+        alertwav_output_moved();
     }
     evt_post_ctl(EVT_AOUT, AOUT_EV_CHANGED, now);
     if (aout_src() != src_before && part_src(PDA_FEAT_SPEAKER) == PDA_HERE_NO) {
@@ -203,6 +205,7 @@ bool aout_handle(const evt_t *e)
         } else if (e->ctl.id == HAL_AOUT_EV_ROOM) {
             audio_output_room();
             media_output_room();
+            alertwav_output_room();
         } else if (e->ctl.id == HAL_AOUT_EV_KEY && !media_output_key(e->ctl.value)) {
             audio_output_key(e->ctl.value);
         }
@@ -225,6 +228,7 @@ bool aout_handle(const evt_t *e)
         case HAL_BT_EV_AUDIO_ROOM:
             audio_output_room();
             media_output_room();
+            alertwav_output_room();
             return true;
         case HAL_BT_EV_AUDIO_KEY:
             if (!media_output_key(e->ctl.value)) {
@@ -304,6 +308,7 @@ void aout_interrupt(void)
 {
     audio_output_moved();
     media_output_moved();
+    alertwav_output_moved();
     aout_stop(); /* whoever had it: the codec is the alert's now */
 }
 

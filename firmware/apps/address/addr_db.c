@@ -6,6 +6,7 @@
 
 #include "apps/address/bday.h"
 #include "hal.h"
+#include "os/alertsnd.h"
 #include "os/dbindex.h"
 #include "os/fs.h"
 #include "os/late.h"
@@ -466,6 +467,12 @@ static bool card_prop(card_t *c, vt_reader_t *r)
         }
     } else if (!strcmp(n, "NOTE") && !c->val[ADDR_NOTE]) {
         ok = arena_text(c, ADDR_NOTE, r->value) && set_param(c, P_NOTE, r->params);
+    } else if (!strcmp(n, "X-ALMANAC-RINGTONE") && !c->val[ADDR_RINGTONE] &&
+               strlen(r->value) < ALERTSND_SPEC) {
+        ok = arena_text(c, ADDR_RINGTONE, r->value); /* our own: docs/alert-sounds.md */
+    } else if (!strcmp(n, "X-ALMANAC-TEXTTONE") && !c->val[ADDR_TEXTTONE] &&
+               strlen(r->value) < ALERTSND_SPEC) {
+        ok = arena_text(c, ADDR_TEXTTONE, r->value);
     } else {
         return false;
     }
@@ -1172,6 +1179,12 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
     if (*field(i, ADDR_NOTE)) {
         prop_name(name, sizeof(name), "NOTE", param(i, P_NOTE), "");
         vt_put_text(w, name, field(i, ADDR_NOTE));
+    }
+    if (*field(i, ADDR_RINGTONE)) {
+        vt_put_text(w, "X-ALMANAC-RINGTONE", field(i, ADDR_RINGTONE));
+    }
+    if (*field(i, ADDR_TEXTTONE)) {
+        vt_put_text(w, "X-ALMANAC-TEXTTONE", field(i, ADDR_TEXTTONE));
     }
     if (rec->flags & ADDR_F_PRIVATE) {
         vt_put_raw(w, "CLASS", "PRIVATE");

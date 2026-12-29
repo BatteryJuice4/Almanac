@@ -36,6 +36,7 @@ typedef struct {
 } row_t;
 
 static row_t s_next; /* what to play now; guarded by port_critical */
+static row_t s_row;  /* the task's copy of it (not on its small stack) */
 static port_sem_t s_new;
 static volatile int s_out = PDA_HAS_BUZZER ? HAL_TONE_BUZZER : HAL_TONE_SPEAKER;
 static volatile int s_volume = 80;
@@ -179,21 +180,22 @@ static void tones_task(void *arg)
         while (again) {
             again = false;
             uint32_t st = port_critical_enter();
-            row_t r = s_next;
+            s_row = s_next;
             int out = s_out;
             port_critical_exit(st);
-            bool spk = out == HAL_TONE_SPEAKER && r.times > 0 && row_sounds(&r) && speaker_open();
+            const row_t *r = &s_row; /* s_next may change meanwhile; s_row only here */
+            bool spk = out == HAL_TONE_SPEAKER && r->times > 0 && row_sounds(r) && speaker_open();
             if (!spk) {
                 speaker_close(); /* a row for the buzzer after one for the speaker */
             }
-            for (int k = 0; k < r.times && !again; k++) {
-                for (int i = 0; i < r.n && !again; i++) {
-                    hal_vibrate(r.t[i].shake);
+            for (int k = 0; k < r->times && !again; k++) {
+                for (int i = 0; i < r->n && !again; i++) {
+                    hal_vibrate(r->t[i].shake);
                     if (spk) {
-                        again = speak(r.t[i].hz, r.t[i].ms);
+                        again = speak(r->t[i].hz, r->t[i].ms);
                     } else {
-                        hal_buzzer(out == HAL_TONE_BUZZER ? r.t[i].hz : 0);
-                        again = port_sem_take(s_new, r.t[i].ms); /* something else to play */
+                        hal_buzzer(out == HAL_TONE_BUZZER ? r->t[i].hz : 0);
+                        again = port_sem_take(s_new, r->t[i].ms); /* something else to play */
                     }
                 }
             }

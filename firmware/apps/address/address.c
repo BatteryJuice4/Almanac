@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "apps/address/addr_db.h"
+#include "os/alertsnd.h"
 #include "apps/address/bday.h"
 #include "apps/icons.h"
 #include "apps/trash/trash.h"
@@ -27,6 +28,7 @@
 #include "os/screenpic.h"
 #include "os/tz.h"
 #include "os/dt.h"
+#include "ui/draw.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -455,12 +457,25 @@ static void view_scroll(int top)
 
 enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL, ID_EPRIV };
 
-#define EDIT_ROWS ADDR_NOTE /* Last name .. Birthday; the note has its own page */
+/* Last name .. Birthday, then the ringtone and text tone (chosen from a list, not typed); the
+ * note has its own page. */
+#define EDIT_ROWS (ADDR_NOTE + 2)
 
 static const char *const s_labels[EDIT_ROWS] = {
-    "Last name:", "First name:", "Company:", "Title:", "Work:",  "Home:",     "Mobile:",
-    "E-mail:",    "Other:",      "Address:", "City:",  "State:", "Zip Code:", "Country:",
-    "Birthday:"};
+    "Last name:", "First name:", "Company:", "Title:",    "Work:",    "Home:",
+    "Mobile:",    "E-mail:",     "Other:",   "Address:",  "City:",    "State:",
+    "Zip Code:",  "Country:",    "Birthday:", "Ringtone:", "Text tone:"};
+
+/* The card's field on an edit row (the note is skipped). */
+static int row_field(int row)
+{
+    return row < ADDR_NOTE ? row : row + 1;
+}
+
+static bool tone_row(int row)
+{
+    return row_field(row) == ADDR_RINGTONE || row_field(row) == ADDR_TEXTTONE;
+}
 
 static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 static const uint8_t s_ecols[] = {76, 0};
@@ -505,10 +520,37 @@ static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         ui_text_draw(f, r.x + r.w - 4 - ui_text_width(f, s_labels[row]), ty, s_labels[row], ink);
         return;
     }
+    if (tone_row(row)) {
+        char t[ALERTSND_TITLE];
+        alertsnd_title("", s_vals[row_field(row)],
+                       row_field(row) == ADDR_RINGTONE ? ALERTSND_RING : ALERTSND_MESSAGE, t, sizeof(t));
+        ui_color_t arrow = ui_role(UI_ROLE_ACCENT); /* a popup's arrow: chosen, not typed */
+        if (row == s_erow) {
+            ui_fb_fill_rect(r.x, r.y, r.w, r.h, ink);
+            ink = arrow = ui_role(UI_ROLE_FORM_BG);
+        }
+        ui_draw_arrow_down(r.x + 2, r.y + (r.h - 4) / 2, 7, arrow);
+        ui_text_draw_trunc(f, r.x + 12, ty, t, r.w - 14, ink);
+        return;
+    }
     if (row != s_erow) {
         ui_text_draw_trunc(f, r.x + 2, ty, s_vals[row], r.w - 4, ink);
         ui_draw_dotted_hline(r.x + 2, r.y + r.h - 1, r.w - 4, ui_role(UI_ROLE_FIELD_LINE));
     }
+}
+
+/* A tone row: its sound chosen from the list. */
+static void edit_tone(int row)
+{
+    int f = row_field(row);
+    bool ring = f == ADDR_RINGTONE;
+    char spec[ALERTSND_SPEC];
+    snprintf(spec, sizeof(spec), "%s", s_vals[f]);
+    if (alertsnd_pick(ring ? "Ringtone" : "Text tone", "", ring ? ALERTSND_RING : ALERTSND_MESSAGE,
+                      ALERTSND_PICK_DEFAULT, spec, sizeof(spec))) { /* Default: the system's */
+        snprintf(s_vals[f], VAL_MAX, "%s", spec);
+    }
+    ui_form_draw(&s_edit_form);
 }
 
 /* Puts the field on row `row`, scrolling the table if needed. */
@@ -523,6 +565,16 @@ static void edit_goto(int row, bool draw)
     } else if (row >= s_etable.top + LIST_ROWS) {
         s_etable.top = (int16_t)(row - LIST_ROWS + 1);
     }
+    if (tone_row(row)) { /* no typing here: marked, and OK or a tap opens the list */
+        s_edit_w[2].flags |= UI_F_HIDDEN;
+        s_edit_form.focus = 0;
+        if (draw) {
+            ui_form_draw_widget(&s_edit_form, ID_ETABLE);
+            ui_form_sync_scrollbars(&s_edit_form);
+        }
+        return;
+    }
+    s_edit_w[2].flags &= (uint8_t)~UI_F_HIDDEN;
     s_efield.buf = s_vals[row];
     /* names, numbers and addresses: no word suggestions or corrections */
     s_efield.no_words = !(row == 2 || row == 3 || row == 9 || row == 10 || row == 13);
@@ -1023,6 +1075,11 @@ static void address_handle(const evt_t *e)
     } else if (s_form == &s_edit_form) {
         if (e->type == EVT_TBL_SELECT) {
             edit_goto(e->ctl.value, true);
+            if (tone_row(e->ctl.value)) {
+                edit_tone(e->ctl.value);
+            }
+        } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_OK && tone_row(s_erow)) {
+            edit_tone(s_erow);
         } else if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_ETABLE_SCROLL) {
             s_etable.top = (int16_t)e->ctl.value;
             int row = s_erow < s_etable.top                ? s_etable.top

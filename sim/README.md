@@ -87,6 +87,7 @@ of earlier input.
 | `mode mono\|color` | Switch the color mode |
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
 | `sound was WHAT [HOW]` | Fail unless the last sound since the last `sound was` is WHAT (`none` `key` `message` `alarm` `beep`), and HOW (`sound` `vibrate` `both`). In the window the PC's speaker plays them, the motor as a low hum |
+| `alert sound is SPEC` / `alert recording is on\|off` | Fail unless the last named alert sound played (a notification, a text, a call, a sound chosen in a list) was SPEC (`docs/alert-sounds.md`: `system`, `chime`, `app:NAME`, `file:NAME`...), or unless a recorded one is playing |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `game slow N\|pause\|run\|step\|boxes on\|off` / `game fps N` | The game tools (`pda.h` revision 66): frames N times further apart (1 normal, up to 16, the game sees its usual frame time), stopped, going again, one frame on; the collision boxes `pda.move` was given, drawn over the screen. `game fps N`: fail unless the game runs at about N frames a second |
 | `tones on buzzer\|speaker` | Fail unless the OS last sent alert tones there (`docs/audio-out.md` "Alerts on the speaker") |

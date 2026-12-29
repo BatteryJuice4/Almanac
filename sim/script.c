@@ -42,6 +42,7 @@
 #include "irc_fake.h"
 #include "web_fake.h"
 #include "nfc_fake.h"
+#include "os/alertwav.h"
 #include "os/sounds.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1507,6 +1508,27 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             char msg[48];
             snprintf(msg, sizeof(msg), "%s %s", got, hows[how]);
             fail("sound was: it was %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "alert") == 0 && argc >= 4 && !strcmp(argv[1], "sound") &&
+        !strcmp(argv[2], "is")) {
+        /* alert sound is SPEC...: the last named sound played (os/alertsnd.h) */
+        char want[64] = "";
+        for (int i = 3; i < argc; i++) {
+            snprintf(want + strlen(want), sizeof(want) - strlen(want), "%s%s", i > 3 ? " " : "", argv[i]);
+        }
+        if (strcmp(snd_last_sound(), want) != 0) {
+            fail("alert sound is: it was '%s'", snd_last_sound());
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "alert") == 0 && argc == 4 && !strcmp(argv[1], "recording") &&
+        !strcmp(argv[2], "is")) {
+        /* alert recording is on|off: a recorded alert or ringtone playing (os/alertwav.h) */
+        bool on = alertwav_playing();
+        if (on != !strcmp(argv[3], "on")) {
+            fail("alert recording is: it is %s", on ? "on" : "off");
         }
         return SCRIPT_CONTINUE;
     }

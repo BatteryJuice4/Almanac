@@ -1632,3 +1632,16 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Sounds shown only on a device with both; alarms and calls stop an app's sound on the codec, other sounds
    wait; `PDA_FEAT_SOUND` is "Alert sounds". Tests: `test_aout` and `ui.sounds` (new pictures, no old ones
    changed). `docs/audio-out.md` "Alerts on the speaker". Untested on hardware.
+
+61. **Apps' own notification sounds, the user's choice for each app, contacts' ringtones** (2026-12-28, user):
+   `os/alertsnd.c` names every alert sound (built-in tunes, an app's own, the user's WAV files in
+   `/sd/PDA/sounds`), `os/alertsnd_pick.c` the chooser (each sound plays as it is marked, `ui_choose_marked`),
+   `os/alertwav.c` plays recordings on the speaker, `os/tune.c` reads tunes for alerts and games
+   (`HAL_TONES_MAX` 8 → 64). `pda.h` revision 71: the manifest's `"sounds"` and `"notify_sound"`,
+   `pda_notify_sound()`, Lua `pda.notify(title, text, sound)`. Settings ▸ Sounds ▸ Tones... (the system's
+   message sound and ringtone), Settings ▸ Notifications ▸ Sounds... (each app's, App's own puts it back,
+   `/flash/appsounds.json`, backed up), Address ▸ Edit Ringtone and Text tone (`X-ALMANAC-RINGTONE`,
+   `X-ALMANAC-TEXTTONE` in contacts.vcf); calls ring with the caller's ringtone, texts with their text tone.
+   Tests: `test_alertsnd`, `test_address`, `ui.alertsounds`; changed pictures: Address's edit screen (two rows),
+   Sounds (Tones...), Notifications (Sounds...), About (revision 71). `docs/alert-sounds.md`. Untested on
+   hardware.

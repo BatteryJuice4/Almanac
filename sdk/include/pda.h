@@ -101,7 +101,9 @@
  * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER). Revision 68 (2026-12-21) scans
  * a code or product barcode with the camera (pda_scan_code). Revision 69 (2026-12-25) is the
  * FM / AM / shortwave / longwave radio (PDA_FEAT_RADIO, pda_radio_*, PDA_EVT_RADIO). Revision
- * 70 (2026-12-25) gives a QR code any bytes (pda_ctl_set_qr_bytes).
+ * 70 (2026-12-25) gives a QR code any bytes (pda_ctl_set_qr_bytes). Revision 71 (2026-12-28) lets
+ * an app have its own notification sounds (manifest "sounds" and "notify_sound",
+ * pda_notify_sound); the user may choose another for any app (docs/alert-sounds.md).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -141,7 +143,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 70
+#define PDA_API_REVISION 71
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1823,7 +1825,7 @@ enum {
     PDA_FEAT_LIGHT = 19,       /* "light": a screen light */
     PDA_FEAT_CARD = 20,        /* "card": a memory card slot (a card may be out) */
     PDA_FEAT_MODULES = 21,     /* "modules": the expansion connector */
-    PDA_FEAT_SOUND = 22,       /* "sound": a buzzer (revision 38) */
+    PDA_FEAT_SOUND = 22,       /* "sound": alert sounds, a buzzer or the speaker (revision 38) */
     PDA_FEAT_VIBRATE = 23,     /* "vibrate": a vibration motor (revision 38) */
     PDA_FEAT_RADIO = 24,       /* "radio": an FM / AM radio receiver (revision 69) */
     PDA_FEAT_COUNT             /* grows with the list */
@@ -2597,6 +2599,29 @@ int pda_radio_preset_add(int band, uint32_t khz, const char *name);
  * or len 0 clears it. PDA_E_INVAL if id is not a QR code or len is negative, PDA_E_NOMEM if the
  * heap is full; more than PDA_QR_MAX bytes shows "Too long". */
 int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len);
+
+/* ---- Revision 71 (2026-12-28): the app's own notification sounds -------------------------
+ * An app lists its sounds in manifest.json, and names the one its notifications play:
+ *     "sounds": {
+ *         "ping": "T240 O7 E16 B8",
+ *         "bell": {"file": "sounds/bell.wav", "tune": "O6 C8 G4", "title": "Bell"}
+ *     },
+ *     "notify_sound": "ping"
+ * A sound is a tune in pda_tune_play's notation (at most 64 notes are played; octaves 6 and 7
+ * are loudest on a buzzer), or a WAV file in the package (16-bit PCM or IMA ADPCM, mono or
+ * stereo, up to 48 kHz) played on the speaker or headphones, its "tune" standing in where it
+ * can't be (a device with only a buzzer). Names: up to 32 bytes, no / \ : or ". "notify_sound"
+ * may also name a system sound ("chime", "ping", ... "none"; docs/alert-sounds.md).
+ * The user may choose another sound for the app's notifications in Settings ▸ Notifications,
+ * or put it back to the app's own; their choice wins. Since revision 71, pda_sound
+ * (PDA_SOUND_MESSAGE) plays the app's notification sound too.
+ *
+ * pda_notify_sound posts a notification as pda_notify does and plays a sound with it: sound is
+ * a name in "sounds" (or a system sound's), NULL or "" for the app's "notify_sound" (the
+ * system's message sound without one), or "none" for silence. A name not there plays the
+ * app's default. Sound follows the user's choices as pda_sound does (vibration, quiet hours,
+ * Do Not Disturb). Returns PDA_OK, or PDA_E_INVAL as pda_notify does. */
+int pda_notify_sound(const char *title, const char *text, const char *sound);
 
 #ifdef __cplusplus
 }

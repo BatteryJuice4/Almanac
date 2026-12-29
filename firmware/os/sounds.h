@@ -56,6 +56,18 @@ void snd_stop(void);
 /* Somebody is calling: rings until it is turned off (os/call.h). Quiet in quiet hours and with Do Not
  * Disturb; any key silences it. */
 void snd_ring(bool on);
+/* The same, with the caller's ringtone (os/alertsnd.h: the contact's, or the system's). */
+void snd_ring_from(const char *number);
+/* A notification of the app (os/alertsnd.h): the user's sound for it, else asked (a name of
+ * the app's sounds, "none", or NULL for its default), else the app's own, else the system's.
+ * Quiet while something rings, in quiet hours, with Do Not Disturb. */
+void snd_notify(const char *app, const char *asked);
+/* A text from number for the app (Messages): the contact's text tone, else as snd_notify. */
+void snd_text(const char *app, const char *number);
+/* Plays a named sound once as the user chooses one (even in quiet hours). kind: ALERTSND_*. */
+void snd_try_sound(const char *app, const char *spec, int kind);
+/* For tests: the spec of the last named sound played ("system" as the one it is; "" none yet). */
+const char *snd_last_sound(void);
 /* Waits for a short sound to end (before turning off). */
 void snd_finish(void);
 

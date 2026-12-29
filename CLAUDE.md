@@ -163,7 +163,8 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
   `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`),
-  `.jsonl` (text messages, `docs/cellular.md`), the radio's stations in `radio/presets.json` (`docs/radio.md`).
+  `.jsonl` (text messages, `docs/cellular.md`), the radio's stations in `radio/presets.json` (`docs/radio.md`),
+  alert sounds: the user's `.wav` in `sounds/`, a contact's in `X-ALMANAC-RINGTONE` / `-TEXTTONE` lines (`docs/alert-sounds.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -391,7 +392,8 @@ pass with both. No set number of installed apps (user, 2026-11-24).
 - **Background, power, radios:** anything that draws or asks while `os_background()` must not show. Anything
   new that runs a card app by itself checks `safe_on()`. Anything new that sends by itself asks `air_on()` or
   `air_stops()`. Anything new that keeps the device awake by itself names itself with `battuse_hold()`.
-  Anything new that plays sound goes through `aout_*`. Studio's battery figures follow `os/battuse.h`: change
+  Anything new that plays sound goes through `aout_*`; an alert names its sound with `os/alertsnd.h`'s specs
+  and plays it through `snd_notify` / `snd_text` / `snd_ring_from`, never a tone row of its own. Studio's battery figures follow `os/battuse.h`: change
   both together. Never busy-wait (§3).
 - **UI toolkit:** a modal loop ended by a tap meant for something else hands it on with `ui_modal_pass_tap`
   (never `evt_post` of the pen down alone). The control slot table fills `hal_ctl_area()` to the byte: put a

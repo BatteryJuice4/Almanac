@@ -83,6 +83,11 @@ hello.pda/
   Add `"opens": ["postcard:", ".card"]` (revision 45, up to 8) for the links (a scheme and its
   colon) and files (an extension and its dot) the app opens: `pda.open` and Files offer it for
   them. And `"receives": ["text"]` puts it in Send To (`pda.share`, Memo Pad's Record menu).
+  Add `"sounds": {"ping": "T240 O7 E16 B8", "bell": {"file": "sounds/bell.wav", "tune": "O6 C8 G4",
+  "title": "Bell"}}` (revision 71) for the app's own notification sounds: a tune (the notation of
+  `pda.tune_play`, 64 notes at most), or a WAV file in the package with the tune that stands in for it
+  on a buzzer; and `"notify_sound": "ping"` for the one its notifications play. The user may choose
+  another for the app in Settings ▸ Notifications ▸ Sounds... and put yours back. `docs/alert-sounds.md`.
   Add `"find": ["log.txt", "*.md"]` (revision 41) and the Find button looks in those of the
   app's own text files (up to four names, `*` for any characters) without starting it: each
   line with the text is a match, a Markdown file (`.md`) is found once, under its date
@@ -198,7 +203,7 @@ white in mono mode.
 | `pda.app_key()` | Revision 64: a 32-byte key that is this app's own on this device, the same each time, for `pda.encrypt`: what it seals can't be read off the card or on another device. Nothing to type; made from a secret in the internal memory, never on the card or in backups. Keep only what can be had again (a sign-in), and add a password for what must stay shut to somebody holding the device. Or nil and why. |
 | `pda.sha256(s)`, `pda.hmac(key, s)` | Revision 21: 32-byte SHA-256 and HMAC-SHA-256. |
 | `pda.hex(s)`, `pda.unhex(h)` | Revision 21: bytes to lowercase hex and back (nil if `h` is not hex), to keep keys and boxes in text files. |
-| `pda.notify(title, [text])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. |
+| `pda.notify(title, [text], [sound])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. Revision 71: it plays the app's notification sound too, or `sound`: a name from the manifest's `"sounds"`, a built-in one (`"chime"`, `"ping"`, `"chirp"`, `"drop"`, `"knock"`, `"trill"`, ...) or `"none"`; the user's choice for the app wins, except over `"none"`. |
 | `pda.body_font()` | Revision 17: `"large"` when the user turned on Large text in Settings, else `"std"`. Multi-line fields and text lists without a `font` follow it by themselves; use it for text you draw (table cells). A change calls `draw()`. |
 | `pda.title(s)` | The title tab. |
 | `pda.color_mode()` → boolean | True in color mode. |
@@ -1138,7 +1143,10 @@ and the event `PDA_EVT_ROW_MENU` (`id`, `value` the row, `key` the item, `x` a t
 column; all from 0).
 Revision 16 adds dragging rows: the list style `PDA_STYLE_LIST_REORDER` and the event
 `PDA_EVT_ROW_MOVED` (`id`, `value` the row it was, `key` the row it should be; from 0).
-Revision 18 adds `pda_notify()` (the notification list).
+Revision 18 adds `pda_notify()` (the notification list). Revision 71 adds
+`pda_notify_sound(title, text, sound)`: the same, with the app's notification sound (`sound` NULL or
+`""` for its default, a name from its manifest's `"sounds"`, a built-in one, or `"none"`); and
+`pda_sound(PDA_SOUND_MESSAGE)` from an app now plays its notification sound.
 Revision 19 adds settings pages: `pda_setting_int(key)` (a switch 0/1, a choice's index
 from 0, a number), `pda_setting_text(key, out, cap)` (text, or a choice's name),
 `pda_setting_set_int`, `pda_setting_set_text` and `pda_settings_open()`; the page is the

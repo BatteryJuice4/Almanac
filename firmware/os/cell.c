@@ -437,7 +437,7 @@ static void show_alert(void)
         snprintf(title, sizeof(title), "Text from %.30s", name); /* kept in a file: English */
         snprintf(shown, sizeof(shown), tr("Text from %s"), name);
         notify_post(s_app ? s_app->name : "", title, s_alert_text); /* until it is read */
-        snd_play(PDA_SOUND_MESSAGE);
+        snd_text(s_app ? s_app->name : "messages", s_alert_from); /* the contact's text tone */
         if (lock_active()) { /* nothing private on the lock screen */
             ui_alert(UI_ALERT_INFO, "Messages", "A new text message.", "OK");
         } else if (ui_alert(UI_ALERT_INFO, shown, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&

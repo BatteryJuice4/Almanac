@@ -2,7 +2,12 @@
 
 #include <stddef.h>
 
+#include <stdio.h>
+#include <string.h>
+
 #include "hal.h"
+#include "os/alertsnd.h"
+#include "os/alertwav.h"
 #include "os/aout.h"
 #include "os/cfg.h"
 #include "os/part.h"
@@ -16,14 +21,14 @@
 /* Around 2 to 4 kHz, where small piezos are loudest. */
 static const hal_tone_t s_tick[] = {{4000, 8, false}};
 static const hal_tone_t s_nudge[] = {{0, 20, true}}; /* the tick of a device with no sound */
-static const hal_tone_t s_message[] = {{2400, 90, true}, {0, 60, true}, {3200, 130, true}};
 static const hal_tone_t s_alarm[] = {{3000, 120, true}, {0, 80, true},  {3000, 120, true},
                                      {0, 80, true},     {3000, 120, true}, {0, 900, false}};
-
-static const hal_tone_t s_call[] = {{2600, 70, true},  {3100, 70, true}, {2600, 70, true}, {3100, 70, true},
-                                    {0, 120, false},   {3100, 140, true}, {2600, 140, true}, {0, 1800, false}};
-_Static_assert(N(s_call) <= HAL_TONES_MAX, "the ring fits");
+/* Messages and rings are named sounds (os/alertsnd.h): "standard" is the pair they had. */
 #define SND_CALL (-2) /* not one of pda.h's */
+#define RING_MS  100000
+
+static alertsnd_t s_snd; /* the named sound being played (UI task only) */
+static char s_last_spec[ALERTSND_SPEC];
 
 static uint64_t s_until;  /* when what plays now ends */
 static bool s_ringing;    /* it is an alarm or a call */
@@ -55,10 +60,13 @@ void snd_set_out(int where)
 
 /* Tells the tone player where this sound goes; false if it can't be heard now (the speaker
  * is playing an app's sound and this is not worth stopping it for). */
-static bool route(int what)
+static bool route(int what, int *volume)
 {
     bool rings = what == PDA_SOUND_ALARM || what == SND_CALL;
     int out = snd_out();
+    if (alertwav_playing()) {
+        alertwav_stop(); /* our own recording: this one replaces it */
+    }
     if (out == HAL_TONE_SPEAKER) {
         if (aout_busy()) {
             if (!rings) {
@@ -69,7 +77,8 @@ static bool route(int what)
         }
         /* An alarm loud enough to wake to; the rest as the speaker's own volume, never silent. */
         int v = (int)cfg_get_int("voice.volume", 70);
-        hal_tone_out(out, rings ? 90 : v < 30 ? 30 : v);
+        *volume = rings ? 90 : v < 30 ? 30 : v;
+        hal_tone_out(out, *volume);
     } else {
         hal_tone_out(HAL_TONE_BUZZER, 0);
     }
@@ -146,17 +155,26 @@ static bool ringing(void)
     return s_ringing && hal_time_ms() < s_until;
 }
 
-static void play(int what, const hal_tone_t *t, int n, int times)
+/* Plays a row of tones `times` over; wav: a recording to play instead of the tones' sound on
+ * the speaker (the tones still give the vibration); mute: vibration only. */
+static void play_row(int what, const hal_tone_t *t, int n, int times, const char *wav, bool mute)
 {
     int how = snd_dnd() ? 0 : snd_mode() & snd_have();
-    if ((how & SND_SOUND) && !route(what)) {
+    int volume = 0;
+    bool rings = what == PDA_SOUND_ALARM || what == SND_CALL;
+    if (mute) {
         how &= ~SND_SOUND;
     }
+    if ((how & SND_SOUND) && !route(what, &volume)) {
+        how &= ~SND_SOUND;
+    }
+    bool rec = (how & SND_SOUND) && wav && wav[0] && snd_out() == HAL_TONE_SPEAKER &&
+               alertwav_play(wav, rings && times > 1, volume);
     hal_tone_t out[HAL_TONES_MAX];
-    int ms = 0, used = 0;
+    int ms = 0, used = rec ? SND_SOUND : 0;
     for (int i = 0; i < n; i++) {
         out[i] = t[i];
-        out[i].hz = how & SND_SOUND ? t[i].hz : 0;
+        out[i].hz = (how & SND_SOUND) && !rec ? t[i].hz : 0;
         out[i].shake = (how & SND_SHAKE) && t[i].shake;
         used |= (out[i].hz ? SND_SOUND : 0) | (out[i].shake ? SND_SHAKE : 0);
         ms += t[i].ms;
@@ -164,8 +182,17 @@ static void play(int what, const hal_tone_t *t, int n, int times)
     if (!used) {
         return;
     }
-    hal_tones(out, n, times);
-    s_until = hal_time_ms() + (uint64_t)(ms * times);
+    if (used & ~(rec ? SND_SOUND : 0)) {
+        hal_tones(out, n, times);
+    } else {
+        hal_tones(NULL, 0, 0);
+    }
+    uint64_t len = (uint64_t)ms * (uint64_t)times;
+    if (rec) {
+        uint64_t w = rings && times > 1 ? RING_MS : alertwav_ms(wav);
+        len = w > len ? w : len;
+    }
+    s_until = hal_time_ms() + len;
     s_ringing = what == PDA_SOUND_ALARM || what == SND_CALL;
     static const char *const k_name[] = {"", "key", "message", "alarm"};
     static const char *const k_how[] = {"", "sound", "vibration", "sound and vibration"};
@@ -174,6 +201,29 @@ static void play(int what, const hal_tone_t *t, int n, int times)
     }
     s_last = what;
     s_how = used;
+}
+
+static void play(int what, const hal_tone_t *t, int n, int times)
+{
+    play_row(what, t, n, times, NULL, false);
+}
+
+/* A named sound (os/alertsnd.h); preview: one round, as the user chooses it. */
+static void play_sound(int what, const char *app, const char *spec, int kind, bool preview)
+{
+    alertsnd_load(app, spec, kind, &s_snd);
+    if (!spec || !spec[0] || !strcmp(spec, "system")) {
+        alertsnd_system(kind, s_last_spec, sizeof(s_last_spec)); /* which one that is */
+    } else {
+        snprintf(s_last_spec, sizeof(s_last_spec), "%s", spec);
+    }
+    if (s_snd.silent) {
+        /* no sound: the standard pattern's vibration */
+        alertsnd_load("", "standard", kind, &s_snd);
+        play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, NULL, true);
+        return;
+    }
+    play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, s_snd.wav, false);
 }
 
 static void start(int what)
@@ -187,7 +237,7 @@ static void start(int what)
         }
         break;
     case PDA_SOUND_MESSAGE:
-        play(what, s_message, N(s_message), 1);
+        play_sound(what, "", "system", ALERTSND_MESSAGE, false);
         break;
     case PDA_SOUND_ALARM:
         play(what, s_alarm, N(s_alarm), SND_ALARM_MS / 1420); /* a round is 1.42 s */
@@ -234,6 +284,7 @@ void snd_stop(void)
     if (hal_time_ms() < s_until) {
         hal_tones(NULL, 0, 0);
     }
+    alertwav_stop();
     s_until = 0;
     s_ringing = false;
 }
@@ -246,9 +297,53 @@ void snd_ring(bool on)
         }
         s_last_ring = false;
     } else if (!ringing() && !snd_quiet_now()) {
-        play(SND_CALL, s_call, N(s_call), 40); /* a round is 2.5 s: longer than any network rings */
+        play_sound(SND_CALL, "", "system", ALERTSND_RING, false);
         s_last_ring = true;
     }
+}
+
+void snd_ring_from(const char *number)
+{
+    if (ringing() || snd_quiet_now()) {
+        return;
+    }
+    char spec[ALERTSND_SPEC];
+    alertsnd_contact(number, ALERTSND_RING, spec, sizeof(spec));
+    play_sound(SND_CALL, "", spec[0] ? spec : "system", ALERTSND_RING, false);
+    s_last_ring = true;
+}
+
+void snd_notify(const char *app, const char *asked)
+{
+    if (ringing() || snd_quiet_now()) {
+        return;
+    }
+    char spec[ALERTSND_SPEC];
+    alertsnd_for_app(app ? app : "", asked, spec, sizeof(spec));
+    play_sound(PDA_SOUND_MESSAGE, app, spec, ALERTSND_MESSAGE, false);
+}
+
+void snd_text(const char *app, const char *number)
+{
+    char spec[ALERTSND_SPEC];
+    alertsnd_contact(number, ALERTSND_MESSAGE, spec, sizeof(spec));
+    if (!spec[0]) {
+        snd_notify(app, NULL);
+    } else if (!ringing() && !snd_quiet_now()) {
+        play_sound(PDA_SOUND_MESSAGE, "", spec, ALERTSND_MESSAGE, false);
+    }
+}
+
+void snd_try_sound(const char *app, const char *spec, int kind)
+{
+    snd_stop();
+    play_sound(kind == ALERTSND_RING ? SND_CALL : PDA_SOUND_MESSAGE, app, spec, kind, true);
+    s_ringing = false; /* a preview: any tap may stop it, none is needed */
+}
+
+const char *snd_last_sound(void)
+{
+    return s_last_spec;
 }
 
 void snd_finish(void)

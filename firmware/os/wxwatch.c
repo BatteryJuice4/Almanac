@@ -151,7 +151,7 @@ static void finished(void)
         const wx_alert_t *a = &w->f.alerts[i];
         if (weather_alert_new(a)) {
             notify_post("weather", a->event, a->area[0] ? a->area : a->text);
-            snd_play(PDA_SOUND_MESSAGE);
+            snd_notify("weather", NULL);
         }
     }
 }

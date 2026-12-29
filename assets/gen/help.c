@@ -28,6 +28,8 @@ const help_page_t help_pages[] = {
      "- Hold a name for **Beam Address** and **Delete Address...**.\n"
      "- A birthday written there shows in Date Book each year.\n"
      "- **Private** in the edit screen hides the record when Security hides private ones.\n"
+     "- **Ringtone** and **Text tone** at the end of the edit screen choose the sound of this\n"
+     "  person's calls and texts; **Default** plays the system's.\n"
      "\n"
      "Deleted addresses wait in Trash for 30 days.\n"},
     {"en", "todo",
@@ -344,6 +346,11 @@ const help_page_t help_pages[] = {
      "  headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged\n"
      "  in or connected is used; tap its name to choose another. On a device with both a buzzer\n"
      "  and a speaker, **Alerts:** chooses which one alarms and messages are heard from.\n"
+     "  **Tones...** chooses the system's message sound and ringtone; each plays as you mark it. Your\n"
+     "  own recordings (WAV files in the card's PDA/sounds folder) are in the list too.\n"
+     "- **Notifications** chooses whether opening an app clears its notifications. **Sounds...** there\n"
+     "  lists the apps with the sound each one's notifications play: tap one to choose another, or\n"
+     "  **App's own** to put back the sound the app came with.\n"
      "- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked\n"
      "  \"Sound\". Up to four are remembered; **Sound:** chooses which one to use.\n"
      "- **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it\n"

@@ -670,6 +670,10 @@ bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32
  * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing
  * chosen, the app stopping). */
 int ui_choose(const char *title, const char *const *items, int count, int sel);
+/* The same, calling marked(ctx, row) each time another row is marked (a sound chooser plays
+ * it). */
+int ui_choose_marked(const char *title, const char *const *items, int count, int sel,
+                     void (*marked)(void *ctx, int row), void *ctx);
 /* A long list with a search line above it: as the user types, `fill` puts the rows that match
  * `text` ("" = all) into items (at most max) and sets *more when there are others; it returns
  * how many it put. A tap on a row chooses it; Enter chooses the row marked, or the only one.

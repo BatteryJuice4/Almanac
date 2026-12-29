@@ -1,0 +1,211 @@
+# themes: both
+# Alert sounds by name (os/alertsnd.h, docs/alert-sounds.md, pda.h revision 71): a contact's
+# text tone (X-ALMANAC-TEXTTONE), the system's message sound chosen in Settings ▸ Sounds ▸
+# Tones..., an app's own sounds (its manifest's "sounds" and "notify_sound", pda.notify's
+# sound), the user's sound for an app in Notification Settings ▸ Sounds..., put back to the
+# app's own, a recording of the user's (/sd/PDA/sounds), and Address Edit's Ringtone and Text
+# tone rows writing the card.
+settime 2026-12-28T10:00
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ng;Ana;;;\nFN:Ana\sNg\nTEL;TYPE=CELL:+15550100\nX-ALMANAC-RINGTONE:marimba\nX-ALMANAC-TEXTTONE:chirp\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Lee;Sam;;;\nFN:Sam\sLee\nTEL;TYPE=CELL:+15550111\nEND:VCARD\n
+copydir tests/ui/alertsounds/bells.pda /sd/PDA/apps/bells.pda
+copydir tests/ui/alertsounds/Doorbell.wav /sd/PDA/sounds/Doorbell.wav
+usb connect
+usb eject
+wait 100
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                        # Turn On
+wait 1500
+cell is on
+app memo
+wait 100
+
+# A text from Ana plays her text tone; one from Sam, who has none, the system's sound.
+cell sms +15550100 Lunch?
+wait 800
+alert sound is chirp
+check alertsnd_text_$THEME
+tap 88 221                        # Later
+wait 100
+cell sms +15550111 Running late
+wait 800
+alert sound is standard           # the system's, as it came
+tap 88 221                        # Later
+wait 100
+
+# Settings ▸ Sounds ▸ Tones...: the system's message sound (each heard as it is marked).
+app sounds
+wait 50
+tap 136 197                       # Tones...
+wait 50
+check alertsnd_tones_$THEME
+tap 35 221                        # OK: Messages (marked first)
+wait 50
+check alertsnd_pick_$THEME
+tap 60 115                        # Chime: heard as it is marked
+alert sound is chime
+tap 33 221                        # OK
+wait 50
+check alertsnd_tones2_$THEME      # Messages: Chime
+tap 90 221                        # Cancel
+wait 50
+app memo
+wait 50
+cell sms +15550111 Here now
+wait 800
+alert sound is chime              # Sam has none: the system's, now Chime
+tap 88 221                        # Later
+wait 100
+
+# An app's own sounds: its default (notify_sound), one by name, none, and pda.sound.
+app bells
+wait 200
+check alertsnd_bells_$THEME
+tap 120 37                        # Notify (the app's own sound)
+alert sound is app:ping
+tap 120 63                        # Notify with Ding: a buzzer plays its tune
+alert sound is app:ding
+alert recording is off
+tap 120 89                        # Notify quietly
+alert sound is none
+tap 120 115                       # pda.sound("message"): the app's sound too
+alert sound is app:ping
+
+# Notification Settings ▸ Sounds...: the apps by name, each with the sound it plays.
+app settings
+type notifications
+wait 20
+tap 60 47                         # Notifications
+wait 50
+tap 80 229                        # Sounds...
+wait 50
+check alertsnd_apps_$THEME
+tap 60 115                        # Bells
+tap 33 221                        # OK
+wait 50
+check alertsnd_bellspick_$THEME   # the app's own first, then its sounds, ours, the user's
+tap 60 147                        # Ding
+tap 33 221                        # OK
+wait 50
+check alertsnd_apps2_$THEME       # Bells: Ding
+tap 90 221                        # Cancel
+wait 50
+tap 20 229                        # Done
+wait 50
+app bells
+wait 200
+tap 120 37                        # Notify (the app's own sound): the user's choice wins
+alert sound is app:ding
+tap 120 89                        # Notify quietly: still quiet
+alert sound is none
+
+# Put back to the app's own sound (not the system's).
+app settings
+type notifications
+wait 20
+tap 60 47                         # Notifications
+wait 50
+tap 80 229                        # Sounds...
+wait 50
+tap 60 115                        # Bells
+tap 33 221                        # OK
+wait 50
+tap 60 83                         # App's own (ping)
+alert sound is app:ping
+tap 33 221                        # OK
+wait 50
+tap 90 221                        # Cancel
+tap 20 229                        # Done
+filelacks /flash/appsounds.json bells
+app bells
+wait 200
+tap 120 37
+alert sound is app:ping
+
+# Address Edit: a contact's ringtone and text tone, chosen from the lists.
+app address
+wait 100
+tap 60 43                         # Ana Ng
+wait 50
+tap 70 229                        # Edit
+wait 50
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press                    # the Ringtone row
+wait 50
+check alertsnd_editring_$THEME
+key ok
+wait 50
+check alertsnd_ringpick_$THEME    # ringtones first; Ana's Marimba marked
+tap 60 131                        # Old Bell
+alert sound is oldbell
+tap 33 221                        # OK
+wait 50
+key down press                    # Text tone
+key ok
+wait 50
+tap 60 83                         # Default
+tap 33 221                        # OK
+wait 50
+check alertsnd_edittones_$THEME
+tap 26 229                        # Done
+wait 100
+filehas /sd/PDA/contacts.vcf X-ALMANAC-RINGTONE:oldbell
+filelacks /sd/PDA/contacts.vcf X-ALMANAC-TEXTTONE
+
+# A speaker and no buzzer (Rev 1): recordings play, the app's and the user's own.
+part without buzzer
+part builtin speaker
+reboot
+wait 100
+app bells
+wait 200
+tap 120 63                        # Notify with Ding: the WAV in its package
+alert sound is app:ding
+alert recording is on
+wait 800
+alert recording is off            # played to its end (a quarter of a second)
+app sounds
+wait 50
+tap 180 224                       # Tones... (beside Done with the speaker's line)
+wait 50
+tap 35 221                        # OK: Messages
+wait 50
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press
+key down press                    # Doorbell: the user's own, in /sd/PDA/sounds
+alert sound is file:Doorbell
+alert recording is on
+check alertsnd_doorbell_$THEME
+tap 33 221                        # OK
+wait 50
+tap 90 221                        # Cancel
+wait 50
+app memo
+wait 1000
+cell sms +15550111 Outside
+wait 800
+alert sound is file:Doorbell      # the system's message sound now

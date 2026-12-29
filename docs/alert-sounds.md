@@ -1,0 +1,111 @@
+# Alert sounds: apps' own, the user's choice for each app, contacts' ringtones
+
+Built 2026-12-28 at the user's request: apps may have their own notification sounds; the user
+may choose another sound for any app's notifications in the system settings, and put it back to
+**the app's own** (not only the system's); each contact may have a ringtone and a text-message
+sound. It is meant for the flip phone too (`docs/phone.md`). The user chose (2026-12-28):
+
+- a sound is a **tune or a recording**: tunes (the notation of `pda_tune_play`) play on a buzzer
+  or the speaker; recordings (WAV files) play on the speaker or headphones, a tune standing in
+  where they can't;
+- contacts keep theirs in `contacts.vcf` as **`X-ALMANAC-RINGTONE`** and
+  **`X-ALMANAC-TEXTTONE`** (vCard has no such property; other programs keep `X-` lines);
+- apps list theirs in `manifest.json` and post with **`pda_notify_sound`** (`pda.h` revision 71).
+
+Code: `firmware/os/alertsnd.c` (names, choices, lists), `os/alertsnd_pick.c` (the chooser),
+`os/alertwav.c` (recordings), `os/tune.c` (the notation, shared with games), `os/sounds.c`
+(playing). Tests: `tests/unit/test_alertsnd.c`, `tests/ui/alertsounds.txt`.
+
+## Names ("specs")
+
+A sound is named by a short text, kept in files and settings and never shown:
+
+| Spec | Means |
+|---|---|
+| `""` | the default for where it is set: the next choice down the order below |
+| `system` | the system's sound for the kind (Settings ▸ Sounds ▸ Tones...) |
+| `none` | no sound; the vibration still, if it is on |
+| `standard` | the two sounds alerts had before names (2026-12-12): the message pair, the ring |
+| `chime` `ping` `chirp` `drop` `knock` `trill` | built-in message sounds (our own tunes) |
+| `marimba` `oldbell` `rise` `bounce` `pulse` `waltz` | built-in ringtones (our own tunes) |
+| `app:NAME` | a sound the app lists in its manifest |
+| `file:NAME` | `NAME.wav` in `/sd/PDA/sounds/`: the user's own recording |
+
+The built-in tunes are written for a piezo's loudest range (octaves 6 and 7, about 1-4 kHz) and
+are original. A spec that is not there any more (an app removed, a file deleted, a name mistyped
+in a file) plays the system's sound; nothing fails.
+
+## What plays
+
+- **A notification of an app**: the sound the user chose for the app, else the one the app asked
+  for (`pda_notify_sound`'s name), else the app's own default (its manifest's `notify_sound`, or
+  for a built-in app the table in `alertsnd.c`: Mail `chime`, Mesh `chirp`), else the system's
+  message sound. An app that asks for `none` stays quiet whatever the user chose: it means the
+  news is not worth a sound. Since revision 71 `pda_sound(PDA_SOUND_MESSAGE)` from an app plays
+  its notification sound too, so the user's choice reaches older apps.
+- **A text message**: the contact's text tone, else as a notification of Messages.
+- **A call**: the contact's ringtone, else the system's ringtone. A ringtone repeats for about
+  100 seconds, longer than any network rings; a tune that ends on a note gets a short pause
+  added before it starts again.
+- Alarms, the tick of a tap and `pda_beep` are not named sounds; they are as before.
+
+Everything still follows Settings ▸ Sounds: sound, vibration, both or neither; quiet hours; Do Not
+Disturb. A recording plays only with the speaker chosen for alerts (`docs/audio-out.md`); on a
+buzzer its tune stands in, else the standard sound for its kind. When an app's sound is playing
+on the speaker, a message's sound is skipped and a ring stops it, as before.
+
+Recordings play on the output in use: the speaker, or headphones when they are plugged in.
+
+## Where the choices are kept
+
+| What | Where |
+|---|---|
+| The system's message sound and ringtone | settings `sound.message`, `sound.ring` (`""` = `standard`) |
+| The user's sound for each app | `/flash/appsounds.json`: `{"mail": "drop", "com.example.app": "file:Bell"}`; an app not there plays its own; up to 64 apps; in the nightly backup as `app-sounds.json`; Settings' reset of Notifications empties it |
+| A contact's ringtone and text tone | `contacts.vcf`: `X-ALMANAC-RINGTONE:oldbell`, `X-ALMANAC-TEXTTONE:file:My song` (TEXT escaping); no line = the system's |
+| The user's recordings | `/sd/PDA/sounds/*.wav` (16-bit PCM or IMA ADPCM, mono or stereo, up to 48 kHz) |
+
+## Where the user chooses
+
+- **Settings ▸ Sounds ▸ Tones...** (it replaced Try Message: each sound is heard as it is marked):
+  the system's message sound, and the ringtone where calls can come (a cellular part).
+- **Settings ▸ Notifications ▸ Sounds...**: the apps by name, each with the sound it plays;
+  choosing one opens its sounds: **App's own (…)** first (puts it back), **System sound**,
+  **None**, the app's own sounds, the built-in ones, the user's recordings.
+- **Address ▸ Edit**: **Ringtone** and **Text tone**, the last two rows: **Default** (the
+  system's), **None**, the built-in sounds (ringtones first for a ringtone), the recordings.
+
+Every list is `ui_choose_marked`: arrows and OK work as taps do, and each sound plays when its
+row is marked.
+
+## For apps (pda.h revision 71)
+
+```json
+"sounds": {
+    "ping": "T240 O7 E16 B8",
+    "bell": {"file": "sounds/bell.wav", "tune": "O6 C8 G4", "title": "Bell"}
+},
+"notify_sound": "ping"
+```
+
+A string is a tune, or a file in the package when it ends in `.wav`; an object gives a file, the
+tune that stands in for it, and a name to show (the key otherwise). Names: up to 32 bytes, no
+`/ \ : "`. A name of the app's own wins over a built-in one of the same name. At most 64 notes
+of a tune play. `pda_notify_sound(title, text, sound)` posts a notification and plays `sound` (a
+name, `""`/NULL for the default, `none`); Lua: `pda.notify(title, text, sound)`; Rust:
+`pda::notify_sound`.
+
+## Memory
+
+`hal_alert_area()`, 40 KB of PSRAM (`hal.h`): the recording player (up to 24 KB: a block of up to
+4 KB as read and its 8,185 samples), 8 KB of scratch for reading the overrides file and
+manifests (never the app heap, which Address Book and Date Book fill with records), and 8 KB for
+the chooser's list (72 rows). SRAM: the tone row grew from 8 to 64 tones (`HAL_TONES_MAX`), about
+1.2 KB more in the tone player and `sounds.c`.
+
+## Untested on hardware
+
+All of it runs in the simulator only. To check on the board: a recording on the TLV320DAC3101's
+speaker (level, the 48 kHz interpolation of an 8 kHz file), the buzzer's tunes at octaves 6-7,
+and the time from a call arriving to its ringtone (the contacts file is read once for the tone,
+before ringing, and again for the name).

@@ -4971,3 +4971,18 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
 - On the speaker an alarm or a call stops an app's sound on the codec (the app hears it paused); a message, a beep or a
   tick is not heard over it. Alarms at volume 90, the rest at the Speaker volume, never under 30. Always the speaker,
   so an alarm rings with headphones in. `docs/audio-out.md` "Alerts on the speaker".
+
+## 2026-12-28: Apps' own notification sounds, the user's sound for each app, contacts' ringtones (user)
+- "Let's also allow for apps to set their own notification sounds, as well as the user to set an override sound to
+  play for a given app's notification (in the system settings) and also the option to put an app's notification
+  sound back to the app's set default (not just the OS's default). Also, let's make setting ringtones and message
+  notification sounds for each contact possible" (user).
+- Asked and answered the same day: sounds are **tunes and recordings** (a recording plays on the speaker, its tune
+  or the system's sound standing in on a buzzer); contacts keep theirs as **`X-ALMANAC-RINGTONE` and
+  `X-ALMANAC-TEXTTONE`** lines in contacts.vcf (a file format change, approved); apps get **`pda.h` revision 71**
+  (the manifest's `"sounds"` and `"notify_sound"`, `pda_notify_sound()`), and built-in apps their defaults the
+  same way (Mail: Chime, Mesh: Chirp).
+- What plays: the user's choice for the app, else the app's choice, else the app's own default, else the system's;
+  an app that asks for no sound is not overridden. A text: the contact's text tone first; a call: the contact's
+  ringtone, else the system's. The user's choices for apps in `/flash/appsounds.json` (backed up; emptied by
+  Settings' reset of Notifications). `docs/alert-sounds.md`.

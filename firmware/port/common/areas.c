@@ -35,6 +35,7 @@ AREA(hal_ctl_area, "ctl", HAL_CTL_AREA_BYTES)
 AREA(hal_macro_area, "macro", HAL_MACRO_AREA_BYTES)
 AREA(hal_handoff_area, "handoff", HAL_HANDOFF_BYTES)
 AREA(hal_media_area, "media", HAL_MEDIA_AREA_BYTES)
+AREA(hal_alert_area, "alert", HAL_ALERT_AREA_BYTES)
 
 void *hal_ui_save_area(size_t *size)
 {

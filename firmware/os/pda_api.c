@@ -4842,8 +4842,11 @@ int pda_sound(int sound)
     if (sound < PDA_SOUND_NONE || sound > PDA_SOUND_ALARM) {
         return PDA_E_INVAL;
     }
+    const os_app_t *app = os_current_app();
     if (sound == PDA_SOUND_KEY) {
         snd_key();
+    } else if (sound == PDA_SOUND_MESSAGE && app) {
+        snd_notify(app->name, NULL); /* the app's notification sound (revision 71) */
     } else {
         snd_play(sound);
     }
@@ -5086,6 +5089,16 @@ int pda_notify(const char *title, const char *text)
     }
     notify_post(app ? app->name : "", title, text ? text : "");
     return PDA_OK;
+}
+
+int pda_notify_sound(const char *title, const char *text, const char *sound)
+{
+    int r = pda_notify(title, text);
+    const os_app_t *app = os_current_app();
+    if (r == PDA_OK) {
+        snd_notify(app ? app->name : "", sound); /* revision 71: os/alertsnd.h */
+    }
+    return r;
 }
 
 /* ---- Settings pages (revision 19) ------------------------------------------------------ */

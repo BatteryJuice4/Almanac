@@ -1592,3 +1592,28 @@ Emergency Test	Prueba de emergencia	Test d'urgence	Notfalltest	緊急テスト	P
 Emergency	Emergencia	Urgence	Notfall	緊急	Emergenza	Emergência	Ostrzeżenie	Тривога	Έκτακτη ανάγκη
 Wake to radio	Despertar con la radio	Réveil radio	Mit Radio wecken	ラジオで起きる	Sveglia con la radio	Despertar com o rádio	Budzenie radiem	Будити радіо	Ξύπνημα με ραδιόφωνο
 Open a module's app on waking	Abrir la app del módulo al despertar	Ouvrir l'app du module au réveil	App des Moduls beim Aufwachen öffnen	起動時にモジュールのアプリを開く	Apri l'app del modulo al risveglio	Abrir o app do módulo ao despertar	Otwieraj aplikację modułu po wybudzeniu	Відкривати застосунок модуля після пробудження	Άνοιγμα εφαρμογής μονάδας στην αφύπνιση
+Ringtone:	Tono de llamada:	Sonnerie d'appel :	Klingelton:	着信音:	Suoneria:	Toque:	Dzwonek:	Мелодія дзвінка:	Ήχος κλήσης:
+Text tone:	Tono de mensaje:	Son des SMS :	SMS-Ton:	メッセージ音:	Tono messaggi:	Som de mensagem:	Dźwięk SMS:	Звук SMS:	Ήχος μηνύματος:
+Ringtone	Tono de llamada	Sonnerie d'appel	Klingelton	着信音	Suoneria	Toque	Dzwonek	Мелодія дзвінка	Ήχος κλήσης
+Text tone	Tono de mensaje	Son des SMS	SMS-Ton	メッセージ音	Tono messaggi	Som de mensagem	Dźwięk SMS	Звук SMS	Ήχος μηνύματος
+Tones...	Tonos...	Sons...	Töne...	音...	Toni...	Sons...	Dźwięki...	Звуки...	Ήχοι...
+Tones	Tonos	Sons	Töne	音	Toni	Sons	Dźwięki	Звуки	Ήχοι
+Message Sound	Sonido de mensaje	Son des messages	Nachrichtenton	メッセージの音	Suono messaggi	Som de mensagem	Dźwięk wiadomości	Звук повідомлень	Ήχος μηνυμάτων
+Sounds...	Sonidos...	Sons...	Töne...	サウンド...	Suoni...	Sons...	Dźwięki...	Звуки...	Ήχοι...
+Notification Sounds	Sonidos de avisos	Sons des notifications	Mitteilungstöne	通知音	Suoni notifiche	Sons de notificação	Dźwięki powiadomień	Звуки сповіщень	Ήχοι ειδοποιήσεων
+App's own (%s)	El de la app (%s)	Celui de l'app (%s)	Der App eigener (%s)	アプリの音 (%s)	Quello dell'app (%s)	O do app (%s)	Własny aplikacji (%s)	Власний застосунку (%s)	Της εφαρμογής (%s)
+Default	Predeterminado	Par défaut	Standard	標準	Predefinito	Padrão	Domyślny	Типовий	Προεπιλογή
+System sound	Sonido del sistema	Son du système	Systemton	システムの音	Suono di sistema	Som do sistema	Dźwięk systemu	Звук системи	Ήχος συστήματος
+Standard	Estándar	Standard	Normal	スタンダード	Standard	Padrão	Standardowy	Стандартний	Τυπικός
+Chime	Campanilla	Carillon	Glockenspiel	チャイム	Rintocco	Carrilhão	Kurant	Передзвін	Κουδουνάκι
+Ping	Ping	Ping	Ping	ピン	Ping	Ping	Ping	Пінг	Πινγκ
+Chirp	Gorjeo	Gazouillis	Zwitschern	さえずり	Cinguettio	Gorjeio	Ćwierk	Щебет	Τιτίβισμα
+Drop	Gota	Goutte	Tropfen	しずく	Goccia	Gota	Kropla	Крапля	Σταγόνα
+Knock	Toc toc	Toc toc	Klopfen	ノック	Bussare	Toc toc	Pukanie	Стук	Χτύπημα
+Trill	Trino	Trille	Triller	トリル	Trillo	Trinado	Tryl	Трель	Τρίλια
+Marimba	Marimba	Marimba	Marimba	マリンバ	Marimba	Marimba	Marimba	Маримба	Μαρίμπα
+Old Bell	Timbre antiguo	Vieille sonnerie	Alte Klingel	昔のベル	Vecchio campanello	Campainha antiga	Stary dzwonek	Старий дзвінок	Παλιό κουδούνι
+Rise	Ascenso	Montée	Aufstieg	上昇	Salita	Subida	Wznoszenie	Підйом	Άνοδος
+Bounce	Rebote	Rebond	Hüpfen	バウンス	Rimbalzo	Salto	Odbicie	Відскок	Αναπήδηση
+Pulse	Pulso	Pulsation	Puls	パルス	Impulso	Pulso	Puls	Пульс	Παλμός
+Waltz	Vals	Valse	Walzer	ワルツ	Valzer	Valsa	Walc	Вальс	Βαλς

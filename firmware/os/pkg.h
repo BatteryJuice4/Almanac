@@ -114,6 +114,9 @@ bool pkg_valid_id(const char *id);
 void pkg_read_qr(const char *id, char *out, int cap);
 /* The manifest's "find" (revision 41, os/find.h): patterns of file names, as above. */
 void pkg_read_find(const char *id, char *out, int cap);
+/* Finds the key `want` (15 bytes at most) in the app's manifest: true with j at its value.
+ * j reads os/appset.c's manifest buffer: done with it before that is used again. */
+bool pkg_manifest_key(const char *id, const char *want, json_t *j);
 /* The manifest's "opens" (revision 45, os/open.h): schemes and extensions, a line each;
  * out: PKG_OPENS_MAX bytes. "" if none. */
 void pkg_read_opens(const char *id, char *out, int cap);

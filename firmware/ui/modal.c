@@ -1073,6 +1073,12 @@ enum { CHOOSE_LIST = 1, CHOOSE_OK, CHOOSE_CANCEL };
 
 int ui_choose(const char *title, const char *const *items, int count, int sel)
 {
+    return ui_choose_marked(title, items, count, sel, NULL, NULL);
+}
+
+int ui_choose_marked(const char *title, const char *const *items, int count, int sel,
+                     void (*marked)(void *ctx, int row), void *ctx)
+{
     if (count <= 0 || !items) {
         return -1;
     }
@@ -1116,20 +1122,25 @@ int ui_choose(const char *title, const char *const *items, int count, int sel)
     for (int i = 0; i < 3; i++) {
         ui_widget_draw(&f, &w[i], false);
     }
-    int result = -1;
+    int result = -1, was = list.sel;
     evt_t e;
     while (ui_modal_get(&e, -1)) {
         if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
             int s = list.sel < 0 ? 0 : list.sel + (e.key.code == KEY_UP ? -1 : 1);
             ui_list_set_sel(&f, CHOOSE_LIST, s < 0 ? 0 : s >= count ? count - 1 : s);
-            continue;
-        }
-        if (ui_form_handle(&f, &e)) {
-            continue;
-        }
-        if (e.type == EVT_CTL_SELECT) {
+        } else if (ui_form_handle(&f, &e)) {
+            /* below: a tap may have marked another row */
+        } else if (e.type == EVT_CTL_SELECT) {
             result = e.ctl.id == CHOOSE_OK ? list.sel : -1;
             break;
+        } else {
+            continue;
+        }
+        if (list.sel != was) {
+            was = list.sel;
+            if (marked && was >= 0) {
+                marked(ctx, was);
+            }
         }
     }
     ui_form_closed(&f);

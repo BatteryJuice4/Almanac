@@ -212,7 +212,7 @@ static void read_qr(json_t *j, char *out, size_t cap, bool stars)
  * buffer, APPSET_MANIFEST_MAX in PSRAM (1 KB without). */
 
 /* Finds `want` in the app's manifest: true with `j` at its value. */
-static bool manifest_key(const char *id, const char *want, json_t *j)
+bool pkg_manifest_key(const char *id, const char *want, json_t *j)
 {
     int tcap;
     char *text = appset_manifest_buf(&tcap);
@@ -243,7 +243,7 @@ static void read_words(const char *id, const char *want, bool stars, char *out, 
 {
     json_t j;
     out[0] = '\0';
-    if (manifest_key(id, want, &j)) {
+    if (pkg_manifest_key(id, want, &j)) {
         read_qr(&j, out, (size_t)cap, stars);
     }
 }
@@ -264,7 +264,7 @@ void pkg_read_opens(const char *id, char *out, int cap)
 {
     json_t j;
     out[0] = '\0';
-    if (manifest_key(id, "opens", &j)) {
+    if (pkg_manifest_key(id, "opens", &j)) {
         read_opens(&j, out, (size_t)cap);
     }
 }

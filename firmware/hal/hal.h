@@ -926,6 +926,15 @@ void *hal_kanji_area(size_t *size);
 #define HAL_MEDIA_AREA_BYTES (192u * 1024u)
 void *hal_media_area(size_t *size);
 
+/* Alert sounds (2026-12-28): a recorded alert or ringtone playing (os/alertwav.c, its file's
+ * blocks and their samples), os/alertsnd.c's scratch from HAL_ALERT_SCRATCH_AT and the sound
+ * chooser's list from HAL_ALERT_PICK_AT (os/alertsnd_pick.c). PSRAM, 8-byte aligned; *size 0
+ * if it failed (tunes only then, the user's choices unread, no chooser). */
+#define HAL_ALERT_AREA_BYTES (40u * 1024u)
+#define HAL_ALERT_SCRATCH_AT (24u * 1024u)
+#define HAL_ALERT_PICK_AT    (32u * 1024u)
+void *hal_alert_area(size_t *size);
+
 /* A macro being recorded or played (os/macro.c, 2026-12-09): its text. HAL_MACRO_AREA_BYTES
  * of PSRAM; *size 0 if the PSRAM failed (no macros then). */
 #define HAL_MACRO_AREA_BYTES (32u * 1024u)
@@ -1051,7 +1060,7 @@ typedef struct {
     uint16_t ms;
     bool shake; /* the motor runs meanwhile */
 } hal_tone_t;
-#define HAL_TONES_MAX 8
+#define HAL_TONES_MAX 64 /* a ringtone's tune (os/alertsnd.h); 8 before 2026-12-28 */
 /* Plays the row (copied) `times` times over, in place of what is playing. n 0: silence. */
 void hal_tones(const hal_tone_t *t, int n, int times);
 /* Written by the parts, for port/common/tones.c: a tone from now on (0: none), the motor. */

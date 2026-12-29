@@ -16,6 +16,7 @@
 #include "os/battery.h"
 #include "os/cfg.h"
 #include "os/dt.h"
+#include "os/alertsnd.h"
 #include "os/notify.h"
 #include "os/pkg.h"
 #include "os/sounds.h"
@@ -633,6 +634,11 @@ static void r_sounds(void)
     snd_set_dnd(false); /* the silkscreen's mark goes too */
     cfg_forget("sound.");
 }
+static void r_notify(void)
+{
+    notify_set_reset();
+    alertsnd_reset_apps(); /* each app's sound back to its own */
+}
 static void r_dates(void)
 {
     cfg_forget("clock.h24");
@@ -653,7 +659,7 @@ static const struct {
     const char *name;
     void (*fn)(void);
 } k_resets[] = {
-    {"Display", r_display},       {"Sounds", r_sounds}, {"Notifications", notify_set_reset},
+    {"Display", r_display},       {"Sounds", r_sounds}, {"Notifications", r_notify},
     {"Date and Time", r_dates}, {"Words", r_words},   {"Power", r_power},
     {"Buttons", r_buttons},       {"All of these", NULL},
 };

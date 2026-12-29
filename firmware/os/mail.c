@@ -1399,7 +1399,7 @@ static void finish_all(void)
                      S.new_from[0], S.new_from[1]);
         notify_post(S.app->name, "New Mail", msg); /* until Mail is opened */
         if (mail_prefs()->alert != MAIL_ALERT_NONE)
-            snd_play(PDA_SOUND_MESSAGE);
+            snd_notify(S.app->name, NULL);
         ui_alert(UI_ALERT_INFO, "New Mail", msg, "OK");
     }
 }

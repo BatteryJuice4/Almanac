@@ -82,6 +82,8 @@ static const char *s_file =
     "VERSION:3.0\r\n"
     "N:abbott;Zoe;;;\r\n"
     "FN:Zoe abbott\r\n"
+    "X-ALMANAC-RINGTONE:file:My\\, song\r\n" /* docs/alert-sounds.md */
+    "X-ALMANAC-TEXTTONE:chirp\r\n"
     "END:VCARD\r\n";
 
 int main(int argc, char **argv)
@@ -125,6 +127,11 @@ int main(int argc, char **argv)
     addr_db_name(acme, name, sizeof(name));
     CHECK(!strcmp(name, "Acme Parts"));
 
+    /* A contact's ringtone and text tone (2026-12-28). */
+    CHECK(!strcmp(addr_db_field(3, ADDR_RINGTONE), "file:My, song"));
+    CHECK(!strcmp(addr_db_field(3, ADDR_TEXTTONE), "chirp"));
+    CHECK(!strcmp(addr_db_field(ada, ADDR_RINGTONE), ""));
+
     /* Name order: abbott, Acme (company), Berg, Okafor (case-insensitive). */
     CHECK_EQ(addr_db_sorted(0), 3);
     CHECK_EQ(addr_db_sorted(1), acme);
@@ -158,6 +165,7 @@ int main(int argc, char **argv)
     nv[ADDR_FIRST] = "Minh";
     nv[ADDR_MOBILE] = "555-4000";
     nv[ADDR_NOTE] = "a;b,c";
+    nv[ADDR_RINGTONE] = "rise";
     CHECK_EQ(addr_db_add(nv), 4);
     CHECK_EQ(addr_db_sorted(3), 4); /* between Berg and Okafor */
     CHECK_EQ(addr_db_save(), 0);
@@ -168,6 +176,9 @@ int main(int argc, char **argv)
     /* Every card now has exactly one ID; the cards that had none got one line, added
      * after BEGIN. The clock is not set, so no change times (REV). */
     CHECK_EQ(count(out, "\r\nUID:"), 5);
+    CHECK_EQ(count(out, "\r\nX-ALMANAC-RINGTONE:rise\r\n"), 1);   /* the new card's */
+    CHECK_EQ(count(out, "\r\nX-ALMANAC-RINGTONE:file:My\\, song\r\n"), 1); /* kept */
+    CHECK_EQ(count(out, "X-ALMANAC-TEXTTONE:"), 1);
     CHECK(strstr(out, "REV:") == NULL);
     CHECK(strstr(out, "BEGIN:VCARD\r\nUID:"));
     drop_lines(out, "UID:");
@@ -186,13 +197,15 @@ int main(int argc, char **argv)
     /* Untouched cards: byte for byte. */
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:2.1\r\nN:Berg;Lars\r\nTEL;HOME;VOICE:555-2000\r\n"
                       "NOTE;ENCODING=QUOTED-PRINTABLE:caf=C3=A9 =\r\nnotes\r\nEND:VCARD\r\n"));
-    CHECK(strstr(
-        out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:abbott;Zoe;;;\r\nFN:Zoe abbott\r\nEND:VCARD\r\n"));
+    CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:abbott;Zoe;;;\r\nFN:Zoe abbott\r\n"
+                      "X-ALMANAC-RINGTONE:file:My\\, song\r\nX-ALMANAC-TEXTTONE:chirp\r\n"
+                      "END:VCARD\r\n"));
     /* vCard 4 URI put back. */
     CHECK(strstr(out, "TEL;VALUE=uri;TYPE=work:tel:+1-555-3001\r\n"));
     /* New card: 3.0, escaped. */
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Nguyen;Minh;;;\r\nFN:Minh Nguyen\r\n"
-                      "TEL;TYPE=CELL:555-4000\r\nNOTE:a\\;b\\,c\r\nEND:VCARD\r\n"));
+                      "TEL;TYPE=CELL:555-4000\r\nNOTE:a\\;b\\,c\r\nX-ALMANAC-RINGTONE:rise\r\n"
+                      "END:VCARD\r\n"));
 
     /* Reloaded: same order of records, same values, and the IDs are kept. */
     CHECK_EQ(find("Okafor"), ada);
