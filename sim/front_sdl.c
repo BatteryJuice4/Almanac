@@ -266,8 +266,10 @@ static evt_key_t map_key(SDL_Keycode k)
     case SDLK_f:
         return KEY_FIND;
     case SDLK_PAGEUP: /* the side buttons, as the phone's */
+    case SDLK_RIGHTBRACKET:
         return KEY_VOL_UP;
     case SDLK_PAGEDOWN:
+    case SDLK_LEFTBRACKET:
         return KEY_VOL_DOWN;
     default:
         return KEY_NONE;
@@ -297,6 +299,7 @@ static int phone_map(SDL_Keycode k)
         {SDLK_F1, KEY_SOFT1}, {SDLK_F2, KEY_SOFT2}, {SDLK_F3, KEY_CALL}, {SDLK_F4, KEY_END},
         {SDLK_F6, KEY_APP1}, {SDLK_F7, KEY_APP2}, {SDLK_F8, KEY_APP3},
         {SDLK_PAGEUP, KEY_VOL_UP}, {SDLK_PAGEDOWN, KEY_VOL_DOWN},
+        {SDLK_RIGHTBRACKET, KEY_VOL_UP}, {SDLK_LEFTBRACKET, KEY_VOL_DOWN},
         {SDLK_ASTERISK, KEY_STAR}, {SDLK_KP_MULTIPLY, KEY_STAR}, {SDLK_s, KEY_STAR},
         {SDLK_HASH, KEY_HASH}, {SDLK_KP_DIVIDE, KEY_HASH}, {SDLK_d, KEY_HASH},
     };

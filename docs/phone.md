@@ -276,7 +276,7 @@ must suit a 5G-only future (`docs/decisions.md` 2026-12-20).
 
 `pda-sim --device phone` draws the whole phone; its keys can be clicked. On the PC's keyboard: the
 arrows, Return (OK), Backspace (Back), F1 and F2 (soft keys), F3 (Call), F4 (End), F6-F8
-(shortcuts), Page Up/Down (volume), 0-9, `S` or `*`, `D` or `#`, and `L` to close and open it.
+(shortcuts), Page Up/Down or `]`/`[` (volume), 0-9, `S` or `*`, `D` or `#`, and `L` to close and open it.
 
 Scripts: `key soft1 soft2 ok call end back volup voldown 0`..`9 star hash`, `lid close|open`,
 `checklid NAME` (like `check`, for the lid screen) and `bodyshot FILE` (the whole phone). A screen
