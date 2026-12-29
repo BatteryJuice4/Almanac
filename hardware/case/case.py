@@ -15,7 +15,7 @@ face (0) to the front face (18). Board (x, y) from mech.py -> (x + 3, 133 - y).
 import pathlib
 import sys
 
-from build123d import (Align, Axis, Box, Cylinder, Cone, Pos, Rot, RectangleRounded, Rectangle, Unit,
+from build123d import (Align, Axis, Box, Cylinder, Cone, Plane, Pos, Rot, RectangleRounded, Rectangle, Sphere, Unit,
                        export_step, export_stl, export_gltf, extrude, chamfer, Compound, Polygon)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "rev1"))
@@ -301,6 +301,18 @@ def keys():
     for sx, sy in d["switches"]:
         pad += cyl_z(X(sx), Y(sy), 2.4, sw_top + 0.1, zf - 0.6)
     pad += cyl_z(cx, cy, 3.0, ZF + 0.4, zf - 0.6)                           # pivot: rocks on the board's centre
+    # its top (user, 2026-12-28): round, with a cross groove as old game pads and a dip in the middle for the thumb.
+    # Grooves, not ridges: the cap prints top face down, so a groove's 45° sides need no support.
+    top, g = D + 1.0, M.DPAD_TOP
+    arm = d["d"] - 2 * g["rim"]
+    half_w, depth = g["groove_w"] / 2, g["groove_depth"]
+    sec = [(-half_w, top + 0.01), (half_w, top + 0.01), (half_w - depth, top - depth), (-half_w + depth, top - depth)]
+    for xd, zd in (((0, 1, 0), (1, 0, 0)), ((-1, 0, 0), (0, 1, 0))):         # the two arms, from the centre both ways
+        pad -= extrude(Plane(origin=(cx, cy, 0), x_dir=xd, z_dir=zd) * Polygon(*sec, align=None), amount=arm / 2,
+                       both=True)
+    a_, h_ = g["dip_d"] / 2, g["dip_depth"]
+    rs = (a_ * a_ + h_ * h_) / (2 * h_)                                      # the sphere whose cap is the dip
+    pad -= Pos(cx, cy, top - h_ + rs) * Sphere(rs)
     parts.append(pad)
     for ky, klen, _ in M.SIDE_KEYS:                                         # side keys: a flange inside the wall
         k = box(W - WALL - 0.05, Y(ky) - klen / 2, W + 0.6, Y(ky) + klen / 2, M.SIDE_KEY_Z - 1.5, M.SIDE_KEY_Z + 1.5)
@@ -315,6 +327,8 @@ def stand_ins():
     """Not printed: the parts the case is checked against."""
     s = {}
     s["board"] = slab(M.BOARD["w"], M.BOARD["h"], M.BOARD["corner"], ZB, ZF)
+    tb = M.USB_TAB                                                          # the USB-C's tab on the bottom edge
+    s["board"] += bbox_board(tb["x0"], M.BOARD["h"] - 0.5, tb["x1"], M.BOARD["h"] + tb["depth"], ZB, ZF)
     for hx, hy in M.HOLES:
         s["board"] -= cyl_z(X(hx), Y(hy), 2.2, ZB - 0.1, ZF + 0.1)
     p = M.PANEL

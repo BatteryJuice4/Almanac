@@ -43,7 +43,10 @@ Pictures: `render/` (three.js, as the concept renders).
   frame, the cell's lower rib, and a pedestal for the coil's tab, whose two spring blocks press on gold pads on the
   board (decisions 2026-12-28), so the coil stays with the door when the battery is swapped. **Keys**: app keys and the d-pad print
   top face down (their cone flanges are 45° overhangs), the d-pad rocks on a pivot over the board's centre; side
-  keys have a flange inside the wall.
+  keys have a flange inside the wall. The d-pad (user, 2026-12-28) stays round, with a **cross groove** across its
+  top, as old game pads have, and a **dip in the middle** for the thumb (`mech.py` DPAD_TOP: groove 4.0 wide,
+  0.5 deep with 45° sides, a 1.5 mm rim; dip 6 mm across, 0.8 deep). A groove, not a raised cross, because the cap
+  prints top face down: a groove needs no support. Close-up: `img/rev1-keys.png`.
 - Fit values are in `FIT` at the top of `case.py` (slide 0.2, keys 0.25, panel 0.3): tune them with test prints.
 - **Parts the case is built round** (decisions 2026-12-28): speakers 2015BOXCF (20 x 15 x 4.2, openings on a long
   side, ducts to the grilles), the Alps RK10J thumbwheel (knob 1 mm out of the left side at y 30), the AM loopstick
