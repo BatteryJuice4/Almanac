@@ -46,7 +46,7 @@ tap 140 49                      # a choice is kept, and not played
 sound was none
 tap 12 75
 wait 50
-tap 40 197                      # Try Alarm
+tap 90 224                      # Try Alarm
 sound was alarm sound
 tap 12 75
 wait 50

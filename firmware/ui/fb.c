@@ -1,4 +1,5 @@
 #include "ui/toast.h"
+#include "ui/volbar.h"
 #include "ui/keyspots.h"
 #include "ui/fb.h"
 
@@ -171,6 +172,12 @@ static inline bool row_dirty(int y)
 
 static void (*s_overlay)(void);
 static void (*s_tools)(void);
+static void (*s_vol)(void);
+
+void ui_fb_set_vol_overlay(void (*fn)(void))
+{
+    s_vol = fn;
+}
 
 void ui_fb_set_overlay(void (*fn)(void))
 {
@@ -282,6 +289,9 @@ void ui_fb_flush(void)
     }
     if (s_overlay) {
         s_overlay(); /* over what was drawn: it marks its own rows */
+    }
+    if (s_vol) {
+        s_vol(); /* the volume bar, over everything */
     }
     ui_spots_draw(true);
     bool pointer = s_ptr_x >= 0;
@@ -558,6 +568,7 @@ void ui_fb_clear(ui_color_t c)
 bool ui_fb_save_rows(int y0, int y1)
 {
     ui_toast_dialog(); /* a dialog opens: the short message steps aside first */
+    volbar_dialog();   /* and the volume bar, what was under it back first */
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
     if (s_save_n >= SAVES || y1 < y0 || (s_top && y1 >= s_h - s_top) || y1 - y0 + 1 > UI_APP_MAX_H) {

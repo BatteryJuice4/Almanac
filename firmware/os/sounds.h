@@ -19,8 +19,10 @@
  * the app (os/alertsnd.h alertsnd_dnd: silent, vibrate only or sound; at first silent, the
  * Clock vibrates); the system's own alerts are silent.
  *
- * Muted: with the volume ("voice.volume") at 0 every alert vibrates only, alarms too, and
- * a Clock alarm's Wake to radio vibrates instead.
+ * Volumes (os/volume.h): a message or a reminder plays at the notification volume, a call's
+ * ring at the ring volume, an alarm at the alarm volume, an app's beep at the media volume.
+ * Muted: with one of those at 0 its alerts vibrate only (a beep is nothing); an alarm's Wake
+ * to radio vibrates instead.
  *
  * An alarm repeats until snd_stop(), a tap or a button, or SND_ALARM_MS.
  */
@@ -28,6 +30,7 @@
 #define PDA_OS_SOUNDS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "os/evt.h"
 
@@ -55,10 +58,20 @@ bool snd_quiet_now(void);
 bool snd_dnd(void);
 void snd_set_dnd(bool on);
 bool snd_dnd_now(void); /* the switch, or its schedule */
-bool snd_muted(void);   /* the volume at 0: alerts vibrate only */
-/* What an alert of the app ("" the system's) may do now: SND_* bits, before the user's
- * choice of sound and vibration. Both, SND_SHAKE alone (vibrate only), or 0. */
-int snd_allowed(const char *app);
+/* Turning it off while the schedule has it on keeps it off until the schedule's end
+ * ("sound.quiet_skip"); turning it on ends that. For the OS loop: the time to the
+ * schedule's next start or end (-1: none), and a check that posts EVT_NOTIFY when it turned
+ * on or off by itself, so the crossed-out bell follows. */
+int32_t snd_dnd_wait_ms(void);
+void snd_dnd_tick(void);
+bool snd_muted(int kind); /* that volume (VOL_*) at 0: its alerts vibrate only */
+/* What an alert of the app ("" the system's) at the volume kind (VOL_*) may do now: SND_*
+ * bits, before the user's choice of sound and vibration. Both, SND_SHAKE alone (vibrate
+ * only), or 0. */
+int snd_allowed(const char *app, int kind);
+/* What rings now: VOL_ALARM or VOL_RING, or -1. A volume changed: what rings follows. */
+int snd_ringing_kind(void);
+void snd_volume_changed(int kind);
 
 void snd_play(int what); /* PDA_SOUND_*, the system's; PDA_SOUND_NONE stops */
 void snd_play_app(const char *app, int what); /* the same for an app */

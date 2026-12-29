@@ -95,7 +95,7 @@ static void read_status(status_t *s)
     s->bars = cell_present() && cell_on() ? cell_bars() : -2;
     s->wifi = hal_wifi_state() == HAL_WIFI_CONNECTED;
     s->bt = hal_bt_state() != HAL_BT_OFF;
-    s->dnd = snd_dnd() && snd_have();
+    s->dnd = snd_dnd_now() && snd_have();
     s->batt = battery_percent();
     s->power = hal_power_source() & (HAL_PWR_USB | HAL_PWR_WIRELESS);
     s->mode = keypad_mode_label();

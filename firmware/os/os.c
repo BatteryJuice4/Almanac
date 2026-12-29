@@ -32,6 +32,7 @@
 #include "os/powerlog.h"
 #include "os/recent.h"
 #include "os/sounds.h"
+#include "os/volume.h"
 #include "os/battuse.h"
 #include "os/fwupd.h"
 #include "os/wxwatch.h"
@@ -66,6 +67,7 @@
 #include "os/touchcal.h"
 #include "os/tz.h"
 #include "ui/toast.h"
+#include "ui/volbar.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -164,7 +166,7 @@ static bool s_wake_noted; /* os_resume noted this start in the power history */
 static bool s_safe_told;  /* the safe mode message was shown this start */
 
 /* A phone's side keys: the speaker's volume, also while it is closed. */
-static bool volume_key(uint16_t code)
+static bool volume_key(uint16_t code, bool show)
 {
     if (code != KEY_VOL_UP && code != KEY_VOL_DOWN) {
         return false;
@@ -172,17 +174,8 @@ static bool volume_key(uint16_t code)
     if (call_key(code)) { /* a call's own volume, or the ring silenced */
         return true;
     }
-    int v = cfg_get_int("voice.volume", 70) + (code == KEY_VOL_UP ? 10 : -10);
-    v = v < 0 ? 0 : v > 100 ? 100 : v;
-    cfg_set_int("voice.volume", v);
-    media_volume_changed();
-    radio_volume_changed();
-    if (!hal_lid_closed()) {
-        char s[32];
-        snprintf(s, sizeof(s), tr("Volume %d%%"), v);
-        ui_toast(s, NULL, 0);
-    }
-    return true;
+    /* The volume that matters now (os/volume.h), with its bar when it can be seen. */
+    return vol_key(code, show && !hal_lid_closed());
 }
 
 static bool phone(void)
@@ -210,7 +203,7 @@ static void side_short(uint16_t code)
         lid_show();
         return;
     }
-    volume_key(code);
+    volume_key(code, false);
 }
 
 void os_init(void)
@@ -246,7 +239,7 @@ void os_init(void)
     s_wake_noted = false;
     s_safe_told = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
-    ui_silk_set_dnd(snd_dnd() && snd_have());
+    ui_silk_set_dnd(snd_dnd_now() && snd_have());
     os_apply_style();
     net_init(); /* the radio back on if the user left Wi-Fi on */
     linknet_init(); /* listens once Wi-Fi joins, if Sync over Wi-Fi is on */
@@ -339,6 +332,14 @@ static int32_t next_timeout(void)
     int32_t wx = wxwatch_wait_ms();
     if (wx >= 0 && (t < 0 || wx < t)) {
         t = wx;
+    }
+    int32_t vb = volbar_wait_ms(); /* the volume bar's end */
+    if (vb >= 0 && (t < 0 || vb < t)) {
+        t = vb;
+    }
+    int32_t dn = snd_dnd_wait_ms(); /* Do Not Disturb's schedule: the bell's mark follows */
+    if (dn >= 0 && (t < 0 || dn < t)) {
+        t = dn;
     }
     int32_t to = ui_toast_wait_ms(); /* a short message's end (ui/toast.h) */
     if (to >= 0 && (t < 0 || to < t)) {
@@ -714,7 +715,7 @@ static bool doze(void)
                 side_used = false;
                 break;
             }
-            woke = !volume_key(e.key.code) && !hal_lid_closed();
+            woke = !volume_key(e.key.code, false) && !hal_lid_closed();
             break;
         case EVT_CHAR: /* a phone's OK and number keys */
             snd_handle(&e);
@@ -953,7 +954,8 @@ void os_touch_raw_pause(void)
 
 int32_t os_modal_wait_ms(void)
 {
-    return radio_wait_ms();
+    int32_t r = radio_wait_ms(), v = volbar_wait_ms(); /* the radio; the volume bar's end */
+    return r < 0 ? v : v < 0 || r < v ? r : v;
 }
 
 bool os_sys_handle(const evt_t *e)
@@ -974,7 +976,12 @@ bool os_sys_handle(const evt_t *e)
     if (macro_observe(e) || macro_handle(e)) {
         return true; /* a macro's turn, or a tap that stopped one */
     }
+    volbar_tick(); /* the volume bar's time is up: what was under it comes back */
+    if (volbar_pen(e)) {
+        return true; /* on the volume bar, or the tap that closed it (ui/volbar.h) */
+    }
     snd_handle(e); /* the first tap silences an alarm */
+    snd_dnd_tick(); /* the schedule turned it on or off: EVT_NOTIFY */
     if (ui_toast_pen(e) || (phone() && ui_toast_key(e))) {
         return true; /* on the short message's bar (ui/toast.h) */
     }
@@ -1009,7 +1016,7 @@ bool os_sys_handle(const evt_t *e)
         /* The silkscreen's marks follow the list and Do Not Disturb; the app hears of it too. */
         {
             bool notes = ui_silk_set_notes(notify_count(), notify_unseen() > 0);
-            if ((ui_silk_set_dnd(snd_dnd() && snd_have()) || notes) && owns_silkscreen()) {
+            if ((ui_silk_set_dnd(snd_dnd_now() && snd_have()) || notes) && owns_silkscreen()) {
                 ui_silk_draw();
             }
         }
@@ -1088,7 +1095,7 @@ bool os_sys_handle(const evt_t *e)
             screenpic_take();
             return true;
         }
-        if (volume_key(e->key.code)) {
+        if (volume_key(e->key.code, true)) {
             return true;
         }
         if (e->key.code == KEY_POWER && owns_silkscreen()) {
@@ -1159,6 +1166,7 @@ static bool card_check(const os_app_t *app)
 static void run_app(const os_app_t *app)
 {
     ui_toast_reset(); /* the last app's message goes with it */
+    volbar_reset();   /* and the volume bar */
     if (!card_check(app)) {
         return; /* os_run() goes back to the launcher */
     }
@@ -1244,6 +1252,8 @@ static void run_app(const os_app_t *app)
         }
         battuse_tick();
         ui_toast_tick(); /* a short message's time is up: its news comes next */
+        volbar_tick();   /* the volume bar's time is up */
+        snd_dnd_tick();  /* Do Not Disturb's schedule began or ended: the bell's mark */
         if (e.type == EVT_QUICKNOTE) { /* only from here: never over a dialog */
             if (s_quick && !s_bg_app) {
                 s_quick();

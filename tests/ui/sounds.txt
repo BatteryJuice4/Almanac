@@ -23,7 +23,7 @@ sound was message both
 wait 1000
 tap 12 97                       # A tick for each tap
 wait 100
-tap 130 197                     # Tones...: Messages and Alarms
+tap 180 224                     # Tones...: Messages and Alarms
 wait 50
 tap 35 221                      # OK: Messages, each heard as it is marked
 wait 50

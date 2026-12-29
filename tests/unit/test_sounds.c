@@ -6,6 +6,7 @@
 #include "os/part.h"
 #include "os/sounds.h"
 #include "os/tz.h"
+#include "os/volume.h"
 #include "pda.h"
 #include "test.h"
 #include "test_data.h"
@@ -133,7 +134,7 @@ int main(int argc, char **argv)
     snd_key();
     snd_beep("", 1000, 50);
     CHECK_EQ(last(0), 0);
-    CHECK_EQ(snd_allowed("clock"), SND_SHAKE);
+    CHECK_EQ(snd_allowed("clock", VOL_ALARM), SND_SHAKE);
     snd_alarm("clock", "rise");
     CHECK_EQ(last(SND_SHAKE), PDA_SOUND_ALARM);
     snd_stop();
@@ -161,15 +162,45 @@ int main(int argc, char **argv)
     CHECK_EQ(last(SND_SOUND), PDA_SOUND_MESSAGE);
     snd_stop();
 
-    /* Muted (the volume at 0): every alert vibrates only, a beep is nothing. */
-    cfg_set_int("voice.volume", 0);
-    CHECK(snd_muted());
+    /* The volumes (os/volume.h): their first levels, steps, which one the keys change. */
+    CHECK_EQ(vol_get(VOL_MEDIA), 70);
+    CHECK_EQ(vol_get(VOL_NOTIFY), 70);
+    CHECK_EQ(vol_get(VOL_RING), 80);
+    CHECK_EQ(vol_get(VOL_ALARM), 90);
+    CHECK_EQ(vol_get(VOL_CALL), 80); /* level 4 of 5 */
+    CHECK_EQ(vol_step(VOL_NOTIFY, 1), 80);
+    CHECK_EQ(vol_step(VOL_NOTIFY, -1), 70);
+    CHECK_EQ(vol_step(VOL_CALL, 1), 100);
+    CHECK_EQ(vol_step(VOL_CALL, 1), 100);
+    CHECK_EQ(vol_step(VOL_CALL, -1), 80);
+    vol_set(VOL_NOTIFY, 73);
+    CHECK_EQ(vol_step(VOL_NOTIFY, -1), 70);
+    CHECK_EQ(vol_active(), VOL_NOTIFY);
+    snd_alarm("clock", "");
+    CHECK_EQ(vol_active(), VOL_ALARM); /* while it rings */
+    snd_stop();
+    CHECK_EQ(vol_active(), VOL_NOTIFY);
+    vol_kind_t kinds[VOL_KINDS];
+    CHECK_EQ(vol_kinds(kinds, VOL_KINDS), 3); /* no phone part: media, notifications, alarms */
+    CHECK(kinds[0] == VOL_MEDIA && kinds[1] == VOL_NOTIFY && kinds[2] == VOL_ALARM);
+
+    /* Each volume at 0: its alerts vibrate only; a beep (media) is nothing. */
+    vol_set(VOL_NOTIFY, 0);
+    CHECK(snd_muted(VOL_NOTIFY) && !snd_muted(VOL_ALARM));
     snd_play(PDA_SOUND_MESSAGE);
     CHECK_EQ(last(SND_SHAKE), PDA_SOUND_MESSAGE);
     snd_stop();
+    snd_alarm("clock", "rise"); /* the alarm volume is not 0 */
+    CHECK_EQ(last(SND_SOUND), PDA_SOUND_ALARM);
+    snd_stop();
+    vol_set(VOL_ALARM, 0);
     snd_alarm("clock", "rise");
     CHECK_EQ(last(SND_SHAKE), PDA_SOUND_ALARM);
     snd_stop();
+    snd_beep("", 1000, 50); /* media still 70 */
+    CHECK_EQ(last(SND_SOUND), -1);
+    snd_stop();
+    vol_set(VOL_MEDIA, 0);
     snd_beep("", 1000, 50);
     CHECK_EQ(last(0), 0);
     snd_set_dnd(true); /* allowed to sound in Do Not Disturb, but muted */
@@ -177,8 +208,10 @@ int main(int argc, char **argv)
     CHECK_EQ(last(SND_SHAKE), PDA_SOUND_MESSAGE);
     snd_stop();
     snd_set_dnd(false);
-    cfg_set_int("voice.volume", 70);
-    CHECK(!snd_muted());
+    vol_set(VOL_NOTIFY, 70);
+    vol_set(VOL_ALARM, 90);
+    vol_set(VOL_MEDIA, 70);
+    CHECK(!snd_muted(VOL_NOTIFY));
 
     /* "vibrate" vibrates, also with Sound chosen; "none" is nothing at all. */
     snd_alarm("clock", "vibrate");

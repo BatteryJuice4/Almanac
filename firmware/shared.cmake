@@ -116,6 +116,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/shortcuts.c
     ${PDA_FIRMWARE_DIR}/os/templates.c
     ${PDA_FIRMWARE_DIR}/os/sounds.c
+    ${PDA_FIRMWARE_DIR}/os/volume.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c
     ${PDA_FIRMWARE_DIR}/os/tz.c
@@ -188,6 +189,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/rich.c
     ${PDA_FIRMWARE_DIR}/ui/fieldmarks.c
     ${PDA_FIRMWARE_DIR}/ui/toast.c
+    ${PDA_FIRMWARE_DIR}/ui/volbar.c
     ${PDA_FIRMWARE_DIR}/ui/grid.c
     ${PDA_FIRMWARE_DIR}/ui/keyspots.c
     ${PDA_FIRMWARE_DIR}/ui/timeline.c

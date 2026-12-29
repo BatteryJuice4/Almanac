@@ -21,6 +21,7 @@
 #include "os/os.h"
 #include "os/part.h"
 #include "os/sounds.h"
+#include "os/volume.h"
 #include "os/tz.h"
 #include "pda.h"
 #include "rds.h"
@@ -37,7 +38,6 @@
 #define TUNE_WAIT_MS   1000
 #define SEEK_WAIT_MS   30000 /* the whole AM band is ~24 s at worst (Table 32) */
 #define LOOK_MS        1000  /* signal and RDS while playing */
-#define WAKE_VOLUME    50    /* at least, while the alarm rings */
 #define WAKE_SLEEP_MIN 60    /* the alarm's radio stops by itself after an hour */
 
 enum { ST_OFF, ST_POWER, ST_BOOT, ST_SETTLE, ST_TUNE, ST_SEEK, ST_ON };
@@ -269,10 +269,10 @@ static void fail(const char *why)
 static void apply_volume(void)
 {
     if (s.dev.state == SI4735_FM || s.dev.state == SI4735_AM) {
-        int v = cfg_get_int("voice.volume", 70);
-        v = v < 0 ? 0 : v > 100 ? 100 : v;
-        if (s.waking && v < WAKE_VOLUME) {
-            v = WAKE_VOLUME; /* an alarm is never silent */
+        /* Woken by an alarm: the alarm volume (os/volume.h; never 0 here, it vibrates then). */
+        int v = vol_get(s.waking ? VOL_ALARM : VOL_MEDIA);
+        if (s.waking && v < 1) {
+            v = 1;
         }
         si4735_volume(&s.dev, (uint8_t)((v * 63 + 50) / 100));
         si4735_mute(&s.dev, s.muted || v == 0);

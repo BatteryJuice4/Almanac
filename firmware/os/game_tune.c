@@ -15,6 +15,7 @@
 #include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/sounds.h"
+#include "os/volume.h"
 #include "os/tune.h"
 
 #define NOTES_MAX 1000
@@ -50,7 +51,7 @@ void game_tune_reset(void)
 static bool allowed(void)
 {
     const os_app_t *app = os_current_app(); /* in Do Not Disturb, as the game's choice */
-    return (snd_allowed(app ? app->name : "") & SND_SOUND) && (snd_mode() & SND_SOUND);
+    return (snd_allowed(app ? app->name : "", VOL_MEDIA) & SND_SOUND) && (snd_mode() & SND_SOUND);
 }
 
 /* Whether the speaker can be used now: there, and not playing music or a voice memo. */

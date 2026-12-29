@@ -121,6 +121,8 @@ bool ui_fb_row_dirty(int y);
 void ui_fb_set_overlay(void (*fn)(void));
 /* A second one, under it: the simulator's game tools (os/game.c), drawn only when turned on. */
 void ui_fb_set_tools_overlay(void (*fn)(void));
+/* A third, over both: the volume bar (ui/volbar.h). */
+void ui_fb_set_vol_overlay(void (*fn)(void));
 /* The same, but left for later while more events wait (`more`: evt_pending()), so that a
  * pen's points are not held up by a slow display; never for longer than FLUSH_LATEST_MS. */
 #define FLUSH_LATEST_MS 60

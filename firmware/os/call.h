@@ -50,6 +50,7 @@ const char *call_status(void); /* "Calling...", "1:05", "Busy": for the screen *
 int call_secs(void);
 const char *call_waiting(void); /* somebody else ringing meanwhile, or NULL */
 int call_volume(void);          /* 0..CALL_VOL_MAX: the volume keys during a call */
+void call_set_volume(int level); /* saved, and the modem told during a call (os/volume.h) */
 
 /* NULL: it is dialling. Otherwise why not, in English (tr() it). Emergency numbers are dialled
  * without a SIM or its PIN, and turn Cellular on. */

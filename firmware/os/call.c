@@ -17,6 +17,7 @@
 #include "os/air.h"
 #include "os/cell.h"
 #include "os/cfg.h"
+#include "os/volume.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/media.h"
@@ -120,6 +121,17 @@ const char *call_waiting(void)
 int call_volume(void)
 {
     return (int)cfg_get_int(VOLUME, 4);
+}
+
+void call_set_volume(int level)
+{
+    level = level < 0 ? 0 : level > CALL_VOL_MAX ? CALL_VOL_MAX : level;
+    cfg_set_int(VOLUME, level);
+    if (call_busy()) {
+        char c[24];
+        snprintf(c, sizeof(c), "AT+CLVL=%d", level);
+        cell_at(c);
+    }
 }
 
 int call_secs(void)
@@ -812,24 +824,13 @@ void call_show(void)
 bool call_key(uint16_t code)
 {
     if (code == KEY_VOL_UP || code == KEY_VOL_DOWN) {
-        if (C.state == CALL_INCOMING) {
-            call_silence();
-            return true;
-        }
-        if (!call_busy()) {
+        if (C.state != CALL_INCOMING && !call_busy()) {
             return false;
         }
-        int v = call_volume() + (code == KEY_VOL_UP ? 1 : -1);
-        v = v < 0 ? 0 : v > CALL_VOL_MAX ? CALL_VOL_MAX : v;
-        cfg_set_int(VOLUME, v);
-        char c[24];
-        snprintf(c, sizeof(c), "AT+CLVL=%d", v);
-        cell_at(c);
+        /* The ring's volume while it rings, the call's while talking (os/volume.h). */
+        vol_key(code, !s_in_screen && !hal_lid_closed());
         if (s_in_screen) {
             evt_post_simple(EVT_NOTIFY); /* it shows there */
-        } else {
-            snprintf(c, sizeof(c), tr("Volume %d%%"), v * 100 / CALL_VOL_MAX);
-            ui_toast(c, NULL, 0);
         }
         return true;
     }

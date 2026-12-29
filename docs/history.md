@@ -1688,3 +1688,17 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `ui.radiowake` (muted: no radio), `ui.alertsounds`, `ui.dnd`; changed pictures: the Sounds page and every list
    of sounds (`sounds_*`, `dnd_settings_*`, `audioout_*`, `panel_audio_*`, `panel_sounds_*`, `alarmsnd_*pick*`,
    `alarmsnd_tones_*`, `alarmsnd_timer_*`, `alertsnd_*pick*`, `alertsnd_tones*`). Untested on hardware.
+
+66. **Volumes and the volume bar** (2026-12-29, user): five volumes, as on Android (`os/volume.c`): media
+   (`voice.volume`), notifications, ring, alarms and calls; each alert plays at its own (`os/sounds.c`), and one at
+   0 makes its alerts only vibrate (alarms ring at the alarm volume, no longer a fixed 90). The side buttons change
+   the one that matters now (`vol_active`: call, ring, a ringing alarm, media playing, else notifications) and show
+   the volume bar (`ui/volbar.c`, new): a vertical bar at the right beside the buttons, over any screen and dialog
+   (what is under it kept in `hal_volbar_area`, 48 KB of PSRAM), dragged to set; its icon shows every volume; gone
+   2 s after the last press. Settings ▸ Sounds: Volumes... in place of the speaker's slider. During an incoming call
+   the buttons set the ring volume instead of silencing it; a ringing alarm keeps ringing. Do Not Disturb's schedule
+   now shows the crossed-out bell (`snd_dnd_now`, `snd_dnd_tick`, a wake at its start and end), and turning it off
+   during the schedule keeps it off until the end. Tests: `ui.volume` (new), `test_sounds` (volumes), `ui.radiowake`
+   (the alarm volume), `ui.alarmsounds`, `ui.sounds`, `ui.dnd`, `ui.alertsounds`; changed pictures: the Sounds page
+   (`sounds_*`, `dnd_*`, `audioout_*`, `panel_audio_*`, `panel_sounds_*`), `flip_volume_*` (the bar, not a toast).
+   Untested on hardware.

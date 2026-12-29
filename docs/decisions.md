@@ -5020,3 +5020,13 @@ silent). Choices (user): **muted = the volume at 0** (every alert vibrates only,
 Clock and Date Book ringing); apps not chosen are **silent**, the **Clock vibrates** at first, and a
 muted Wake to radio alarm **vibrates** instead of playing the radio. Also: "Vibrate only" is in
 every list of sounds, and "None" no longer vibrates. `docs/alert-sounds.md`.
+
+## 2026-12-29: Volumes, the volume bar, the schedule's bell (user)
+
+The user asked for the crossed-out bell during Do Not Disturb's schedule, a vertical volume bar
+when a volume button is pressed (gone a couple of seconds after the last press), and several
+volumes (media, notification, call, ring) with the buttons changing the one that matters now, as
+on Android. Choices (user): with nothing playing the buttons change **notifications**; a fifth
+volume, **alarms**; **each volume at 0 mutes only its own alerts** (they vibrate); the bar can be
+**dragged, and its icon shows every volume**. While a call comes in the buttons set the ring
+volume (they silenced it before). `os/volume.h`, `ui/volbar.h`, `docs/alert-sounds.md`.

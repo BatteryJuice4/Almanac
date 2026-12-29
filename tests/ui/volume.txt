@@ -1,0 +1,97 @@
+# themes: both
+# Volumes (os/volume.h, ui/volbar.h, 2026-12-29): media, notifications, alarms (and a phone's
+# calls and ring), each its own; the side buttons change the one that matters now, shown on a
+# bar by the buttons that goes 2 s after the last press; its icon shows them all, each bar
+# dragged to set it. A ringing alarm's volume, not stopped by the buttons; the bar over its
+# alert. Muted: notifications at 0 only vibrate. Do Not Disturb's schedule shows the
+# crossed-out bell, and the bell turns it off until the schedule ends.
+settime 2026-12-29T21:00
+copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda
+usb connect
+usb eject
+wait 100
+app memo
+wait 50
+key volup                       # nothing playing: notifications, 70 to 80
+wait 50
+check volume_notify_$THEME
+wait 2500                       # gone: what was under it is back
+check volume_gone_$THEME
+key voldown
+tap 225 30                      # the icon: every volume
+wait 50
+check volume_all_$THEME
+tap 214 150                     # the alarms' bar, lower
+wait 50
+check volume_alarmset_$THEME
+tap 60 150                      # outside: it closes, and the tap goes nowhere
+wait 50
+check volume_closed_$THEME
+
+# An alarm rings: the buttons set the alarm's volume, and it rings on.
+app clock
+wait 50
+tap 24 229                      # New: 7:00 am, every day
+tap 20 229                      # OK
+settime 2026-12-30T06:59
+app memo
+wait 70000
+sound was alarm both
+key volup
+wait 50
+check volume_ringing_$THEME     # the alarm's bar, over its alert
+wait 2500
+check volume_ringing_gone_$THEME
+tap 30 220                      # OK
+
+# Notifications at 0: a message only vibrates.
+key voldown
+key voldown
+key voldown
+key voldown
+key voldown
+key voldown
+key voldown
+wait 50
+check volume_muted_$THEME       # crossed out at 0
+app soundtest
+wait 1000
+tap 50 66                       # message
+sound was message vibrate
+tap 50 90                       # an alarm: its own volume
+sound was alarm both
+wait 100
+
+# Something playing: the media volume.
+exp insert radio                # opens Radio
+wait 200
+tap 205 28                      # Play
+wait 1500
+key voldown
+wait 50
+check volume_media_$THEME
+tap 205 28                      # Stop
+wait 2500
+exp remove                      # back to Home
+wait 2000
+
+# Settings ▸ Sounds ▸ Volumes...: every volume.
+app sounds                      # (the first is lost while Home starts)
+wait 50
+app sounds
+wait 50
+check volume_sounds_$THEME
+tap 46 184                      # Volumes...
+wait 50
+check volume_settings_$THEME
+wait 5500
+
+# Do Not Disturb's schedule (10 pm to 7 am): the crossed-out bell while it is on.
+tap 12 119
+settime 2026-12-30T21:59
+app memo
+wait 70000
+check volume_dndsched_$THEME
+tap 197 287                     # the bell: off until 7 am
+wait 50
+check volume_dndoff_$THEME

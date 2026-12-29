@@ -38,7 +38,7 @@ wait 100
 # Settings ▸ Sounds ▸ Tones...: the system's message sound (each heard as it is marked).
 app sounds
 wait 50
-tap 136 197                       # Tones...
+tap 180 224                       # Tones...
 wait 50
 check alertsnd_tones_$THEME
 tap 35 221                        # OK: Messages (marked first)

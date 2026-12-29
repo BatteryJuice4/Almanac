@@ -3,8 +3,8 @@
  * neither (only what this device has is offered), heard from the buzzer or the speaker on a
  * device with both (os/sounds.h "sound.out"), Do Not Disturb (also the launcher's bell) with
  * each app's choice in it (Apps...) and its schedule, and a tick for each tap (os/sounds.h). A choice is played at once, so the user knows what it is like.
- * With more than one sound output (os/aout.h), the speaker's volume line names the one in use
- * and a tap chooses another.
+ * Volumes... shows every volume (os/volume.h) on the volume bar (ui/volbar.h); with more
+ * than one sound output (os/aout.h) a line beside it names the one in use, and a tap chooses.
  */
 #include "apps/sounds/sounds_app.h"
 
@@ -20,10 +20,12 @@
 #include "os/part.h"
 #include "os/pkg.h"
 #include "os/sounds.h"
+#include "os/volume.h"
 #include "os/tr.h"
 #include "pda.h"
 #include "ui/form.h"
 #include "ui/pick.h"
+#include "ui/volbar.h"
 
 enum {
     ID_FOR = 1,
@@ -53,7 +55,6 @@ enum {
 
 static char s_from[16], s_to[16];
 static char s_out[HAL_BT_NAME_MAX + 4];
-static ui_range_t s_vol = {70, 0, 100, 10};
 static const char *const s_mic_items[] = {"Low", "Normal", "High"};
 static const int k_gain[] = {25, 50, 80}; /* as Voice Memo's Recording Level */
 static ui_list_t s_mic_list = {s_mic_items, 3, 1, 0, NULL};
@@ -85,7 +86,8 @@ static ui_widget_t s_w[] = {
      NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     /* What Voice Memo and card apps play and record with, built in or a module's. */
     {ID_VOL_L, UI_LABEL, 0, {6, 178, 76, 14}, "Speaker", NULL, 0, NULL},
-    {ID_VOL, UI_SLIDER, 0, {86, 179, 140, 12}, NULL, NULL, 0, &s_vol},
+    /* Every volume (os/volume.h): the volume bar with all of them (ui/volbar.h). */
+    {ID_VOL, UI_BUTTON, 0, {86, 176, 80, 16}, "Volumes...", NULL, 0, NULL},
     {ID_MIC_L, UI_LABEL, 0, {6, 195, 76, 14}, "Microphone", NULL, 0, NULL},
     {ID_MIC, UI_POPUP, 0, {84, 195, 80, 15}, NULL, NULL, 0, &s_mic_list},
     {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Try Alarm", NULL, 0, NULL},
@@ -129,7 +131,7 @@ static void sync(void)
     int lw = ui_text_width(&ui_font_bold, tr(lf->text));
     lf->r.w = (int16_t)(two ? lw + 2 : 228);
     lo->r.x = (int16_t)(lf->r.x + lw + 8);
-    set(ID_DND, snd_dnd(), have != 0);
+    set(ID_DND, snd_dnd_now(), have != 0);
     set(ID_DND_APPS, false, have != 0);
     set(ID_KEYS, snd_keys(), have != 0);
     set(ID_QUIET, quiet, have != 0);
@@ -146,28 +148,26 @@ static void sync(void)
     set(ID_TRY_M, false, mode != 0 && !snd_dnd());
     bool spk = aout_src() != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
     int gain = (int)cfg_get_int("voice.gain", 50), k = gain < 38 ? 0 : gain < 65 ? 1 : 2;
-    s_vol.value = (int16_t)cfg_get_int("voice.volume", 70);
     s_mic_list.sel = (int16_t)k;
     ui_form_get(&s_form, ID_MIC)->text = s_mic_items[k];
-    set(ID_VOL_L, false, spk);
-    set(ID_VOL, false, spk);
-    /* Several outputs: the line names the one in use, and a tap chooses. */
+    /* Several outputs: the line names the one in use, and a tap chooses; Volumes... beside. */
     int outs[AOUT_KINDS];
     ui_widget_t *vl = ui_form_get(&s_form, ID_VOL_L), *vs = ui_form_get(&s_form, ID_VOL);
-    bool choose = aout_list(outs, AOUT_KINDS) > 1;
-    vl->kind = choose ? UI_SELECTOR : UI_LABEL;
-    vl->r.w = choose ? 100 : 76;
-    vl->r.y = choose ? 177 : 178;
-    vl->r.h = choose ? 16 : 14;
-    vs->r.x = choose ? 112 : 86;
-    vs->r.w = choose ? 114 : 140;
+    bool choose = spk && aout_list(outs, AOUT_KINDS) > 1, vols = spk || have != 0;
+    set(ID_VOL_L, false, choose);
+    set(ID_VOL, false, vols);
+    vl->kind = UI_SELECTOR;
+    vl->r.w = 100;
+    vl->r.y = 177;
+    vl->r.h = 16;
+    vs->r.x = choose ? 112 : 6;
     snprintf(s_out, sizeof(s_out), "%s", aout_name(aout_current()));
-    vl->text = choose ? s_out : tr("Speaker");
+    vl->text = s_out;
     set(ID_MIC_L, false, mic);
     set(ID_MIC, false, mic);
     /* With those two lines the Try buttons go beside Done. */
     ui_widget_t *ta = ui_form_get(&s_form, ID_TRY_A), *tm = ui_form_get(&s_form, ID_TRY_M);
-    bool low = spk || mic;
+    bool low = vols || mic;
     ta->r.x = low ? 52 : 6;
     tm->r.x = low ? 134 : 90;
     ta->r.y = tm->r.y = low ? ui_form_get(&s_form, ID_DONE)->r.y - 1 : 188;
@@ -318,10 +318,6 @@ static void sounds_handle(const evt_t *e)
     if (ui_form_handle(&s_form, e)) {
         return;
     }
-    if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_VOL) {
-        cfg_set_int("voice.volume", s_vol.value); /* saved when the app stops */
-        return;
-    }
     if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_OUT) {
         /* saved when the app stops */
         snd_set_out(e->ctl.value == 1 ? HAL_TONE_SPEAKER : HAL_TONE_BUZZER);
@@ -381,6 +377,9 @@ static void sounds_handle(const evt_t *e)
     case ID_TRY_M:
         choose_tones();
         redraw();
+        break;
+    case ID_VOL:
+        volbar_show_all(vol_active());
         break;
     case ID_VOL_L:
         sounds_choose_output();

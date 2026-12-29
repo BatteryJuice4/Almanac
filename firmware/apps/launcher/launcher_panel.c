@@ -222,7 +222,7 @@ static bool is_on(int b)
     case LP_AIR:
         return air_on();
     case LP_DND:
-        return snd_dnd();
+        return snd_dnd_now();
     case LP_COLOR:
         return ui_theme_is_color();
     case LP_TORCH:
@@ -465,7 +465,7 @@ static const char *flip(int b)
         return on ? "Airplane mode: the radios are off." : "Airplane mode is off.";
     case LP_DND:
         snd_set_dnd(on);
-        return on ? "Do Not Disturb: alarms are silent too." : NULL;
+        return on ? "Do Not Disturb is on." : NULL;
     case LP_TORCH:
         torch_set(on);
         break;

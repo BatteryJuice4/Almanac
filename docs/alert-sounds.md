@@ -98,9 +98,22 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 - **Quiet hours** let alarms be heard; at the first start with this version (`snd_init()`,
   setting `dnd.moved`) a user who had them gets the Clock and Date Book set to Sound, so their
   alarms still ring in the schedule.
-- **Muted** is the volume (`voice.volume`) at 0: every alert vibrates only, alarms too, and a
-  beep is nothing; a Clock alarm's Wake to radio vibrates instead of playing the radio (also in
-  Do Not Disturb with the Clock not at Sound).
+- **Volumes** (`os/volume.h`, user 2026-12-29): media (`voice.volume`), notifications
+  (`sound.vol_notify`, 70), ring (`sound.vol_ring`, 80), alarms (`sound.vol_alarm`, 90) and
+  calls (`call.volume`, 0..5). A message, a reminder or a key tick plays at the notification
+  volume, a call's ring at the ring volume, an alarm or a timer at the alarm volume, an app's
+  beep at the media volume; a Wake to radio alarm plays the radio at the alarm volume.
+- **Muted** is one of them at 0: its alerts vibrate only (a beep is nothing); with the alarm
+  volume at 0 a Wake to radio alarm vibrates instead of playing the radio (also in Do Not
+  Disturb with the Clock not at Sound).
+- **The side buttons** change the volume that matters now (`vol_active`): a call's during a
+  call, the ring while one comes in (they no longer silence it), the alarm's while one rings
+  (they no longer stop it), media while something plays (music, the radio, an app's sound),
+  else notifications. The volume bar (`ui/volbar.h`) shows it at the right, beside the
+  buttons: drag it, tap its icon for every volume; it goes 2 s after the last press or touch
+  (5 s opened from Settings ▸ Sounds ▸ Volumes...).
+- **The schedule** shows the crossed-out bell while it has Do Not Disturb on (the launcher's
+  bell too); turning it off then keeps it off until the schedule ends (`sound.quiet_skip`).
 - "Vibrate only" (from a spec, Do Not Disturb or muted) vibrates even with Settings ▸ Sounds at
   Sound; Off stays off. A device without a motor: nothing.
 - A sound being chosen (Settings, the lists of sounds) plays in the schedule's hours but not

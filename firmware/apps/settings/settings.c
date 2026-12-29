@@ -158,7 +158,7 @@ static void v_sounds(char *out, int cap)
     int have = snd_have(), m = snd_mode() & have, from, to;
     if (!have) {
         snprintf(out, (size_t)cap, "%s", tr("None here"));
-    } else if (snd_dnd()) {
+    } else if (snd_dnd_now()) {
         snprintf(out, (size_t)cap, "%s", tr("Do Not Disturb"));
     } else {
         const char *s = m == (SND_SOUND | SND_SHAKE) ? mode[3]

@@ -267,6 +267,10 @@ How the device works and looks.
 - **Sounds** shows where sound plays when there is more than one place: the speaker,
   headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
   in or connected is used; choose its name to pick another.
+- **Volumes:** the side keys change the volume that matters at the moment: a call's during
+  a call, the ring while one comes in, the alarm's while it rings, media while something
+  plays, otherwise notifications. A bar beside the keys shows it. One at 0 makes its alerts
+  only vibrate.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then choose one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
 - **Parts** lists what the device can do and where each thing comes from. With **Open a module's

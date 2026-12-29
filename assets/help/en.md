@@ -347,12 +347,18 @@ How the device works and looks.
   **Tones...** chooses the system's message sound, alarm sound and ringtone; each plays as you mark it. Your
   own recordings (WAV files in the card's PDA/sounds folder) are in the list too.
   **Vibrate only** in any list of sounds vibrates without a sound; **None** is neither.
-  With the volume at 0 every alert, alarms too, only vibrates.
+- **Volumes...** shows each volume: **Media** (music, the radio, games), **Notifications**,
+  **Alarms**, and on a phone **Ring** and **Calls**. Drag a bar to set it. One at 0 makes
+  its alerts only vibrate. The side buttons change the volume that matters at the moment:
+  a call's during a call, the ring while one comes in, the alarm's while it rings, media
+  while something plays, otherwise notifications. A bar shows it beside the buttons; tap
+  its icon to see them all. It goes by itself two seconds later.
 - **Do Not Disturb** (also the bell on the Home screen) keeps alerts quiet. **Apps...** chooses
   what each app may do while it is on: **Silent**, **Vibrate only** or **Sound**, for its
   notifications, reminders and alarms. At first every app is silent and the Clock vibrates;
   set a weather or stocks app to Sound to hear it all the same. **Do Not Disturb on a
-  schedule** turns it on by itself every day between two times.
+  schedule** turns it on by itself every day between two times; the crossed-out bell shows
+  then too, and tapping it turns Do Not Disturb off until the schedule ends.
 - **Notifications** chooses whether opening an app clears its notifications. **Sounds...** there
   lists the apps with the sound each one's notifications play: tap one to choose another, or
   **App's own** to put back the sound the app came with.

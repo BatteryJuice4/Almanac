@@ -12,6 +12,7 @@
 #include "os/exp.h"
 #include "os/radio.h"
 #include "os/sounds.h"
+#include "os/volume.h"
 #include "pda.h"
 #include "os/tr.h"
 #include "ui/form.h"
@@ -239,7 +240,7 @@ static void ring(alarm_slot_t slot)
     /* An alarm may wake to the radio (the Clock's "Wake to radio"); else its sound. Not
      * muted or kept quiet by Do Not Disturb: it vibrates then. */
     bool radio = false;
-    if (wake_radio && snd_allowed(app) == (SND_SOUND | SND_SHAKE)) {
+    if (wake_radio && snd_allowed(app, VOL_ALARM) == (SND_SOUND | SND_SHAKE)) {
         exp_settle(); /* woken from off: the Radio module is not found again yet */
         snd_alarm_hold(app, sound); /* the radio rings this if it can't start */
         radio = radio_wake();

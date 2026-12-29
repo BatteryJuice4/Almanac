@@ -82,7 +82,7 @@ wait 50
 tap 20 229                        # OK
 app sounds
 wait 50
-tap 136 197                       # Tones...
+tap 180 224                       # Tones...
 wait 50
 key down press                    # Alarms: Standard
 tap 33 221                        # OK
@@ -178,7 +178,7 @@ wait 301000
 alert sound is vibrate
 sound was alarm vibrate
 tap 30 220
-setting voice.volume 0
+setting sound.vol_alarm 0         # the alarm volume (os/volume.h)
 app clock
 wait 50
 tap 60 26                         # Timer 1: the timers' sound, Rise
