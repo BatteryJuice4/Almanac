@@ -11,6 +11,8 @@ its own board.
 - `pda.h` revision 73: apps can borrow the front buttons (and a phone's soft and number keys) while open.
 - Reader reads books aloud (SVOX Pico: English, German, Spanish, French, Italian; voices on the card; needs the
   16 MB board).
+- `pda.h` revision 74: audiobooks (`PDA/audiobooks/`, places kept) and the music player's speed (50-200 %, the
+  pitch kept); Music has an Audiobooks tab.
 
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 

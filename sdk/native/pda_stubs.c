@@ -1630,3 +1630,8 @@ uint32_t pda_keys_held(void)
 {
     return pda__api->keys_held();
 }
+
+int pda_media_speed(int percent)
+{
+    return pda__api->media_speed(percent);
+}

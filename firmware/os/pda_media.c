@@ -82,6 +82,8 @@ static const char *kind_dir(int kind, bool *deep)
         return MEDIA_MUSIC_DIR;
     case PDA_DOC_PODCAST:
         return MEDIA_PODCAST_DIR;
+    case PDA_DOC_AUDIOBOOK:
+        return MEDIA_BOOK_DIR;
     default:
         return NULL;
     }
@@ -237,6 +239,17 @@ int pda_media_tags(int kind, const char *name, pda_media_tags_t *out)
     }
     copy_tags(out, &t);
     return PDA_OK;
+}
+
+int pda_media_speed(int percent)
+{
+    if (percent != 0 && (percent < 50 || percent > 200)) {
+        return PDA_E_INVAL;
+    }
+    if (percent) {
+        media_set_speed(percent);
+    }
+    return media_speed();
 }
 
 int pda_media_saved_position(int kind, const char *name)

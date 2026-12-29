@@ -1,8 +1,8 @@
 /* test_media.c — the music player's decoders (os/media_dec.h) on the files of
  * tools/mkmediavec.sh (440 Hz left, 660 Hz right, two seconds): kinds, tags and lengths;
  * the whole file decoded at its rate with the right tones in the right channels; seeking;
- * damaged and cut files refused or ended without crashing. And the podcast places of
- * os/media.h. */
+ * damaged and cut files refused or ended without crashing. The podcast and audiobook places
+ * of os/media.h, and the speed (os/stretch.h): length follows it, the pitch does not. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +11,8 @@
 #include "os/fs.h"
 #include "os/media.h"
 #include "os/media_dec.h"
+#include "os/stretch.h"
+#include <math.h>
 #include "test.h"
 #include "test_data.h"
 
@@ -217,6 +219,65 @@ static void test_places(void)
     CHECK_EQ(media_saved_ms(MEDIA_PODCAST_DIR "/Show/one.mp3"), 1500);
     CHECK_EQ(media_saved_ms(MEDIA_PODCAST_DIR "/Show/two.mp3"), MEDIA_FINISHED);
     CHECK_EQ(media_saved_ms(MEDIA_PODCAST_DIR "/Show/three.mp3"), -1);
+    hal_fs_mkdir(MEDIA_BOOK_DIR); /* audiobooks: their own places file */
+    const char *bpos = "61000\tA Book/02 Two.mp3\n";
+    CHECK_EQ(fs_write_file(MEDIA_BOOK_POS_FILE, bpos, (int)strlen(bpos)), 0);
+    CHECK_EQ(media_saved_ms(MEDIA_BOOK_DIR "/A Book/02 Two.mp3"), 61000);
+    CHECK_EQ(media_saved_ms(MEDIA_BOOK_DIR "/A Book/01 One.mp3"), -1);
+    CHECK_EQ(media_saved_ms(MEDIA_PODCAST_DIR "/A Book/02 Two.mp3"), -1);
+    CHECK_EQ(media_saved_ms("/sd/PDA/audiobooksX/a.mp3"), -1);
+}
+
+/* A tone (440 Hz left, 660 Hz right at 16 kHz) of g_src_len frames, for stretch_frame. */
+static long g_src_at, g_src_len;
+static bool tone(int16_t f[2])
+{
+    if (g_src_at >= g_src_len) {
+        return false;
+    }
+    double t = (double)g_src_at++ / 16000.0;
+    f[0] = (int16_t)(12000.0 * sin(6.283185307 * 440.0 * t));
+    f[1] = (int16_t)(12000.0 * sin(6.283185307 * 660.0 * t));
+    return true;
+}
+
+static stretch_t g_st;
+
+static void test_speed(void)
+{
+    static const int speeds[] = {50, 75, 100, 150, 200};
+    for (size_t k = 0; k < sizeof(speeds) / sizeof(speeds[0]); k++) {
+        g_src_at = 0;
+        g_src_len = 3 * 16000;
+        stretch_reset(&g_st, 16000, speeds[k]);
+        long n = 0, cross[2] = {0, 0};
+        int16_t f[2], last[2] = {0, 0};
+        int peak = 0, jump = 0;
+        while (stretch_frame(&g_st, f, tone) && n < 10 * 16000) {
+            if (n > 1000 && n < 16000 + 1000) { /* one second of steady output */
+                for (int c = 0; c < 2; c++) {
+                    cross[c] += (last[c] < 0) != (f[c] < 0);
+                    peak = abs(f[c]) > peak ? abs(f[c]) : peak;
+                    int j = abs(f[c] - last[c]);
+                    jump = j > jump ? j : jump;
+                }
+            }
+            last[0] = f[0];
+            last[1] = f[1];
+            n++;
+        }
+        long want = 3L * 16000 * 100 / speeds[k];
+        CHECK(n > want - 1200 && n < want + 1200); /* the length follows the speed */
+        CHECK(cross[0] > 860 && cross[0] < 900);   /* 440 Hz still: two crossings a cycle */
+        CHECK(cross[1] > 1290 && cross[1] < 1350); /* 660 Hz */
+        CHECK(peak > 9000 && peak < 16000);        /* about as loud, no overflow */
+        CHECK(jump < 4500); /* no clicks where frames join (660 Hz steps up to ~3100) */
+    }
+    stretch_reset(&g_st, 99999, 999); /* out of range: held to the limits */
+    CHECK_EQ(g_st.speed, STRETCH_MAX);
+    g_src_at = g_src_len = 0;
+    int16_t f[2];
+    CHECK(!stretch_frame(&g_st, f, tone)); /* nothing in, nothing out */
 }
 
 int main(int argc, char **argv)
@@ -227,5 +288,6 @@ int main(int argc, char **argv)
     test_wav();
     test_hostile();
     test_places();
+    test_speed();
     TEST_MAIN_END();
 }

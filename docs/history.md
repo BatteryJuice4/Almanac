@@ -1756,3 +1756,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (`sim/aout_fake.c`, `front_sdl.c`). Firmware: 5.55 MB flash (+0.23 MB). Test: `ui.readaloud` (new);
    `reader_menu_*` changed (the new item). Untested on hardware: whether an RP2350 keeps up in real time is not
    known (`docs/speed.md`).
+
+72. **Audiobooks** (2026-12-29, user: "Tab in Music"; `pda.h` revision 74): the card's `PDA/audiobooks/`, a folder a
+   book and its files the chapters (`PDA_DOC_AUDIOBOOK`), with places kept as for podcasts
+   (`PDA/audiobooks/.positions.txt`), and the player's **speed**, 50-200 % with the pitch kept (`pda_media_speed`;
+   Lua `pda.media_speed`): WSOLA in `os/stretch.c` before the resampling (`docs/music.md`). The player's memory grew
+   16 KB (208 KB of PSRAM). The Music card app (`../Almanac-Apps`) has an Audiobooks tab: books with the chapter
+   reached, chapters with what is heard, Play from where it was left, the speed (0.75x-2x). Tests: `test_media`
+   (places, speed: length, pitch, no clicks), the Rust SDK's and the Apps' own. Untested on hardware.

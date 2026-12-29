@@ -5067,3 +5067,12 @@ voice takes 1.9-2.5 MB with Pico's working memory, borrowed from the app heap wh
 runs on the 16 MB board (Rev 1) and not on the 8 MB test board, under the 2026-12-25 rule (don't
 spend PSRAM on the 8 MB build). Making it fit 8 MB later would mean reading the voice from flash
 in place (a flash area of about 1.5 MB per voice) rather than into RAM.
+
+## 2026-12-29: Audiobooks as a tab in Music (user)
+
+Asked whether there was an audiobooks app, the user chose **an Audiobooks tab in the Music card
+app** from the options offered: one folder a book in `PDA/audiobooks/`, its files the chapters,
+playing on from where it was left, and a **speed control**; MP3 and Opus now, **M4B/AAC only after
+a licence check**. What it needed from the OS became `pda.h` revision 74 (`PDA_DOC_AUDIOBOOK`,
+places kept as for podcasts, `pda_media_speed`); the speed keeps the pitch (WSOLA, `os/stretch.c`),
+50-200 %, belongs to the list playing, and Music offers 0.75x to 2x.

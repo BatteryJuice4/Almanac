@@ -328,4 +328,5 @@ const pda_api_table_t pda_api_table = {
     pda_notify_sound,
     pda_keys_borrow,
     pda_keys_held,
+    pda_media_speed,
 };

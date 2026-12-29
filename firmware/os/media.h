@@ -20,6 +20,8 @@
 #define MEDIA_MUSIC_DIR   "/sd/PDA/music"
 #define MEDIA_PODCAST_DIR "/sd/PDA/podcasts"
 #define MEDIA_POS_FILE    MEDIA_PODCAST_DIR "/.positions.txt"
+#define MEDIA_BOOK_DIR      "/sd/PDA/audiobooks" /* pda.h revision 74: "Book/01 Chapter.mp3" */
+#define MEDIA_BOOK_POS_FILE MEDIA_BOOK_DIR "/.positions.txt"
 #define MEDIA_FINISHED    (-2) /* media_saved_ms(): heard to the end */
 
 enum { MEDIA_STOPPED = 0, MEDIA_PLAYING = 1, MEDIA_PAUSED = 2 }; /* pda.h's PDA_MEDIA_* */
@@ -45,6 +47,10 @@ void media_stop(void);
 bool media_skip(int delta); /* +1 the next, -1 the one before (or this one's start after 3 s) */
 bool media_seek(uint32_t ms);
 void media_volume_changed(void); /* the "voice.volume" setting */
+/* The speed, in percent (os/stretch.h: 50 to 200, the pitch kept): for the queue playing; a
+ * new queue starts at 100 (revision 74). */
+void media_set_speed(int percent);
+int media_speed(void);
 
 int media_state(void);
 bool media_playing(void);    /* playing now (the device dozes instead of turning off) */

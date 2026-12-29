@@ -148,6 +148,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/game_map.c
     ${PDA_FIRMWARE_DIR}/os/game_tune.c
     ${PDA_FIRMWARE_DIR}/os/keyborrow.c
+    ${PDA_FIRMWARE_DIR}/os/stretch.c
     ${PDA_FIRMWARE_DIR}/os/tune.c
     ${PDA_FIRMWARE_DIR}/os/alertwav.c
     ${PDA_FIRMWARE_DIR}/os/alertsnd.c

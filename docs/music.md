@@ -1,4 +1,4 @@
-# Music and podcasts
+# Music, podcasts and audiobooks
 
 Plan item 23, step 4 (user, 2026-12-17; `docs/decisions.md` 2026-12-17). Built in the
 simulator 2026-12-17; untested on hardware.
@@ -19,22 +19,32 @@ simulator 2026-12-17; untested on hardware.
   whose link is too slow) at 48 kHz, resampled linearly. Its volume is Settings ▸ Sounds'
   (`voice.volume`). Voice Memo and `pda_play` pause it (`media_other_sound`); headphone and
   Bluetooth buttons (play, pause, next, previous) go to it first.
-- **Memory:** 192 KB of PSRAM (`hal_media_area()`): the decoder's state, a file buffer, the
-  output ring and a 64 KB pool for the list's names. The 8 MB build still fits.
+- **Memory:** 208 KB of PSRAM (`hal_media_area()`): the decoder's state, a file buffer, the
+  output ring, a 64 KB pool for the list's names and 16 KB for the speed. The 8 MB build still fits.
 - **Places:** podcasts remember where they stopped in `PDA/podcasts/.positions.txt` (one line
   each: milliseconds, a tab, the name; -2 = finished), saved on pause, stop, track change and
-  every 30 s.
+  every 30 s. Audiobooks the same, in `PDA/audiobooks/.positions.txt`.
+- **Audiobooks** (revision 74, 2026-12-29): `PDA/audiobooks/`, a folder a book, its files the
+  chapters in name order (`A Book/01 Chapter One.mp3`); MP3, Opus and WAV. M4B/AAC only after a
+  licence check (AAC's patents: `docs/licensing.md`).
+- **Speed** (revision 74): 50 % to 200 % with the pitch kept, by WSOLA (`os/stretch.c`: frames of
+  21 ms, each moved up to 5 ms to where it best continues the last, Hann windows half over half),
+  before the resampling to 48 kHz. Voices stay clear; music wobbles a little. It belongs to the queue
+  playing (a new queue starts at 100 %). `test_media` checks the length, the pitch and that there are
+  no clicks at the joins. Its cost on the RP2350 is not measured: about 0.1 M multiply-adds per
+  output frame searched, so roughly a tenth of a core at 16 kHz (estimate).
 - **Now Playing** (`apps/nowplaying`, hidden): opened by the note in the launcher's title row while
   music plays or waits paused; Back / Play-Pause / Next / Stop, a place slider, the volume, and
   "Open" for the app that started it.
 
-## For card apps (pda.h revision 53)
+## For card apps (pda.h revision 53; audiobooks and the speed: revision 74)
 
 `pda_media_*` (Lua `pda.media_*`, the `media` callback), `PDA_DOC_MUSIC` / `PDA_DOC_PODCAST` in
-`pda_doc_list` (folders, sorted), `pda_http_download` (a big file to the card through a `.part`
+`pda_doc_list` (folders, sorted; `PDA_DOC_AUDIOBOOK` too), `pda_media_speed`, `pda_http_download` (a big file to the card through a `.part`
 file, resuming with `Range:`) and `pda_doc_remove` (podcast episodes). Example
 `sdk/examples/jukebox.pda`, test `tests/ui/music.txt`. The **Music** card app
-(`../Almanac-Apps`, Rust) is the library and the podcasts (feeds read with the `webtext` crate).
+(`../Almanac-Apps`, Rust) is the library, the podcasts (feeds read with the `webtext` crate) and the
+audiobooks (a tab: books, chapters, where each was left, the speed).
 
 ## Not yet
 

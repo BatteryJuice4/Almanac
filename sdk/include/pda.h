@@ -107,6 +107,8 @@
  * (2026-12-29) gives each app PDA_REMINDERS_MAX reminders (64) instead of PDA_REMINDERS (4).
  * Revision 73 (2026-12-29) lets an app borrow the front buttons, and a phone's shortcut, soft and
  * number keys, while it is open (pda_keys_borrow, pda_keys_held, PDA_KEY_APP1 ...).
+ * Revision 74 (2026-12-29) adds audiobooks (PDA_DOC_AUDIOBOOK, places kept) and the player's
+ * speed (pda_media_speed, the pitch kept).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -146,7 +148,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 73
+#define PDA_API_REVISION 74
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1672,6 +1674,9 @@ typedef enum {
                           ".wav"; names may have up to three folders ("Artist/Album/01.mp3") */
     PDA_DOC_PODCAST = 5, /* PDA/podcasts/ (revision 53): episodes, by show ("Show/ep1.mp3");
                             written by pda_http_download, removed by pda_doc_remove */
+    PDA_DOC_AUDIOBOOK = 6, /* PDA/audiobooks/ (revision 74): a folder a book, its files the
+                              chapters ("Book/01 Chapter.mp3"); read only. Places kept as for
+                              podcasts (pda_media_saved_position) */
 } pda_doc_kind_t;
 #define PDA_DOC_MAX       (1024 * 1024) /* bytes of one document */
 #define PDA_DOC_TITLE_MAX 63            /* bytes of the file name made from the title */
@@ -2226,6 +2231,10 @@ int pda_media_status(pda_media_status_t *out); /* PDA_OK */
 /* A file's tags and length without playing it: PDA_OK, PDA_E_NOENT, PDA_E_FORMAT. */
 int pda_media_tags(int kind, const char *name, pda_media_tags_t *out);
 int pda_media_saved_position(int kind, const char *name);
+/* Revision 74: the speed of the queue playing, in percent, the pitch kept: 50 to 200 sets it
+ * (from where it is, at once); 0 only reads it. A new queue starts at 100. Returns the speed
+ * now, or PDA_E_INVAL. */
+int pda_media_speed(int percent);
 
 /* Downloads into a file, for what is too big for pda_http_request (podcast episodes): the
  * body goes to `name` in kind's folder (kind 0: the app's own files; PDA_DOC_PODCAST,

@@ -83,6 +83,8 @@ static const char *kind_dir(int kind, int *err)
         return MEDIA_MUSIC_DIR;
     case PDA_DOC_PODCAST:
         return MEDIA_PODCAST_DIR;
+    case PDA_DOC_AUDIOBOOK:
+        return MEDIA_BOOK_DIR;
     default:
         return NULL;
     }
@@ -105,7 +107,7 @@ static bool name_ok(const char *name)
 
 static bool deep_kind(int kind)
 {
-    return kind == PDA_DOC_MUSIC || kind == PDA_DOC_PODCAST;
+    return kind == PDA_DOC_MUSIC || kind == PDA_DOC_PODCAST || kind == PDA_DOC_AUDIOBOOK;
 }
 
 /* "Folder/Folder/file": each part a name as listed, at most DEEP_MAX folders. */

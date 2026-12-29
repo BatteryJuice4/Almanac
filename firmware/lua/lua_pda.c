@@ -1296,7 +1296,7 @@ static int l_save_document(lua_State *L)
 
 static int doc_kind(lua_State *L, int arg)
 {
-    static const char *const kinds[] = {"book", "map", "track", "music", "podcast", NULL};
+    static const char *const kinds[] = {"book", "map", "track", "music", "podcast", "audiobook", NULL};
     return luaL_checkoption(L, arg, NULL, kinds) + PDA_DOC_BOOK;
 }
 
@@ -4412,11 +4412,11 @@ void lpda_push_play_error(lua_State *L, int err)
 
 /* ---- Music and podcasts (revision 53) ---- */
 
-/* "music", "podcast" or "app" (the app's own files) */
+/* "music", "podcast", "audiobook" or "app" (the app's own files) */
 static int media_kind(lua_State *L, int arg)
 {
-    static const char *const kinds[] = {"app", "music", "podcast", NULL};
-    static const int vals[] = {0, PDA_DOC_MUSIC, PDA_DOC_PODCAST};
+    static const char *const kinds[] = {"app", "music", "podcast", "audiobook", NULL};
+    static const int vals[] = {0, PDA_DOC_MUSIC, PDA_DOC_PODCAST, PDA_DOC_AUDIOBOOK};
     return vals[luaL_checkoption(L, arg, NULL, kinds)];
 }
 
@@ -4497,6 +4497,15 @@ static int l_media_skip(lua_State *L)
     return 1;
 }
 
+/* pda.media_speed([percent]) -> the speed now (revision 74): 50 to 200 sets it */
+static int l_media_speed(lua_State *L)
+{
+    lua_Integer p = luaL_optinteger(L, 1, 0);
+    luaL_argcheck(L, p == 0 || (p >= 50 && p <= 200), 1, "50 to 200");
+    lua_pushinteger(L, pda_media_speed((int)p));
+    return 1;
+}
+
 static int l_media_seek(lua_State *L)
 {
     lua_Integer ms = luaL_checkinteger(L, 1);
@@ -4511,7 +4520,7 @@ static int l_media_status(lua_State *L)
 {
     pda_media_status_t st;
     pda_media_status(&st);
-    static const char *const kinds[] = {"app", "", "", "", "music", "podcast"};
+    static const char *const kinds[] = {"app", "", "", "", "music", "podcast", "audiobook"};
     lua_createtable(L, 0, 14);
     set_str(L, "state", media_state_name(st.state));
     if (st.state != PDA_MEDIA_STOPPED) {
@@ -5603,6 +5612,7 @@ int luaopen_pda(lua_State *L)
         {"media_stop", l_media_stop},
         {"media_skip", l_media_skip},
         {"media_seek", l_media_seek},
+        {"media_speed", l_media_speed},
         {"media_status", l_media_status},
         {"media_tags", l_media_tags},
         {"media_saved", l_media_saved},

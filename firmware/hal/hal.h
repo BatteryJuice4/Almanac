@@ -923,7 +923,7 @@ void *hal_kanji_area(size_t *size);
 
 /* The music player (os/media.c, docs/music.md): its decoder and its queue's names. PSRAM,
  * 8-byte aligned; *size 0 if it failed (no music). */
-#define HAL_MEDIA_AREA_BYTES (192u * 1024u)
+#define HAL_MEDIA_AREA_BYTES (208u * 1024u) /* +16 KB for the speed (os/stretch.h), revision 74 */
 void *hal_media_area(size_t *size);
 
 /* Alert sounds (2026-12-28): a recorded alert or ringtone playing (os/alertwav.c, its file's

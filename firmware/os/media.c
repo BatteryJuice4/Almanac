@@ -2,7 +2,8 @@
  * media.c — the music player (media.h). Files are decoded here (os/media_dec.c), turned to
  * the output's 48 kHz by straight-line interpolation (as audio.c does for voice memos) and
  * written as the output has room. Its memory is hal_media_area(): the decoder and the queue's
- * names.
+ * names. Faster or slower than 100 % the decoded frames go through os/stretch.c first.
+ * Podcasts and audiobooks remember where each file was left (a places file in each folder).
  */
 #include "os/media.h"
 #include "os/radio.h"
@@ -17,6 +18,7 @@
 #include "os/cfg.h"
 #include "os/evt.h"
 #include "os/fs.h"
+#include "os/stretch.h"
 
 #define TAG      "media"
 #define POOL_MAX (64 * 1024) /* the queue's names */
@@ -56,6 +58,8 @@ typedef struct {
     bool draining; /* the queue's end is written: stop once played */
     uint32_t paused_ms;
     uint32_t saved_at; /* hal_time_ms() of a podcast's last saved place */
+    int speed;         /* percent (revision 74) */
+    stretch_t st;      /* used when speed is not 100 */
 } media_t;
 
 static media_t *s;
@@ -85,23 +89,42 @@ void media_init(void)
     }
     s = (media_t *)(void *)area;
     memset(s, 0, sizeof(*s));
+    s->speed = 100;
     s->dec_size = size - ((sizeof(media_t) + 7u) & ~(size_t)7u);
     media_dec_scratch(s->scratch, (int)sizeof(s->scratch));
     LOG_I(TAG, "player: %u of %u KB", (unsigned)(need / 1024), (unsigned)(size / 1024));
 }
 
-/* ---- Podcasts' places ------------------------------------------------------------------- */
+/* ---- Podcasts' and audiobooks' places ------------------------------------------------------ */
 
-/* The file's lines are "ms<TAB>name", the name under MEDIA_PODCAST_DIR; ms -2: finished. */
+/* Each folder's places file has lines "ms<TAB>name", the name under the folder; ms -2: finished.
+ * The name of a file with a place kept (NULL: music), and its places file. */
+static const char *place_name(const char *path, const char **file)
+{
+    static const struct {
+        const char *dir, *file;
+    } k[] = {{MEDIA_PODCAST_DIR, MEDIA_POS_FILE}, {MEDIA_BOOK_DIR, MEDIA_BOOK_POS_FILE}};
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        size_t n = strlen(k[i].dir);
+        if (!strncmp(path, k[i].dir, n) && path[n] == '/') {
+            if (file) {
+                *file = k[i].file;
+            }
+            return path + n + 1;
+        }
+    }
+    return NULL;
+}
+
 static const char *podcast_name(const char *path)
 {
-    size_t n = strlen(MEDIA_PODCAST_DIR);
-    return !strncmp(path, MEDIA_PODCAST_DIR "/", n + 1) ? path + n + 1 : NULL;
+    return place_name(path, NULL);
 }
 
 int32_t media_saved_ms(const char *path)
 {
-    const char *name = podcast_name(path);
+    const char *pos_file = NULL;
+    const char *name = place_name(path, &pos_file);
     if (!name) {
         return -1;
     }
@@ -109,7 +132,7 @@ int32_t media_saved_ms(const char *path)
         return -1;
     }
     char *buf = s->place_in;
-    int n = hal_fs_open(MEDIA_POS_FILE, HAL_FS_READ);
+    int n = hal_fs_open(pos_file, HAL_FS_READ);
     if (n < 0) {
         return -1;
     }
@@ -135,13 +158,14 @@ int32_t media_saved_ms(const char *path)
 
 static void save_place(const char *path, int32_t ms)
 {
-    const char *name = podcast_name(path);
+    const char *pos_file = NULL;
+    const char *name = place_name(path, &pos_file);
     if (!name || !s) {
         return;
     }
     char *buf = s->place_in, *out = s->place_out;
     const int out_cap = PLACES_MAX + 300;
-    int len = 0, fd = hal_fs_open(MEDIA_POS_FILE, HAL_FS_READ);
+    int len = 0, fd = hal_fs_open(pos_file, HAL_FS_READ);
     if (fd >= 0) {
         len = hal_fs_read(fd, buf, PLACES_MAX - 1);
         hal_fs_close(fd);
@@ -168,8 +192,7 @@ static void save_place(const char *path, int32_t ms)
             o--;
         }
     }
-    hal_fs_mkdir(MEDIA_PODCAST_DIR);
-    fs_write_file(MEDIA_POS_FILE, out, o);
+    fs_write_file(pos_file, out, o); /* (the folder is there: the file played is in it) */
 }
 
 /* ---- The output -------------------------------------------------------------------------- */
@@ -214,8 +237,8 @@ static bool open_from(int i, uint32_t from_ms)
     return false;
 }
 
-/* The next source frame into f; false at the queue's end. */
-static bool next_frame(int16_t f[2])
+/* The next decoded frame into f; false at the queue's end. */
+static bool raw_frame(int16_t f[2])
 {
     while (s->src_at >= s->src_n) {
         int n = s->dec ? media_dec_read(s->dec, s->src, SRC_N) : 0;
@@ -241,6 +264,12 @@ static bool next_frame(int16_t f[2])
     f[1] = s->src[2 * s->src_at + 1];
     s->src_at++;
     return true;
+}
+
+/* The next source frame: decoded, or stretched to the speed. */
+static bool next_frame(int16_t f[2])
+{
+    return s->speed == 100 ? raw_frame(f) : stretch_frame(&s->st, f, raw_frame);
 }
 
 static void finish(void)
@@ -316,6 +345,9 @@ static bool start_output(void)
     s->pos = 0;
     s->draining = false;
     s->src_n = s->src_at = 0;
+    if (s->speed != 100) {
+        stretch_reset(&s->st, s->dec ? media_dec_rate(s->dec) : HAL_AOUT_RATE, s->speed);
+    }
     if (!next_frame(s->r0) || !next_frame(s->r1)) {
         aout_stop();
         s->started = false;
@@ -358,6 +390,7 @@ bool media_play(const char *dir, const char *const *names, int count, int index,
     snprintf(s->dir, sizeof(s->dir), "%s", dir);
     snprintf(s->owner, sizeof(s->owner), "%s", owner ? owner : "");
     s->kind = kind;
+    s->speed = 100; /* a new queue at its own speed */
     if (!open_from(index, from_ms)) {
         snprintf(s->err, sizeof(s->err), "%s", "These files can't be played.");
         return false;
@@ -385,7 +418,31 @@ uint32_t media_pos_ms(void)
     }
     uint32_t played = aout_played();
     uint32_t in_track = played > s->track_sent ? played - s->track_sent : 0;
-    return s->track_from + (uint32_t)((uint64_t)in_track * 1000u / HAL_AOUT_RATE);
+    return s->track_from + (uint32_t)((uint64_t)in_track * 10u * (uint32_t)s->speed / HAL_AOUT_RATE);
+}
+
+void media_set_speed(int percent)
+{
+    if (!s) {
+        return;
+    }
+    percent = percent < STRETCH_MIN ? STRETCH_MIN : percent > STRETCH_MAX ? STRETCH_MAX : percent;
+    if (percent == s->speed) {
+        return;
+    }
+    if (s->state == MEDIA_PLAYING && s->started && s->dec) {
+        uint32_t at = media_pos_ms(); /* from here at the new speed, with no jump */
+        s->speed = percent;
+        media_seek(at);
+    } else {
+        s->speed = percent;
+    }
+    LOG_I(TAG, "speed %d%%", percent);
+}
+
+int media_speed(void)
+{
+    return s ? s->speed : 100;
 }
 
 uint32_t media_len_ms(void)
