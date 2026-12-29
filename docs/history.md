@@ -1710,3 +1710,19 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `vol.out.*`): plugging headphones in or connecting earbuds brings back theirs, going back brings back the
    speaker's; headphones and earbuds start at 40 at most the first time. The script's `setting KEY is VALUE`.
    Tests: `ui.outvolume` (new), `ui.flip` (new pictures `flip_volkeys*`, `flip_volclosed*`). Untested on hardware.
+
+68. **Wording pass** (2026-12-29, user): every on-screen text of the OS, the built-in apps and Settings, and both
+   help guides (`assets/help/en.md`, `en-keys.md`), reworded in the style of Android / Pixel phones: short and
+   plain, settings that show their state ("Wake on NFC tap", "Touch sounds", "Lock on Startup"), messages that say
+   what happened and what to do ("Couldn't save the macro to the SD card."), "SD card" for the memory card, buttons
+   in Title Case ("Restore", "Scan", "Continue", "Create"). About 700 texts that had no row in
+   `assets/lang/strings.tsv` (so stayed English in every language) now have one, translated into the nine
+   languages in the same voice: 2184 texts, 665 KB of translations. Messages that were drawn as fixed line pieces
+   are one paragraph each, wrapped by `ui_draw_text_para()` (`ui/draw.h`, new): Photos, the Digitizer, Serial
+   Settings, Learn Button, beaming, Mail's Bcc note, GPS, and Bluetooth's pairing screens. The apps' permission
+   questions are "Allow %s to ...? You can change this later in the app's Info." Tools: `tools/reword.py
+   CHANGES.tsv` (old, new and nine translations: replaces the C texts, the strings.tsv row and the test scripts'
+   texts; adds a row for a text that had none) and `tools/sort_tr_keys.py`. Left in English on purpose: the
+   Terminal's shell output, the port and driver diagnostics, protocol strings (IMAP, SMTP, HTTP) and samples;
+   file-format keys are never reworded (the PNG text "Creation Time" that Sketch and Thermal write and read back).
+   Every changed reference picture was regenerated and looked at (named in each commit). Firmware: 5.31 MB flash.

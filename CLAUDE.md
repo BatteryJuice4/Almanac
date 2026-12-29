@@ -379,7 +379,8 @@ pass with both. No set number of installed apps (user, 2026-11-24).
 - **Text:** new texts get a row in `assets/lang/strings.tsv` (then `tools/trconv.py`), texts built in code use
   `tr()`, and a translated text never goes into a file, a setting or a comparison. Text drawn cut short goes
   through `ui_text_draw_trunc` or calls `ui_note_cut()`. Text an app draws itself offers
-  `ui_text_hold_menu` on a hold. Show a time or date only through `os/dt.h`'s format functions; lay out weeks
+  `ui_text_hold_menu` on a hold. A message is one text (wrap it with `ui_draw_text_para`), never pieces drawn on
+  fixed lines; new wording follows Android / Pixel style (`docs/decisions.md` 2026-12-29). Show a time or date only through `os/dt.h`'s format functions; lay out weeks
   with `dt_week_col`. A new built-in app gets a page in `assets/help/en.md` (and `en-keys.md`).
 - **Settings:** a new setting gets a row in `k_rows[]` or a line in `k_subs[]` (`apps/settings/settings.c`),
   and a page in `set_pages.c` when it needs one. A new small file with the user's data belongs in

@@ -5037,3 +5037,14 @@ While the bar shows, a phone's **Left/Right choose the volume and Up/Down set it
 closes it). Each output **remembers only its media volume** (as Android), **each Bluetooth
 device its own** (by address), and **headphones and earbuds start at 40** the first time to
 protect hearing; the speaker and the module keep the current level.
+
+## 2026-12-29: Wording in the style of Android / Pixel phones (user)
+
+The user asked for the system's wording to read like a professional phone or tablet (NFC's "Does
+not wake it" was the example). Choices (user): **Android / Pixel style** (short, plain, friendly;
+a setting shows its state; a message says what happened and what to do; buttons stay Title Case);
+**everything, the help pages too**; **all nine languages translated in the same voice**; done
+**area by area** without a list to approve first. Card apps (`../Almanac-Apps`) were not part of
+it. Rules kept: file-format keys (PNG text keywords, settings keys, JSON names) are never reworded;
+the Terminal's shell output stays English like a real terminal; a message is one translatable
+text, never pieces drawn on fixed lines (`ui_draw_text_para()`). `docs/history.md` item 68.
