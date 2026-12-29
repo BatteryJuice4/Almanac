@@ -82,7 +82,7 @@ The time, an alarm, and things to time. The list at the top right switches betwe
 
 - **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.) **Sound:** chooses what it rings with.
 - **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound, at half volume at least. **OK** leaves it playing, for an hour at most; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound rings.
-- **Timers**: several countdowns, each with a name.
+- **Timers**: up to 999 countdowns, each with a name and, if you like, a sound of its own (**Sound:** in the timer). **Options ▸ Timer Sound...** chooses the sound of the others and of Focus.
 - **Watch**: a stopwatch with laps.
 - **Focus**: work and breaks in turn.
 

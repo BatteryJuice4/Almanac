@@ -165,6 +165,13 @@ void *hal_media_area(size_t *size)
     return area;
 }
 
+void *hal_sched_area(size_t *size)
+{
+    static uint64_t area[HAL_SCHED_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_alert_area(size_t *size)
 {
     static uint64_t area[HAL_ALERT_AREA_BYTES / 8u];

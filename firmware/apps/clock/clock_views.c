@@ -11,6 +11,7 @@
 
 #include "apps/clock/clock_timer.h"
 #include "hal.h"
+#include "os/alertsnd.h"
 #include "os/os.h"
 #include "os/tr.h"
 #include "ui/draw.h"
@@ -55,10 +56,9 @@ enum {
     ID_T_RESET,
 };
 
-static const char *s_names[CTIMER_MAX];
 static char s_go_text[16] = "Start";
 static void timer_row(int index, ui_rect_t r, bool selected);
-static ui_list_t s_tlist = {.items = s_names, .sel = -1, .draw_item = timer_row};
+static ui_list_t s_tlist = {.items = NULL, .sel = -1, .draw_item = timer_row}; /* rows drawn */
 
 static ui_widget_t s_tw[] = {
     {ID_T_LIST, UI_LIST, 0, {0, 20, 240, 192}, NULL, NULL, 0, &s_tlist, UI_A_FILL},
@@ -71,7 +71,8 @@ static ui_widget_t s_tw[] = {
     CLOCK_BAR_WIDGETS,
 };
 
-static ui_form_t s_tform = {.title = "Clock", .widgets = s_tw, .count = sizeof(s_tw) / sizeof(s_tw[0])};
+static ui_form_t s_tform = {.title = "Clock", .widgets = s_tw, .count = sizeof(s_tw) / sizeof(s_tw[0]),
+                            .menu = &clock_menubar};
 
 static void timer_row(int index, ui_rect_t r, bool selected)
 {
@@ -98,9 +99,6 @@ static void timer_row(int index, ui_rect_t r, bool selected)
 static void timers_sync(bool draw)
 {
     ctimer_state_t *s = ctimer();
-    for (int i = 0; i < s->n; i++) {
-        s_names[i] = s->t[i].name;
-    }
     s_tlist.count = (int16_t)s->n;
     if (s_tlist.sel >= s->n) {
         s_tlist.sel = (int16_t)(s->n - 1);
@@ -117,7 +115,7 @@ static void timers_sync(bool draw)
             w->flags = (uint8_t)((w->flags & ~UI_F_DISABLED) | (sel < 0 ? UI_F_DISABLED : 0));
         } else if (w->id == ID_T_NEW) {
             w->flags = (uint8_t)((w->flags & ~UI_F_DISABLED) |
-                                 (s->n >= CTIMER_MAX ? UI_F_DISABLED : 0));
+                                 (s->n >= s->cap ? UI_F_DISABLED : 0));
         } else if (w->id == ID_T_EMPTY) {
             w->flags = (uint8_t)((w->flags & ~UI_F_HIDDEN) | (s->n ? UI_F_HIDDEN : 0) | UI_F_CENTER);
         }
@@ -148,10 +146,21 @@ static void schedule(void)
 
 /* ---- Timer editor ---------------------------------------------------------------------- */
 
-enum { ID_E_NAME_L = 1, ID_E_NAME, ID_E_LEN_L, ID_E_LEN, ID_E_OK, ID_E_CANCEL, ID_E_DELETE };
+enum {
+    ID_E_NAME_L = 1,
+    ID_E_NAME,
+    ID_E_LEN_L,
+    ID_E_LEN,
+    ID_E_SOUND_L,
+    ID_E_SOUND,
+    ID_E_OK,
+    ID_E_CANCEL,
+    ID_E_DELETE
+};
 
 static char s_ename[CTIMER_NAME_MAX];
 static char s_elen_text[24];
+static char s_esound[ALERTSND_SPEC], s_esound_text[ALERTSND_TITLE];
 static int32_t s_esecs;
 static int s_edit = -1; /* the timer edited, -1 for a new one */
 static ui_field_t s_efield = {.buf = s_ename, .cap = sizeof(s_ename), .editable = true};
@@ -161,12 +170,24 @@ static ui_widget_t s_ew[] = {
     {ID_E_NAME, UI_FIELD, 0, {64, 30, 170, 14}, NULL, NULL, 0, &s_efield, UI_A_WIDE},
     {ID_E_LEN_L, UI_LABEL, UI_F_RIGHT, {4, 54, 56, 14}, "Length:", &ui_font_bold, 0, NULL},
     {ID_E_LEN, UI_SELECTOR, 0, {64, 53, 110, 16}, s_elen_text, NULL, 0, NULL},
+    {ID_E_SOUND_L, UI_LABEL, UI_F_RIGHT, {4, 78, 56, 14}, "Sound:", &ui_font_bold, 0, NULL},
+    {ID_E_SOUND, UI_SELECTOR, 0, {64, 77, 150, 16}, s_esound_text, NULL, 0, NULL},
     {ID_E_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM, UI_S_BUTTON_DEFAULT},
     {ID_E_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_E_DELETE, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_eform = {.title = "Timer", .widgets = s_ew, .count = sizeof(s_ew) / sizeof(s_ew[0])};
+
+/* "Timers' sound" for "", else the sound's name. */
+static void sound_text(void)
+{
+    if (s_esound[0]) {
+        alertsnd_title("", s_esound, ALERTSND_ALARM, s_esound_text, sizeof(s_esound_text));
+    } else {
+        snprintf(s_esound_text, sizeof(s_esound_text), "%s", tr("Timers' sound"));
+    }
+}
 
 static void editor_show(int i)
 {
@@ -175,14 +196,17 @@ static void editor_show(int i)
     if (i >= 0) {
         snprintf(s_ename, sizeof(s_ename), "%s", s->t[i].name);
         s_esecs = s->t[i].secs;
+        snprintf(s_esound, sizeof(s_esound), "%s", s->t[i].sound);
         s_eform.title = "Edit Timer";
     } else {
         snprintf(s_ename, sizeof(s_ename), tr("Timer %d"), s->n + 1);
         s_esecs = 5 * 60;
+        s_esound[0] = '\0';
         s_eform.title = "New Timer";
     }
     ui_duration_text(s_esecs, true, s_elen_text, sizeof(s_elen_text));
-    s_ew[6].flags = i >= 0 ? 0 : UI_F_HIDDEN;
+    sound_text();
+    ui_form_get(&s_eform, ID_E_DELETE)->flags = i >= 0 ? 0 : UI_F_HIDDEN;
     s_cur = &s_eform;
     os_set_timeout(-1);
     ui_field_set_text(&s_eform, ID_E_NAME, s_ename);
@@ -198,10 +222,12 @@ static void editor_done(bool ok)
             int i = ctimer_add(name, s_esecs);
             if (i >= 0) {
                 s_tlist.sel = (int16_t)i;
+                snprintf(s->t[i].sound, sizeof(s->t[i].sound), "%s", s_esound);
             }
         } else {
             ctimer_t *t = &s->t[s_edit];
             snprintf(t->name, sizeof(t->name), "%s", name);
+            snprintf(t->sound, sizeof(t->sound), "%s", s_esound);
             if (t->secs != s_esecs) { /* a new length starts it again */
                 t->secs = s_esecs;
                 ctimer_reset(s_edit);
@@ -224,6 +250,17 @@ static void editor_handle(const evt_t *e)
         if (ui_pick_duration("Timer Length", &secs, true) && secs > 0) {
             s_esecs = secs;
             ui_duration_text(s_esecs, true, s_elen_text, sizeof(s_elen_text));
+        }
+        ui_form_draw(&s_eform);
+        break;
+    }
+    case ID_E_SOUND: {
+        /* "Default" here is the timers' sound */
+        char spec[ALERTSND_SPEC];
+        snprintf(spec, sizeof(spec), "%s", s_esound);
+        if (alertsnd_pick("Timer Sound", "", ALERTSND_ALARM, ALERTSND_PICK_DEFAULT, spec, sizeof(spec))) {
+            snprintf(s_esound, sizeof(s_esound), "%s", spec);
+            sound_text();
         }
         ui_form_draw(&s_eform);
         break;
@@ -299,7 +336,8 @@ static ui_widget_t s_ww[] = {
     CLOCK_BAR_WIDGETS,
 };
 
-static ui_form_t s_wform = {.title = "Clock", .widgets = s_ww, .count = sizeof(s_ww) / sizeof(s_ww[0])};
+static ui_form_t s_wform = {.title = "Clock", .widgets = s_ww, .count = sizeof(s_ww) / sizeof(s_ww[0]),
+                            .menu = &clock_menubar};
 
 static void watch_face(ui_widget_t *w)
 {
@@ -395,7 +433,8 @@ static ui_widget_t s_fw[] = {
     CLOCK_BAR_WIDGETS,
 };
 
-static ui_form_t s_fform = {.title = "Clock", .widgets = s_fw, .count = sizeof(s_fw) / sizeof(s_fw[0])};
+static ui_form_t s_fform = {.title = "Clock", .widgets = s_fw, .count = sizeof(s_fw) / sizeof(s_fw[0]),
+                            .menu = &clock_menubar};
 
 static void focus_face(ui_widget_t *w)
 {

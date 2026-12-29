@@ -25,6 +25,11 @@ enum { CLOCK_VIEW_CLOCK, CLOCK_VIEW_TIMERS, CLOCK_VIEW_WATCH, CLOCK_VIEW_FOCUS, 
         {CLOCK_BAR_ID + 3, UI_PUSH, 0, {0, 1, 0, 14}, "Focus", NULL, 9, NULL, UI_A_RIGHT,      \
          UI_S_PUSH_SEGMENT}
 
+/* The Options menu every Clock view has (clock.c handles its commands). */
+enum { CLOCK_CMD_TIMER_SOUND = 80, CLOCK_CMD_ALARM_SOUND };
+extern const ui_menubar_t clock_menubar;
+void clock_menu(uint16_t cmd);
+
 /* Places the bar (right-aligned on a 240-pixel form) and turns on view `v`'s button. */
 void clock_bar_setup(ui_form_t *f, int v);
 /* Clock (clock.c): shows view v. */

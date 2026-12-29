@@ -14,6 +14,7 @@
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/cfg.h"
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/json.h"
@@ -21,7 +22,9 @@
 #include "os/os.h"
 
 #define TAG      "clock"
-#define FILE_MAX 4096
+#define FILE_MAX (256 * 1024) /* 999 timers with long sound names */
+
+_Static_assert(CTIMER_MAX * sizeof(ctimer_t) <= HAL_SCHED_REMIND_AT, "timers fit hal_sched_area()");
 
 static ctimer_state_t s_st = {.work_min = 25, .break_min = 5};
 static int64_t s_armed = -1; /* the time ALARM_TIMER was armed for */
@@ -81,58 +84,79 @@ int64_t ctimer_next(const ctimer_state_t *s)
     return next;
 }
 
-int ctimer_due(ctimer_state_t *s, int64_t when, char *msg, int cap)
+void ctimer_due_text(const ctimer_state_t *s, int64_t when, char *msg, int cap, const char **sound)
 {
     int ended = 0;
-    char first[CTIMER_NAME_MAX] = "";
-    int32_t first_len = 0;
+    const ctimer_t *first = NULL;
     for (int i = 0; i < s->n; i++) {
-        ctimer_t *t = &s->t[i];
+        const ctimer_t *t = &s->t[i];
         if (t->end && t->end <= when) {
             if (!ended) {
-                snprintf(first, sizeof(first), "%s", t->name);
-                first_len = t->secs;
+                first = t;
             }
-            t->end = 0;
-            t->left = t->secs;
             ended++;
         }
+    }
+    if (sound) {
+        *sound = first ? first->sound : "";
     }
     const char *focus = NULL;
     char focus_more[40] = "";
     if (s->phase != FOCUS_OFF && s->phase_end <= when) {
         if (s->phase == FOCUS_WORK) {
-            s->rounds++;
-            s->phase = FOCUS_BREAK;
-            s->phase_end += (int64_t)s->break_min * 60;
             focus = tr("Time for a break");
             snprintf(focus_more, sizeof(focus_more), tr("%d min break"), s->break_min);
         } else {
-            s->phase = FOCUS_WORK;
-            s->phase_end += (int64_t)s->work_min * 60;
             focus = tr("Back to work");
             snprintf(focus_more, sizeof(focus_more), tr("%d min of work"), s->work_min);
         }
-        if (s->phase_end <= when) { /* long overdue (off for hours): start again from now */
-            s->phase_end = when + (int64_t)(s->phase == FOCUS_WORK ? s->work_min : s->break_min) * 60;
+    }
+    if (cap <= 0) {
+        return;
+    }
+    msg[0] = '\0';
+    if (ended == 1) {
+        char len[16];
+        ctimer_format(first->secs, len, sizeof(len));
+        snprintf(msg, (size_t)cap, tr("%s is done\n%s timer"), first->name[0] ? first->name : tr("Timer"),
+                 len);
+    } else if (ended > 1) {
+        snprintf(msg, (size_t)cap, tr("%s and %d more\nare done"), first->name, ended - 1);
+    } else if (focus) {
+        snprintf(msg, (size_t)cap, "%s\n%s", focus, focus_more);
+    }
+    if (ended && focus) { /* both at once: the focus news as well, on the second line */
+        char *nl = strchr(msg, '\n');
+        if (nl) {
+            snprintf(nl + 1, (size_t)(cap - (nl + 1 - msg)), "%s", focus);
         }
     }
-    if (cap > 0) {
-        msg[0] = '\0';
-        if (ended == 1) {
-            char len[16];
-            ctimer_format(first_len, len, sizeof(len));
-            snprintf(msg, (size_t)cap, tr("%s is done\n%s timer"), first[0] ? first : tr("Timer"), len);
-        } else if (ended > 1) {
-            snprintf(msg, (size_t)cap, tr("%s and %d more\nare done"), first, ended - 1);
-        } else if (focus) {
-            snprintf(msg, (size_t)cap, "%s\n%s", focus, focus_more);
+}
+
+int ctimer_due(ctimer_state_t *s, int64_t when, char *msg, int cap)
+{
+    ctimer_due_text(s, when, msg, cap, NULL);
+    int ended = 0;
+    for (int i = 0; i < s->n; i++) {
+        ctimer_t *t = &s->t[i];
+        if (t->end && t->end <= when) {
+            t->end = 0;
+            t->left = t->secs;
+            ended++;
         }
-        if (ended && focus) { /* both at once: the focus news as well, on the second line */
-            char *nl = strchr(msg, '\n');
-            if (nl) {
-                snprintf(nl + 1, (size_t)(cap - (nl + 1 - msg)), "%s", focus);
-            }
+    }
+    bool focus = s->phase != FOCUS_OFF && s->phase_end <= when;
+    if (focus) {
+        if (s->phase == FOCUS_WORK) {
+            s->rounds++;
+            s->phase = FOCUS_BREAK;
+            s->phase_end += (int64_t)s->break_min * 60;
+        } else {
+            s->phase = FOCUS_WORK;
+            s->phase_end += (int64_t)s->work_min * 60;
+        }
+        if (s->phase_end <= when) { /* long overdue (off for hours): start again from now */
+            s->phase_end = when + (int64_t)(s->phase == FOCUS_WORK ? s->work_min : s->break_min) * 60;
         }
     }
     return ended + (focus ? 1 : 0);
@@ -142,7 +166,7 @@ int ctimer_due(ctimer_state_t *s, int64_t when, char *msg, int cap)
 
 int ctimer_add(const char *name, int32_t secs)
 {
-    if (s_st.n >= CTIMER_MAX) {
+    if (s_st.n >= s_st.cap) {
         return -1;
     }
     ctimer_t *t = &s_st.t[s_st.n];
@@ -278,12 +302,24 @@ void ctimer_arm(void)
         alarm_set(ALARM_TIMER, -1, NULL, NULL);
         return;
     }
-    /* The alert's text: what ctimer_due will say then, worked out on a copy. */
-    static ctimer_state_t copy;
-    copy = s_st;
+    /* The alert's text and sound: what ctimer_due will say then. */
     char msg[ALARM_LABEL_MAX];
-    ctimer_due(&copy, next, msg, sizeof(msg));
+    const char *sound = "";
+    ctimer_due_text(&s_st, next, msg, sizeof(msg), &sound);
     alarm_set(ALARM_TIMER, next, msg, fired);
+    alarm_set_sound(ALARM_TIMER, sound[0] ? sound : ctimer_default_sound());
+}
+
+const char *ctimer_default_sound(void)
+{
+    return cfg_get_str("clock.timer_sound", "");
+}
+
+void ctimer_set_default_sound(const char *spec)
+{
+    cfg_set_str("clock.timer_sound", spec ? spec : "");
+    cfg_save();
+    ctimer_arm();
 }
 
 /* ---- The file -------------------------------------------------------------------------- */
@@ -300,8 +336,13 @@ void ctimer_save(void)
         const ctimer_t *t = &s_st.t[i];
         fs_writer_puts(&w, i ? ",\n {\"name\":" : "\n {\"name\":");
         json_write_str(&w, t->name);
-        fs_writer_printf(&w, ",\"secs\":%ld,\"end\":%lld,\"left\":%ld}", (long)t->secs,
+        fs_writer_printf(&w, ",\"secs\":%ld,\"end\":%lld,\"left\":%ld", (long)t->secs,
                          (long long)t->end, (long)t->left);
+        if (t->sound[0]) {
+            fs_writer_puts(&w, ",\"sound\":");
+            json_write_str(&w, t->sound);
+        }
+        fs_writer_puts(&w, "}");
     }
     fs_writer_printf(&w,
                      "],\n\"focus\":{\"work\":%d,\"break\":%d,\"phase\":%d,\"end\":%lld,"
@@ -335,11 +376,13 @@ static void load_timers(json_t *j)
                 t.end = v;
             } else if (!strcmp(key, "left") && json_get_int(j, &v)) {
                 t.left = v;
+            } else if (!strcmp(key, "sound")) {
+                json_get_str(j, t.sound, sizeof(t.sound));
             } else {
                 json_skip(j);
             }
         }
-        if (t.secs > 0 && t.secs <= CTIMER_LONGEST && s_st.n < CTIMER_MAX) {
+        if (t.secs > 0 && t.secs <= CTIMER_LONGEST && s_st.n < s_st.cap) {
             if (t.left < 0 || t.left > t.secs) {
                 t.left = t.secs;
             }
@@ -408,12 +451,18 @@ static void load_watch(json_t *j)
 
 static void load(void)
 {
+    size_t size = 0;
+    ctimer_t *area = hal_sched_area(&size);
     memset(&s_st, 0, sizeof(s_st));
+    s_st.t = area;
+    s_st.cap = size >= CTIMER_MAX * sizeof(ctimer_t) ? CTIMER_MAX : 0;
     s_st.work_min = 25;
     s_st.break_min = 5;
+    hal_fs_entry_t st;
+    size_t cap = hal_fs_stat(CTIMER_FILE, &st) == 0 && st.size < FILE_MAX ? (size_t)st.size + 1 : FILE_MAX;
     size_t mark = os_app_heap_mark();
-    char *text = os_app_alloc(FILE_MAX);
-    int len = text ? fs_read_file(CTIMER_FILE, text, FILE_MAX) : -1;
+    char *text = os_app_alloc(cap);
+    int len = text ? fs_read_file(CTIMER_FILE, text, (int)cap) : -1;
     if (len > 0) {
         json_t j;
         char key[16];

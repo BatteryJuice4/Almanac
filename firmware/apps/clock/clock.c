@@ -98,10 +98,15 @@ static ui_widget_t s_w[] = {
     CLOCK_BAR_WIDGETS,
 };
 
+static const ui_menu_item_t s_opt_items[] = {{CLOCK_CMD_TIMER_SOUND, "Timer Sound...", 0}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 1}};
+const ui_menubar_t clock_menubar = {s_menus, 1};
+
 static ui_form_t s_form = {
     .title = "Clock",
     .widgets = s_w,
     .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
+    .menu = &clock_menubar,
 };
 
 /* ---- Set Clock view -------------------------------------------------------------------- */
@@ -311,8 +316,24 @@ static void clock_start(void)
     clock_show_view(s_view);
 }
 
+void clock_menu(uint16_t cmd)
+{
+    if (cmd == CLOCK_CMD_TIMER_SOUND) { /* the timers' sound, for those without their own */
+        char spec[ALERTSND_SPEC];
+        snprintf(spec, sizeof(spec), "%s", ctimer_default_sound()[0] ? ctimer_default_sound() : "system");
+        if (alertsnd_pick("Timer Sound", "", ALERTSND_ALARM, ALERTSND_PICK_SYSTEM, spec, sizeof(spec))) {
+            ctimer_set_default_sound(strcmp(spec, "system") ? spec : "");
+        }
+    }
+}
+
 static void clock_handle(const evt_t *e)
 {
+    if (e->type == EVT_MENU && (e->ctl.id == CLOCK_CMD_TIMER_SOUND || e->ctl.id == CLOCK_CMD_ALARM_SOUND)) {
+        clock_menu(e->ctl.id);
+        ui_form_draw(s_cur);
+        return;
+    }
     if (s_cur != &s_form && s_cur != &s_set_form) { /* Timers, Watch, Focus */
         if (e->type == EVT_REDRAW) {
             cview_handle(e);

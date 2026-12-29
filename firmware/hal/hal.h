@@ -940,6 +940,13 @@ void *hal_alert_area(size_t *size);
 #define HAL_MACRO_AREA_BYTES (32u * 1024u)
 void *hal_macro_area(size_t *size);
 
+/* Timers and reminders (2026-12-29): the Clock's timers from 0 (apps/clock/clock_timer.c, up
+ * to CTIMER_MAX) and card apps' reminders from HAL_SCHED_REMIND_AT (os/remind.c, up to
+ * REMIND_MAX). PSRAM, 8-byte aligned; *size 0 if it failed (no timers or reminders then). */
+#define HAL_SCHED_AREA_BYTES (192u * 1024u)
+#define HAL_SCHED_REMIND_AT  (96u * 1024u)
+void *hal_sched_area(size_t *size);
+
 /*
  * The clipboard and the undo copy (ui/edit.c, the first 32 KB), the notification list
  * (os/notify.c, from HAL_CLIP_NOTIFY_AT), card apps' settings pages and the undo history

@@ -1653,3 +1653,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    its sound through turning off. Choosers list Standard first. Tests: `test_alertsnd`, `test_datebook`,
    `ui.alarmsounds` (new); changed pictures: the Clock (a Sound row), Event Details (Sound...), Date Book's Options
    menu, Tones (Alarms), the ringtone chooser (Standard first). Untested on hardware.
+
+63. **Timer sounds, more timers and reminders** (2026-12-29, user: "Let timers have their own alarm sound too",
+   and a very high limit on alarms): a sound for each Clock timer (its editor's Sound:, `"sound"` in
+   `/flash/timers.json`), the timers' sound (Clock ▸ Options ▸ Timer Sound..., setting `clock.timer_sound`, also
+   the focus timer's), else the system's alarm sound; `ctimer_due_text()` works out the alert without a copy of
+   every timer. Timers 8 → 999 (`CTIMER_MAX`), card apps' reminders 32 → 1000 in all (`REMIND_MAX`), both moved
+   from SRAM into a new PSRAM area, `hal_sched_area()` (192 KB); `pda.h` revision 72: `PDA_REMINDERS_MAX` (64 per
+   app; `PDA_REMINDERS` stays 4 for older apps). Tests: `test_clock_timer` (sounds), `ui.alarmsounds` (timers);
+   changed pictures: the timer editor (a Sound row), About (revision 72). Untested on hardware.

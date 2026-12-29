@@ -93,3 +93,42 @@ settime 2026-11-21T06:59
 wait 70000
 alert sound is waltz
 tap 30 220
+
+# Timers (2026-12-29): the timers' sound (Options ▸ Timer Sound...) and a timer's own (its
+# editor's Sound:).
+settime 2026-11-21T09:00
+app clock
+wait 50
+tap 150 8                         # Timers
+key menu
+tap 40 27                         # Timer Sound...
+wait 50
+check alarmsnd_timerpick_$THEME   # System sound marked
+tap 60 163                        # Rise
+alert sound is rise
+tap 33 221                        # OK
+wait 50
+tap 24 229                        # New: Timer 1, 5 min, the timers' sound
+tap 22 229                        # OK
+tap 24 229                        # New: Timer 2
+tap 120 85                        # Sound:
+wait 50
+tap 60 195                        # Pulse (Default, None, Standard, the ringtones)
+alert sound is pulse
+tap 33 221                        # OK
+wait 50
+check alarmsnd_timer_$THEME
+tap 22 229                        # OK
+filehas /flash/timers.json "sound":"pulse"
+tap 60 40                         # Timer 2
+tap 120 229                       # Start: ends at 9:05
+wait 60000
+tap 60 26                         # Timer 1
+tap 120 229                       # Start: ends at 9:06
+app memo
+wait 241000                       # 9:05: Timer 2, its own sound
+alert sound is pulse
+tap 30 220
+wait 60000                        # 9:06: Timer 1, the timers' sound
+alert sound is rise
+tap 30 220

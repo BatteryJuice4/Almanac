@@ -449,3 +449,5 @@ ABI(PDA_API_REVISION >= 69 && PDA_FEAT_RADIO == 24 && PDA_EVT_RADIO == 25 &&
     sizeof(pda_radio_preset_t) == 32);
 /* Revision 70: binary QR codes go into the same control */
 ABI(PDA_API_REVISION >= 70 && PDA_CTL_QR == 25);
+/* Revision 72: more reminders per app */
+ABI(PDA_API_REVISION >= 72 && PDA_REMINDERS_MAX == 64 && PDA_REMINDERS == 4);

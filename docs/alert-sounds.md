@@ -49,8 +49,10 @@ in a file) plays the system's sound; nothing fails.
   added before it starts again.
 - **An alarm** (added 2026-12-29, user: "Add a ringtone choice to Date Book alarms too"): a Date
   Book event's own sound, else Date Book's alarm sound, else the system's alarm sound; the
-  Clock's daily alarm, the Clock's sound, else the system's; timers and card apps' reminders,
-  the system's. The standard alarm is the beeps alarms always had; any sound repeats for about
+  Clock's daily alarm, the Clock's sound, else the system's; a Clock timer (2026-12-29, user:
+  "Let timers have their own alarm sound too"), its own sound, else the timers' sound, else the
+  system's (the focus timer: the timers' sound; several ending at once: the first in the list);
+  card apps' reminders, the system's. The standard alarm is the beeps alarms always had; any sound repeats for about
   85 seconds (`SND_ALARM_MS`) or until a tap, a recording too. Alarms are heard in quiet hours,
   at volume 90 on the speaker, as before. A snooze rings with the alarm's sound, also after the
   device has turned off meanwhile (setting `alarm.snoozedN`: the record kept through turning off
@@ -73,6 +75,8 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 | A contact's ringtone and text tone | `contacts.vcf`: `X-ALMANAC-RINGTONE:oldbell`, `X-ALMANAC-TEXTTONE:file:My song` (TEXT escaping); no line = the system's |
 | A Date Book event's alarm sound | `datebook.ics`: `X-ALMANAC-SOUND:rise` inside the event's `VALARM` (TEXT escaping; other calendar programs keep the line and play their own sound); no line = Date Book's |
 | Date Book's and the Clock's alarm sounds | settings `datebook.alarm_sound`, `clock.alarm_sound` (`""` = the system's) |
+| A timer's sound | `/flash/timers.json`: `"sound":"pulse"` in the timer (none = the timers') |
+| The timers' sound | setting `clock.timer_sound` (`""` = the system's alarm sound) |
 | The system's alarm sound | setting `sound.alarm` (`""` = `standard`) |
 | The user's recordings | `/sd/PDA/sounds/*.wav` (16-bit PCM or IMA ADPCM, mono or stereo, up to 48 kHz) |
 
@@ -84,6 +88,8 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 - **Date Book ▸ Event Details ▸ Sound...** (beside the alarm, greyed with no alarm): the event's
   own; **Default** is Date Book's. **Date Book ▸ Options ▸ Alarm Sound...**: Date Book's.
 - **Clock ▸ Sound:** under the daily alarm.
+- **Clock ▸ Timers ▸ New / Edit ▸ Sound:**: the timer's own; **Default** is the timers' sound.
+  **Clock ▸ Options ▸ Timer Sound...** (every Clock view's menu): the timers' sound.
 - **Settings ▸ Notifications ▸ Sounds...**: the apps by name, each with the sound it plays;
   choosing one opens its sounds: **App's own (…)** first (puts it back), **System sound**,
   **None**, the app's own sounds, the built-in ones, the user's recordings.

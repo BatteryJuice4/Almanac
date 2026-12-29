@@ -142,12 +142,47 @@ static void test_watch_and_file(void)
     CHECK_EQ(s->sw_nlaps, 0);
 }
 
+/* Timer sounds: the first to end gives its own ("" = the timers' sound), worked out without
+ * changing anything; kept in the file. */
+static void test_sounds(void)
+{
+    hal_fs_remove(CTIMER_FILE);
+    ctimer_init();
+    ctimer_state_t *s = ctimer();
+    CHECK_EQ(s->cap, CTIMER_MAX);
+    int64_t t0 = g_fake_rtc;
+    int tea = ctimer_add("Tea", 60), eggs = ctimer_add("Eggs", 120);
+    snprintf(s->t[eggs].sound, sizeof(s->t[eggs].sound), "rise");
+    ctimer_start(tea, t0);
+    ctimer_start(eggs, t0);
+    char msg[ALARM_LABEL_MAX];
+    const char *snd = NULL;
+    ctimer_due_text(s, t0 + 60, msg, sizeof(msg), &snd);
+    CHECK(snd && !strcmp(snd, ""));
+    CHECK(!strcmp(msg, "Tea is done\n1:00 timer"));
+    CHECK_EQ(s->t[tea].end, t0 + 60); /* nothing changed */
+    ctimer_pause(tea, t0 + 30);
+    ctimer_due_text(s, t0 + 120, msg, sizeof(msg), &snd);
+    CHECK(!strcmp(snd, "rise"));
+    CHECK(!strcmp(msg, "Eggs is done\n2:00 timer"));
+    ctimer_set_default_sound("chime");
+    CHECK(!strcmp(ctimer_default_sound(), "chime"));
+    ctimer_save();
+    ctimer_init();
+    CHECK_EQ(s->n, 2);
+    CHECK(!strcmp(s->t[0].sound, ""));
+    CHECK(!strcmp(s->t[1].sound, "rise"));
+    CHECK_EQ(alarm_get(ALARM_TIMER), t0 + 120);
+    ctimer_set_default_sound("");
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_format();
     test_timers();
     test_focus();
+    test_sounds();
     test_watch_and_file();
     TEST_MAIN_END();
 }

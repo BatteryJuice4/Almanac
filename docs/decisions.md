@@ -4996,3 +4996,15 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   first). What rings: the event's, else Date Book's (Options ▸ Alarm Sound..., `datebook.alarm_sound`), else the
   system's; the Clock's, else the system's. A snoozed alarm keeps its sound through turning off in a setting, as the
   record kept through turning off has no room. `docs/alert-sounds.md`.
+
+## 2026-12-29: Timer sounds; a list of Clock alarms; very high limits (user)
+- "Let timers have their own alarm sound too. Also, is there a limit on how many alarms can be created? If so, make
+  sure it's a very high limit" (user). The limits then: the Clock had one daily alarm, 8 timers, card apps 32
+  reminders in all (4 each); Date Book events none. Asked the same day and answered:
+  - **The Clock gets a list of alarms, up to 999**, each with a time, on/off, repeat days (or once), a label and a
+    sound, kept in a new file `/flash/alarms.json` (the old daily alarm moves into it) and read when needed.
+  - **Timers: a sound each, with a default for timers** (Clock ▸ Options ▸ Timer Sound..., `clock.timer_sound`; a
+    `"sound"` key per timer in `/flash/timers.json`), the focus timer using the default.
+  - **Timers up to 999, reminders up to 1000 in all and 64 per app**: `pda.h` revision 72 adds
+    `PDA_REMINDERS_MAX` (64); `PDA_REMINDERS` keeps its value 4, as a constant's value never changes within an
+    API version. Timers and reminders moved from SRAM into a PSRAM area (`hal_sched_area()`).

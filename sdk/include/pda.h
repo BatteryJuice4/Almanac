@@ -103,7 +103,8 @@
  * FM / AM / shortwave / longwave radio (PDA_FEAT_RADIO, pda_radio_*, PDA_EVT_RADIO). Revision
  * 70 (2026-12-25) gives a QR code any bytes (pda_ctl_set_qr_bytes). Revision 71 (2026-12-28) lets
  * an app have its own notification sounds (manifest "sounds" and "notify_sound",
- * pda_notify_sound); the user may choose another for any app (docs/alert-sounds.md).
+ * pda_notify_sound); the user may choose another for any app (docs/alert-sounds.md). Revision 72
+ * (2026-12-29) gives each app PDA_REMINDERS_MAX reminders (64) instead of PDA_REMINDERS (4).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -143,7 +144,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 71
+#define PDA_API_REVISION 72
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1946,12 +1947,12 @@ int pda_title_icon_tapped(void);
 
 /* ---- Revision 44 (2026-12-16) --------------------------------------------------------------- */
 
-/* Reminders: up to PDA_REMINDERS per app, each a time (local, as pda_time()) and a short text.
- * One rings like the Clock's alarms, with the app's name on top, Snooze and Later..., also
- * while the app is closed or the device is off. Afterwards the app gets PDA_EVT_REMINDER
- * (value: the slot): at once if it is open, else just after its next start(). One nobody
- * answered also goes into the notification list. A reminder rings once: set it again for
- * the next time.
+/* Reminders: up to PDA_REMINDERS per app (PDA_REMINDERS_MAX since revision 72), each a time
+ * (local, as pda_time()) and a short text. One rings like the Clock's alarms, with the app's
+ * name on top, Snooze and Later..., also while the app is closed or the device is off.
+ * Afterwards the app gets PDA_EVT_REMINDER (value: the slot): at once if it is open, else
+ * just after its next start(). One nobody answered also goes into the notification list.
+ * A reminder rings once: set it again for the next time.
  * pda_reminder_set: PDA_OK, PDA_E_INVAL (a slot out of range, or a time already past),
  * PDA_E_LIMIT (all the device's reminders in use), PDA_E_DENIED (not a card app). when <= 0
  * clears the slot.
@@ -2622,6 +2623,12 @@ int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len);
  * app's default. Sound follows the user's choices as pda_sound does (vibration, quiet hours,
  * Do Not Disturb). Returns PDA_OK, or PDA_E_INVAL as pda_notify does. */
 int pda_notify_sound(const char *title, const char *text, const char *sound);
+
+/* ---- Revision 72 (2026-12-29): more reminders ------------------------------------------------
+ * Since revision 72 an app has PDA_REMINDERS_MAX reminder slots (0 .. 63), not PDA_REMINDERS
+ * (0 .. 3): check pda_api_revision() >= 72 before using a slot above 3 (an older system answers
+ * PDA_E_INVAL). The device keeps up to 1000 for all apps together (PDA_E_LIMIT past that). */
+#define PDA_REMINDERS_MAX 64
 
 #ifdef __cplusplus
 }

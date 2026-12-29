@@ -36,8 +36,13 @@ typedef struct {
     int64_t last; /* RTC seconds of the last run, 0 = never */
 } bg_t;
 
-static rem_t s_rem[REMIND_MAX];
-static int s_nrem;
+/* In hal_sched_area() from HAL_SCHED_REMIND_AT: room for s_remcap (REMIND_MAX, or 0 without
+ * PSRAM). */
+static rem_t *s_rem;
+static int s_nrem, s_remcap;
+
+_Static_assert(HAL_SCHED_REMIND_AT + REMIND_MAX * sizeof(rem_t) <= HAL_SCHED_AREA_BYTES,
+               "reminders fit hal_sched_area()");
 static bg_t s_bg[BGAPP_MAX];
 static int s_nbg;
 static int s_ringing = -1; /* the reminder armed in ALARM_APP */
@@ -144,19 +149,23 @@ static void rearm_hook(void)
 void remind_init(void)
 {
     s_nrem = s_nbg = 0;
+    size_t size = 0;
+    char *area = hal_sched_area(&size);
+    s_rem = (rem_t *)(area + HAL_SCHED_REMIND_AT);
+    s_remcap = size >= HAL_SCHED_REMIND_AT + REMIND_MAX * sizeof(rem_t) ? REMIND_MAX : 0;
     fs_reader_t rd;
     if (fs_reader_open(&rd, REMIND_FILE) >= 0) {
         char line[PKG_ID_MAX + PDA_REMINDER_TEXT_MAX + 64];
         while (fs_reader_line(&rd, line, sizeof(line)) >= 0) {
             char id[PKG_ID_MAX + 1];
             int n = 0;
-            if (line[0] == 'r' && s_nrem < REMIND_MAX) {
+            if (line[0] == 'r' && s_nrem < s_remcap) {
                 rem_t *r = &s_rem[s_nrem];
                 unsigned slot;
                 long long when;
                 int pend;
                 if (sscanf(line, "r %24s %u %lld %d %n", id, &slot, &when, &pend, &n) == 4 && n &&
-                    slot < PDA_REMINDERS && pkg_valid_id(id)) {
+                    slot < PDA_REMINDERS_MAX && pkg_valid_id(id)) {
                     memset(r, 0, sizeof(*r));
                     snprintf(r->id, sizeof(r->id), "%s", id);
                     r->slot = (uint8_t)slot;
@@ -200,7 +209,7 @@ int remind_set(int slot, int64_t when, const char *text)
     if (!id[0]) {
         return PDA_E_DENIED;
     }
-    if (slot < 0 || slot >= PDA_REMINDERS) {
+    if (slot < 0 || slot >= PDA_REMINDERS_MAX) {
         return PDA_E_INVAL;
     }
     int i = find(id, slot);
@@ -217,7 +226,7 @@ int remind_set(int slot, int64_t when, const char *text)
         return PDA_E_INVAL;
     }
     if (i < 0) {
-        if (s_nrem >= REMIND_MAX) {
+        if (s_nrem >= s_remcap) {
             return PDA_E_LIMIT;
         }
         i = s_nrem++;

@@ -2,7 +2,7 @@
  * remind.h — card apps' schedules (pda.h revision 44): reminders that ring while the app
  * is closed, and runs in the background while the device is off.
  *
- * Reminders: up to PDA_REMINDERS per app, each a time and a short text. The earliest of
+ * Reminders: up to PDA_REMINDERS_MAX per app (revision 72; PDA_REMINDERS before), each a time and a short text. The earliest of
  * all apps' is armed in the alarm slot ALARM_APP, so it rings like the Clock's alarms
  * (title: the app's name; Snooze and Later...) and wakes the device from off. Then the app
  * gets PDA_EVT_REMINDER (value: the slot): at once if it is open, else the next time it
@@ -28,7 +28,7 @@
 
 #define REMIND_FILE      "/flash/appsched.txt"
 #define REMIND_PERM_FILE "/flash/bgperm.txt"
-#define REMIND_MAX       32         /* reminders of all apps together */
+#define REMIND_MAX       1000       /* reminders of all apps together (in hal_sched_area()) */
 #define BGAPP_MAX        16         /* apps that run in the background */
 
 void remind_init(void); /* reads the file and arms the earliest (at start) */
