@@ -1676,3 +1676,15 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `ui.radiowake`; changed pictures: the Clock's views and alerts' "Alarm" text in `clock_*`, `alarmsnd_clock_*`,
    `gps_clock_*`, `ja_clock_*`, `ls032_clock`, `settings_clockface_*`, `radiowake_*`, `notify_*`,
    `lowbatt_alarm_*`. Untested on hardware.
+
+65. **Vibrate only, muted, Do Not Disturb per app** (2026-12-29, user): "Vibrate only" (spec `vibrate`) in every
+   list of sounds, so a timer, an alarm, an event or a contact can vibrate without a sound; `none` is now nothing
+   at all. The volume at 0 makes every alert vibrate only (a Clock alarm's Wake to radio too). Do Not Disturb asks
+   each app's choice (Settings ▸ Sounds ▸ Apps...: Silent, Vibrate only, Sound; `/flash/dnd.json`, in the backup;
+   at first silent, the Clock vibrating) for its notifications, reminders, alarms, timers, beeps and calls; quiet
+   hours became its schedule (users who had them keep the Clock and Date Book ringing). `snd_allowed()`,
+   `snd_play_app()`, `snd_alarm(app, spec)`, `snd_beep(app, ...)`, `alertsnd_dnd()`. Tests: `test_sounds`,
+   `test_alertsnd`, `ui.sounds` (Apps..., the schedule), `ui.alarmsounds` (a vibrate-only timer, muted),
+   `ui.radiowake` (muted: no radio), `ui.alertsounds`, `ui.dnd`; changed pictures: the Sounds page and every list
+   of sounds (`sounds_*`, `dnd_settings_*`, `audioout_*`, `panel_audio_*`, `panel_sounds_*`, `alarmsnd_*pick*`,
+   `alarmsnd_tones_*`, `alarmsnd_timer_*`, `alertsnd_*pick*`, `alertsnd_tones*`). Untested on hardware.

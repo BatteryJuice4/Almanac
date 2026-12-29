@@ -633,6 +633,7 @@ static void r_sounds(void)
 {
     snd_set_dnd(false); /* the silkscreen's mark goes too */
     cfg_forget("sound.");
+    alertsnd_reset_dnd(); /* each app's Do Not Disturb choice back to its first */
 }
 static void r_notify(void)
 {

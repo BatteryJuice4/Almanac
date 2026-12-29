@@ -229,19 +229,23 @@ static void ring(alarm_slot_t slot)
     }
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     bool timer = slot == ALARM_TIMER; /* a timer has nothing to snooze */
-    /* An alarm may wake to the radio (the Clock's "Wake to radio"); else its sound. */
-    bool radio = false;
-    if (wake_radio) {
-        exp_settle(); /* woken from off: the Radio module is not found again yet */
-        radio = radio_wake();
-    }
-    if (!radio) {
-        snd_alarm(sound); /* until a tap, or the alert closes */
-    }
     const char *title = timer ? "Timer" : "Alarm";
     char owner[32] = "";
     if (s_namer[slot]) { /* a card app's reminder: its name on top */
         title = s_namer[slot](owner, sizeof(owner));
+    }
+    /* Whose it is, for Do Not Disturb's choices (os/sounds.h). */
+    const char *app = slot == ALARM_DATEBOOK ? "datebook" : slot == ALARM_APP ? owner : "clock";
+    /* An alarm may wake to the radio (the Clock's "Wake to radio"); else its sound. Not
+     * muted or kept quiet by Do Not Disturb: it vibrates then. */
+    bool radio = false;
+    if (wake_radio && snd_allowed(app) == (SND_SOUND | SND_SHAKE)) {
+        exp_settle(); /* woken from off: the Radio module is not found again yet */
+        snd_alarm_hold(app, sound); /* the radio rings this if it can't start */
+        radio = radio_wake();
+    }
+    if (!radio) {
+        snd_alarm(app, sound); /* until a tap, or the alert closes */
     }
     int b = ui_alert(UI_ALERT_INFO, title, msg, timer ? "OK" : "OK|Snooze|Later...");
     snd_stop();
@@ -259,7 +263,7 @@ static void ring(alarm_slot_t slot)
         if ((nl = strchr(text, '\n')) != NULL) { /* "Tea is done\n3:00 timer": the first line */
             snprintf(nl, sizeof(text) - (size_t)(nl - text), " at %s", tm);
         }
-        notify_post(slot == ALARM_DATEBOOK ? "datebook" : slot == ALARM_APP ? owner : "clock",
+        notify_post(app,
                     timer ? "Timer done" : slot == ALARM_APP ? "Reminder" : "Missed alarm", text);
     }
     if (b >= 1) {

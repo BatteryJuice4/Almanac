@@ -12,7 +12,7 @@ tap 110 160                       # 5 minutes before
 tap 209 127                       # Sound...
 wait 50
 check alarmsnd_evpick_$THEME      # Default (Date Book's), None, Standard, the ringtones
-tap 60 163                        # Rise: heard as it is marked
+tap 60 179                        # Rise: heard as it is marked
 alert sound is rise
 tap 33 221                        # OK
 wait 50
@@ -31,7 +31,7 @@ wait 50
 check alarmsnd_menu_$THEME
 tap 100 58                        # Alarm Sound...: Date Book's, for events with none
 wait 50
-tap 60 179                        # Bounce
+tap 60 195                        # Bounce
 alert sound is bounce
 tap 33 221                        # OK
 wait 50
@@ -57,7 +57,7 @@ wait 50
 tap 24 229                        # New: 7:00 am, every day
 tap 120 121                       # Sound:
 wait 50
-tap 60 147                        # Old Bell (Default, None, Standard, Marimba, Old Bell)
+tap 60 163                        # Old Bell (Default, None, Vibrate only, Standard, Marimba)
 alert sound is oldbell
 tap 33 221                        # OK
 wait 50
@@ -88,17 +88,17 @@ key down press                    # Alarms: Standard
 tap 33 221                        # OK
 wait 50
 check alarmsnd_syspick_$THEME
-tap 60 195                        # Waltz (None, Standard, then the ringtones)
-alert sound is waltz
+tap 60 195                        # Pulse (None, Vibrate only, Standard, then the ringtones)
+alert sound is pulse
 tap 33 221                        # OK
 wait 50
-check alarmsnd_tones_$THEME       # Alarms: Waltz
+check alarmsnd_tones_$THEME       # Alarms: Pulse
 tap 90 221                        # Cancel
 wait 50
 app memo
 settime 2026-11-21T06:59
 wait 70000
-alert sound is waltz
+alert sound is pulse
 tap 30 220
 
 # The Clock's sound (Options ▸ Alarm Sound...), for alarms without their own.
@@ -109,7 +109,7 @@ wait 50
 check alarmsnd_clockmenu_$THEME
 tap 40 27                         # Alarm Sound...
 wait 50
-tap 60 179                        # Bounce (System sound, None, Standard, the ringtones)
+tap 60 195                        # Bounce (System sound, None, Vibrate only, Standard, ...)
 alert sound is bounce
 tap 33 221
 wait 50
@@ -129,7 +129,7 @@ key menu
 tap 40 39                         # Timer Sound...
 wait 50
 check alarmsnd_timerpick_$THEME   # System sound marked
-tap 60 163                        # Rise
+tap 60 179                        # Rise
 alert sound is rise
 tap 33 221                        # OK
 wait 50
@@ -138,13 +138,13 @@ tap 22 229                        # OK
 tap 24 229                        # New: Timer 2
 tap 120 85                        # Sound:
 wait 50
-tap 60 195                        # Pulse (Default, None, Standard, the ringtones)
-alert sound is pulse
+tap 60 163                        # Old Bell (Default, None, Vibrate only, Standard, ...)
+alert sound is oldbell
 tap 33 221                        # OK
 wait 50
 check alarmsnd_timer_$THEME
 tap 22 229                        # OK
-filehas /flash/timers.json "sound":"pulse"
+filehas /flash/timers.json "sound":"oldbell"
 tap 60 40                         # Timer 2
 tap 120 229                       # Start: ends at 9:05
 wait 60000
@@ -152,8 +152,38 @@ tap 60 26                         # Timer 1
 tap 120 229                       # Start: ends at 9:06
 app memo
 wait 241000                       # 9:05: Timer 2, its own sound
-alert sound is pulse
+alert sound is oldbell
 tap 30 220
 wait 60000                        # 9:06: Timer 1, the timers' sound
 alert sound is rise
+tap 30 220
+
+# Vibrate only (2026-12-29): a timer's choice; and with the volume at 0 every alarm only
+# vibrates.
+app clock
+wait 50
+tap 150 8                         # Timers
+tap 24 229                        # New: Timer 3
+tap 120 85                        # Sound:
+wait 50
+tap 60 115                        # Vibrate only
+tap 33 221                        # OK
+wait 50
+tap 22 229                        # OK
+filehas /flash/timers.json "sound":"vibrate"
+tap 60 54                         # Timer 3
+tap 120 229                       # Start
+app memo
+wait 301000
+alert sound is vibrate
+sound was alarm vibrate
+tap 30 220
+setting voice.volume 0
+app clock
+wait 50
+tap 60 26                         # Timer 1: the timers' sound, Rise
+tap 120 229                       # Start
+app memo
+wait 301000
+sound was alarm vibrate           # muted
 tap 30 220

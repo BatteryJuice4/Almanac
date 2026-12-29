@@ -95,6 +95,9 @@ bool alertsnd_pick(const char *title, const char *app, int kind, int flags, char
         add_spec(p, "system");
     }
     add_spec(p, "none");
+    if (snd_have() & SND_SHAKE) {
+        add_spec(p, "vibrate");
+    }
     if ((flags & ALERTSND_PICK_APPS) && p->app[0]) {
         int room = PICK_MAX - p->n < APP_SOUNDS ? PICK_MAX - p->n : APP_SOUNDS;
         add_listed(p, alertsnd_app_list(p->app, &p->spec[p->n], room));

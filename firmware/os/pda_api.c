@@ -4795,7 +4795,8 @@ int pda_battery_percent(void)
 
 void pda_beep(int hz, int ms)
 {
-    snd_beep(hz, ms);
+    const os_app_t *app = os_current_app();
+    snd_beep(app ? app->name : "", hz, ms);
 }
 
 void pda_stay_awake(int on)
@@ -4848,7 +4849,7 @@ int pda_sound(int sound)
     } else if (sound == PDA_SOUND_MESSAGE && app) {
         snd_notify(app->name, NULL); /* the app's notification sound (revision 71) */
     } else {
-        snd_play(sound);
+        snd_play_app(app ? app->name : "", sound);
     }
     return PDA_OK;
 }

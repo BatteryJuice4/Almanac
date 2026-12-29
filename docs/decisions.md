@@ -5008,3 +5008,15 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   - **Timers up to 999, reminders up to 1000 in all and 64 per app**: `pda.h` revision 72 adds
     `PDA_REMINDERS_MAX` (64); `PDA_REMINDERS` keeps its value 4, as a constant's value never changes within an
     API version. Timers and reminders moved from SRAM into a PSRAM area (`hal_sched_area()`).
+
+## 2026-12-29: Vibrate only, muted, and Do Not Disturb for each app (user)
+
+The user asked for timers and alarms to be able to vibrate without sound, for that to be what
+happens with the volume muted, and for Do Not Disturb to let chosen apps through, each with
+vibrate only or sound (e.g. Clock alarms vibrating, a stocks or weather app still heard, the rest
+silent). Choices (user): **muted = the volume at 0** (every alert vibrates only, alarms too);
+**one choice per app** (Silent, Vibrate only, Sound) for all its alerts, kept in
+`/flash/dnd.json`; **quiet hours become Do Not Disturb's schedule** (those who had them keep the
+Clock and Date Book ringing); apps not chosen are **silent**, the **Clock vibrates** at first, and a
+muted Wake to radio alarm **vibrates** instead of playing the radio. Also: "Vibrate only" is in
+every list of sounds, and "None" no longer vibrates. `docs/alert-sounds.md`.

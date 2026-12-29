@@ -126,6 +126,8 @@ int main(int argc, char **argv)
     CHECK(alertsnd_load("", "", ALERTSND_MESSAGE, &s_a) && same_row(&s_a, &std));
     CHECK(alertsnd_load("", "system", ALERTSND_MESSAGE, &s_a) && same_row(&s_a, &std));
     CHECK(alertsnd_load("", "none", ALERTSND_MESSAGE, &s_a) && s_a.silent && s_a.n == 0);
+    CHECK(!s_a.vibrate);
+    CHECK(alertsnd_load("", "vibrate", ALERTSND_ALARM, &s_a) && s_a.silent && s_a.vibrate);
 
     /* Not there, or not a name: the system's sound instead. */
     CHECK(alertsnd_load("", "file:Missing", ALERTSND_MESSAGE, &s_a) && same_row(&s_a, &std));
@@ -267,9 +269,9 @@ int main(int argc, char **argv)
     CHECK(g_fake_tones_n > 0 && g_fake_tones_times > 1);
     snd_ring(false);
     CHECK_EQ(g_fake_tones_n, 0);
-    snd_ring_from("+15550111"); /* "none": felt, not heard */
+    snd_ring_from("+15550111"); /* "none": not heard, not felt (2026-12-29) */
     CHECK_STR(snd_last_sound(), "none");
-    CHECK(g_fake_tones_n > 0 && g_fake_tones[0].hz == 0 && g_fake_tones[0].shake);
+    CHECK_EQ(g_fake_tones_n, 0);
     snd_ring(false);
     snd_ring_from("+19990000"); /* no contact: the system's ringtone */
     CHECK_STR(snd_last_sound(), "standard");
@@ -282,25 +284,25 @@ int main(int argc, char **argv)
     snd_stop();
 
     /* Alarms (2026-12-28): the standard beeps for about 85 s, any tune repeated as long,
-     * the system's choice, and snd_alarm() heard in quiet hours too. */
+     * the system's choice. */
     CHECK(alertsnd_load("", "standard", ALERTSND_ALARM, &s_a) && s_a.n == 6 && s_a.times == 59);
     CHECK(alertsnd_load("", "chime", ALERTSND_ALARM, &s_a) && s_a.times > 20);
     CHECK(s_a.t[s_a.n - 1].hz == 0); /* a pause before it starts again */
     alertsnd_system(ALERTSND_ALARM, spec, sizeof(spec));
     CHECK_STR(spec, "standard");
-    snd_alarm("");
+    snd_alarm("clock", "");
     CHECK_STR(snd_last_sound(), "standard");
     CHECK(g_fake_tones_n == 6 && g_fake_tones_times == 59);
     snd_stop();
     alertsnd_set_system(ALERTSND_ALARM, "waltz");
     CHECK_STR(cfg_get_str("sound.alarm", ""), "waltz");
-    snd_alarm("");
+    snd_alarm("clock", "");
     CHECK_STR(snd_last_sound(), "waltz");
     snd_stop();
-    snd_alarm("rise"); /* an event's own */
+    snd_alarm("clock", "rise"); /* an event's own */
     CHECK_STR(snd_last_sound(), "rise");
     snd_stop();
-    snd_alarm("file:Doorbell"); /* on a buzzer: the standard alarm stands in */
+    snd_alarm("clock", "file:Doorbell"); /* on a buzzer: the standard alarm stands in */
     CHECK_STR(snd_last_sound(), "file:Doorbell");
     CHECK(g_fake_tones_n == 6);
     snd_stop();

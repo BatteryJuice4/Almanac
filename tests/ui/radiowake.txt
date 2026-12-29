@@ -1,11 +1,12 @@
 # themes: both
 # Wake to radio (a Clock alarm's, os/alarm.c, os/radio.c): with the Radio module in, the alarm
 # plays the last station instead of the alarm sound, at half volume at least, even with the
-# volume at 0; Snooze turns it off until the next ring, OK leaves it playing with an hour's
-# sleep timer. Without a receiver the box is hidden; once ticked, the buzzer rings instead.
+# volume low; Snooze turns it off until the next ring, OK leaves it playing with an hour's
+# sleep timer. Muted (the volume at 0) it vibrates instead (2026-12-29). Without a receiver
+# the box is hidden; once ticked, the buzzer rings instead.
 tz America/Chicago
 settime 2026-12-25T06:50
-setting voice.volume 0
+setting voice.volume 10
 exp insert radio                # opens Radio
 wait 200
 tap 205 28                      # Play: FM 87.5
@@ -28,7 +29,7 @@ sound was none
 wait 610000                     # 7:00
 wait 1500                       # the receiver starts
 radio is fm 88500
-radio volume 32                 # half volume although the setting is 0
+radio volume 32                 # half volume although the setting is low
 sound was none                  # no buzzer
 check radiowake_ringing_$THEME
 tap 80 220                      # Snooze
@@ -40,7 +41,21 @@ radio is fm 88500
 tap 30 220                      # OK: it plays on
 wait 100
 radio is fm 88500
-radio volume 0                  # the user's volume again
+radio volume 6                  # the user's volume again
+app radio
+wait 200
+tap 205 28                      # Stop
+wait 100
+radio is off
+setting voice.volume 0          # muted: it vibrates, no radio
+settime 2026-12-26T06:59
+app memo
+wait 70000
+wait 1500
+radio is off
+sound was alarm vibrate
+tap 30 220                      # OK
+setting voice.volume 10
 exp remove                      # no receiver: the buzzer
 wait 200
 key home

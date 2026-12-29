@@ -5,7 +5,8 @@
  * A sound is named by a short text, its "spec" (kept in files and settings, never shown):
  *   ""           the default for where it is set (the next choice down the line below)
  *   "system"     the system's sound for the kind (Settings ▸ Sounds ▸ Tones...)
- *   "none"       no sound (vibration still, if it is on)
+ *   "none"       nothing: no sound and no vibration (2026-12-29; it vibrated before)
+ *   "vibrate"    vibration only, also with Settings ▸ Sounds at Sound (2026-12-29)
  *   "chime" ...  one of the built-in sounds (alertsnd_builtin); "standard" is the old pair
  *   "app:NAME"   a sound the app lists in its manifest (pda.h revision 71), or a built-in
  *                app's own
@@ -20,6 +21,10 @@
  * text: the contact's text tone first. A call: the contact's ringtone, else the system's.
  * An alarm: the Date Book event's own sound, else Date Book's, else the system's; the
  * Clock's alarm, the Clock's sound, else the system's.
+ *
+ * Do Not Disturb (os/sounds.h) asks each app's choice here: ALERTSND_DND_FILE holds the
+ * apps the user set, {"clock": "vibrate", "weather": "sound"}; an app not there is silent,
+ * the Clock vibrates (user, 2026-12-29).
  */
 #ifndef PDA_OS_ALERTSND_H
 #define PDA_OS_ALERTSND_H
@@ -35,11 +40,13 @@
 #define ALERTSND_APPS_FILE "/flash/appsounds.json" /* {"mail": "chime", ...} */
 #define ALERTSND_APPS_MAX  64                      /* apps with a sound of the user's */
 #define ALERTSND_LIST_MAX  48                      /* an app's sounds, or the user's files */
+#define ALERTSND_DND_FILE  "/flash/dnd.json"       /* each app's Do Not Disturb choice */
+#define ALERTSND_DND_MAX   128                     /* apps in it */
 
 enum {
     ALERTSND_MESSAGE = 0,
     ALERTSND_RING = 1,
-    ALERTSND_ALARM = 2, /* rings until a tap, about 85 s (SND_ALARM_MS); always heard */
+    ALERTSND_ALARM = 2, /* rings until a tap, about 85 s (SND_ALARM_MS) */
 };
 
 /* What plays: a tune, a recording, or neither (silent). */
@@ -48,6 +55,7 @@ typedef struct {
     int n;     /* tones in t; 0 with silent */
     int times; /* rounds of t: 1, or enough for a ring */
     bool silent;
+    bool vibrate; /* with silent: the standard pattern's vibration ("vibrate") */
     char wav[HAL_FS_PATH_MAX]; /* a recording to play instead on the speaker, or "" */
 } alertsnd_t;
 
@@ -81,6 +89,12 @@ void alertsnd_reset_apps(void); /* every app back to its own (Settings' reset) *
 void alertsnd_for_app(const char *app, const char *asked, char *out, int cap);
 /* The sounds the app lists (specs "app:NAME"), up to cap; their count. */
 int alertsnd_app_list(const char *app, char (*specs)[ALERTSND_SPEC], int cap);
+
+/* ---- Do Not Disturb: what each app may do while it is on ---- */
+enum { ALERTSND_DND_SILENT = 0, ALERTSND_DND_VIBRATE = 1, ALERTSND_DND_SOUND = 2 };
+int alertsnd_dnd(const char *app); /* "" (the system's own alerts): silent */
+void alertsnd_set_dnd(const char *app, int choice);
+void alertsnd_reset_dnd(void); /* every app back to its first choice */
 
 /* ---- The user's recordings: ALERTSND_DIR's WAV files (specs "file:NAME") ---- */
 int alertsnd_files(char (*specs)[ALERTSND_SPEC], int cap);

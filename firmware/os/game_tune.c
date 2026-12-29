@@ -12,6 +12,7 @@
 #include "os/audio.h"
 #include "os/game.h"
 #include "os/media.h"
+#include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/sounds.h"
 #include "os/tune.h"
@@ -48,7 +49,8 @@ void game_tune_reset(void)
 
 static bool allowed(void)
 {
-    return !snd_dnd() && !snd_quiet_now() && (snd_mode() & SND_SOUND);
+    const os_app_t *app = os_current_app(); /* in Do Not Disturb, as the game's choice */
+    return (snd_allowed(app ? app->name : "") & SND_SOUND) && (snd_mode() & SND_SOUND);
 }
 
 /* Whether the speaker can be used now: there, and not playing music or a voice memo. */

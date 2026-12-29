@@ -28,6 +28,8 @@ static const hal_tone_t s_nudge[] = {{0, 20, true}}; /* the tick of a device wit
 static alertsnd_t s_snd; /* the named sound being played (UI task only) */
 static char s_last_spec[ALERTSND_SPEC];
 
+static char s_hold_app[40], s_hold_spec[ALERTSND_SPEC]; /* snd_alarm_hold() */
+
 static uint64_t s_until;  /* when what plays now ends */
 static bool s_ringing;    /* it is an alarm or a call */
 static bool s_last_ring;  /* the call's */
@@ -127,6 +129,22 @@ bool snd_quiet_now(void)
     return from < to ? now >= from && now < to : now >= from || now < to;
 }
 
+void snd_init(void)
+{
+    if (cfg_get_bool("dnd.moved", false)) {
+        return;
+    }
+    /* Quiet hours let alarms be heard: in their schedule the Clock and Date Book still ring. */
+    int from, to;
+    if (snd_quiet(&from, &to)) {
+        alertsnd_set_dnd("clock", ALERTSND_DND_SOUND);
+        alertsnd_set_dnd("datebook", ALERTSND_DND_SOUND);
+        LOG_I(TAG, "quiet hours are Do Not Disturb's schedule now");
+    }
+    cfg_set_bool("dnd.moved", true);
+    cfg_save();
+}
+
 bool snd_dnd(void)
 {
     return cfg_get_bool("sound.dnd", false);
@@ -146,6 +164,33 @@ void snd_set_dnd(bool on)
     evt_post_simple(EVT_NOTIFY);
 }
 
+bool snd_dnd_now(void)
+{
+    return snd_dnd() || snd_quiet_now();
+}
+
+bool snd_muted(void)
+{
+    return (snd_have() & SND_SOUND) && cfg_get_int("voice.volume", 70) <= 0;
+}
+
+int snd_allowed(const char *app)
+{
+    int m = SND_SOUND | SND_SHAKE;
+    if (snd_dnd_now()) {
+        int c = alertsnd_dnd(app ? app : "");
+        m = c == ALERTSND_DND_SOUND ? SND_SOUND | SND_SHAKE : c == ALERTSND_DND_VIBRATE ? SND_SHAKE : 0;
+    }
+    return m && snd_muted() ? SND_SHAKE : m;
+}
+
+/* What a sound the user is choosing may do: everything, also in the schedule's hours, but
+ * nothing with the switch on, and muted is muted. */
+static int preview_allowed(void)
+{
+    return snd_dnd() ? 0 : snd_muted() ? SND_SHAKE : SND_SOUND | SND_SHAKE;
+}
+
 /* ---- Playing --------------------------------------------------------------------------- */
 
 static bool ringing(void)
@@ -154,15 +199,14 @@ static bool ringing(void)
 }
 
 /* Plays a row of tones `times` over; wav: a recording to play instead of the tones' sound on
- * the speaker (the tones still give the vibration); mute: vibration only. */
-static void play_row(int what, const hal_tone_t *t, int n, int times, const char *wav, bool mute)
+ * the speaker (the tones still give the vibration). allow: snd_allowed()'s bits; SND_SHAKE
+ * alone vibrates, also with the user's choice at Sound (but not at Off). */
+static void play_row(int what, const hal_tone_t *t, int n, int times, const char *wav, int allow)
 {
-    int how = snd_dnd() ? 0 : snd_mode() & snd_have();
+    int have = snd_have(), mode = snd_mode() & have;
+    int how = !mode || !allow ? 0 : allow == SND_SHAKE ? have & SND_SHAKE : mode;
     int volume = 0;
     bool rings = what == PDA_SOUND_ALARM || what == SND_CALL;
-    if (mute) {
-        how &= ~SND_SOUND;
-    }
     if ((how & SND_SOUND) && !route(what, &volume)) {
         how &= ~SND_SOUND;
     }
@@ -207,13 +251,14 @@ static void play_row(int what, const hal_tone_t *t, int n, int times, const char
     s_how = used;
 }
 
-static void play(int what, const hal_tone_t *t, int n, int times)
+static void play(int what, const hal_tone_t *t, int n, int times, int allow)
 {
-    play_row(what, t, n, times, NULL, false);
+    play_row(what, t, n, times, NULL, allow);
 }
 
 /* A named sound (os/alertsnd.h); preview: one round, as the user chooses it. */
-static void play_sound(int what, const char *app, const char *spec, int kind, bool preview)
+static void play_sound(int what, const char *app, const char *spec, int kind, bool preview,
+                       int allow)
 {
     alertsnd_load(app, spec, kind, &s_snd);
     if (!spec || !spec[0] || !strcmp(spec, "system")) {
@@ -222,29 +267,36 @@ static void play_sound(int what, const char *app, const char *spec, int kind, bo
         snprintf(s_last_spec, sizeof(s_last_spec), "%s", spec);
     }
     if (s_snd.silent) {
-        /* no sound: the standard pattern's vibration */
+        if (!s_snd.vibrate) {
+            LOG_I(TAG, "%s: none", spec); /* "none": nothing at all */
+            return;
+        }
+        /* vibration only: the standard pattern's */
         alertsnd_load("", "standard", kind, &s_snd);
-        play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, NULL, true);
+        play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, NULL, allow ? SND_SHAKE : 0);
         return;
     }
-    play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, s_snd.wav, false);
+    play_row(what, s_snd.t, s_snd.n, preview ? 1 : s_snd.times, s_snd.wav, allow);
 }
 
-static void start(int what)
+static void start(const char *app, int what, int allow)
 {
     switch (what) {
     case PDA_SOUND_KEY:
-        if (snd_mode() & snd_have() & SND_SOUND) {
-            play(what, s_tick, N(s_tick), 1);
+        if (snd_dnd_now()) {
+            break; /* not even a tick */
+        }
+        if ((snd_mode() & snd_have() & SND_SOUND) && !snd_muted()) {
+            play(what, s_tick, N(s_tick), 1, SND_SOUND | SND_SHAKE);
         } else {
-            play(what, s_nudge, N(s_nudge), 1);
+            play(what, s_nudge, N(s_nudge), 1, SND_SOUND | SND_SHAKE);
         }
         break;
     case PDA_SOUND_MESSAGE:
-        play_sound(what, "", "system", ALERTSND_MESSAGE, false);
+        play_sound(what, app, "system", ALERTSND_MESSAGE, false, allow);
         break;
     case PDA_SOUND_ALARM:
-        play_sound(what, "", "system", ALERTSND_ALARM, false);
+        play_sound(what, app, "system", ALERTSND_ALARM, false, allow);
         break;
     default:
         break;
@@ -254,15 +306,20 @@ static void start(int what)
 void snd_try(int what)
 {
     snd_stop();
-    start(what);
+    start("", what, preview_allowed());
 }
 
 void snd_play(int what)
 {
+    snd_play_app("", what);
+}
+
+void snd_play_app(const char *app, int what)
+{
     if (what == PDA_SOUND_NONE) {
         snd_stop();
-    } else if (what == PDA_SOUND_ALARM || (!ringing() && !snd_quiet_now())) {
-        start(what);
+    } else if (what == PDA_SOUND_ALARM || !ringing()) {
+        start(app ? app : "", what, snd_allowed(app));
     }
 }
 
@@ -273,14 +330,15 @@ void snd_key(void)
     }
 }
 
-void snd_beep(int hz, int ms)
+void snd_beep(const char *app, int hz, int ms)
 {
-    if (hz <= 0 || ms <= 0 || ringing() || snd_quiet_now()) {
-        return;
+    int allow = snd_allowed(app);
+    if (hz <= 0 || ms <= 0 || ringing() || !(allow & SND_SOUND)) {
+        return; /* a beep has no vibration */
     }
     hal_tone_t t = {(uint16_t)(hz < 100 ? 100 : hz > 15000 ? 15000 : hz),
                     (uint16_t)(ms > 2000 ? 2000 : ms), false};
-    play(-1, &t, 1, 1);
+    play(-1, &t, 1, 1, allow);
 }
 
 void snd_stop(void)
@@ -300,31 +358,32 @@ void snd_ring(bool on)
             snd_stop();
         }
         s_last_ring = false;
-    } else if (!ringing() && !snd_quiet_now()) {
-        play_sound(SND_CALL, "", "system", ALERTSND_RING, false);
+    } else if (!ringing()) {
+        play_sound(SND_CALL, "", "system", ALERTSND_RING, false, snd_allowed("calls"));
         s_last_ring = true;
     }
 }
 
 void snd_ring_from(const char *number)
 {
-    if (ringing() || snd_quiet_now()) {
+    if (ringing()) {
         return;
     }
     char spec[ALERTSND_SPEC];
     alertsnd_contact(number, ALERTSND_RING, spec, sizeof(spec));
-    play_sound(SND_CALL, "", spec[0] ? spec : "system", ALERTSND_RING, false);
+    play_sound(SND_CALL, "", spec[0] ? spec : "system", ALERTSND_RING, false,
+               snd_allowed("calls"));
     s_last_ring = true;
 }
 
 void snd_notify(const char *app, const char *asked)
 {
-    if (ringing() || snd_quiet_now()) {
+    if (ringing()) {
         return;
     }
     char spec[ALERTSND_SPEC];
     alertsnd_for_app(app ? app : "", asked, spec, sizeof(spec));
-    play_sound(PDA_SOUND_MESSAGE, app, spec, ALERTSND_MESSAGE, false);
+    play_sound(PDA_SOUND_MESSAGE, app, spec, ALERTSND_MESSAGE, false, snd_allowed(app));
 }
 
 void snd_text(const char *app, const char *number)
@@ -333,14 +392,26 @@ void snd_text(const char *app, const char *number)
     alertsnd_contact(number, ALERTSND_MESSAGE, spec, sizeof(spec));
     if (!spec[0]) {
         snd_notify(app, NULL);
-    } else if (!ringing() && !snd_quiet_now()) {
-        play_sound(PDA_SOUND_MESSAGE, "", spec, ALERTSND_MESSAGE, false);
+    } else if (!ringing()) {
+        play_sound(PDA_SOUND_MESSAGE, "", spec, ALERTSND_MESSAGE, false, snd_allowed(app));
     }
 }
 
-void snd_alarm(const char *spec)
+void snd_alarm(const char *app, const char *spec)
 {
-    play_sound(PDA_SOUND_ALARM, "", spec && spec[0] ? spec : "system", ALERTSND_ALARM, false);
+    play_sound(PDA_SOUND_ALARM, "", spec && spec[0] ? spec : "system", ALERTSND_ALARM, false,
+               snd_allowed(app));
+}
+
+void snd_alarm_hold(const char *app, const char *spec)
+{
+    snprintf(s_hold_app, sizeof(s_hold_app), "%s", app ? app : "");
+    snprintf(s_hold_spec, sizeof(s_hold_spec), "%s", spec ? spec : "");
+}
+
+void snd_alarm_held(void)
+{
+    snd_alarm(s_hold_app, s_hold_spec);
 }
 
 void snd_try_sound(const char *app, const char *spec, int kind)
@@ -349,7 +420,7 @@ void snd_try_sound(const char *app, const char *spec, int kind)
     play_sound(kind == ALERTSND_RING    ? SND_CALL
                : kind == ALERTSND_ALARM ? PDA_SOUND_ALARM
                                         : PDA_SOUND_MESSAGE,
-               app, spec, kind, true);
+               app, spec, kind, true, preview_allowed());
     s_ringing = false; /* a preview: any tap may stop it, none is needed */
 }
 

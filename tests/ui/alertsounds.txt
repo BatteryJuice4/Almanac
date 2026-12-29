@@ -44,7 +44,7 @@ check alertsnd_tones_$THEME
 tap 35 221                        # OK: Messages (marked first)
 wait 50
 check alertsnd_pick_$THEME
-tap 60 115                        # Chime: heard as it is marked
+tap 60 131                        # Chime: heard as it is marked
 alert sound is chime
 tap 33 221                        # OK
 wait 50
@@ -86,7 +86,7 @@ tap 60 115                        # Bells
 tap 33 221                        # OK
 wait 50
 check alertsnd_bellspick_$THEME   # the app's own first, then its sounds, ours, the user's
-tap 60 147                        # Ding
+tap 60 163                        # Ding
 tap 33 221                        # OK
 wait 50
 check alertsnd_apps2_$THEME       # Bells: Ding
@@ -151,7 +151,7 @@ check alertsnd_editring_$THEME
 key ok
 wait 50
 check alertsnd_ringpick_$THEME    # Standard, the ringtones; Ana's Marimba marked
-tap 60 147                        # Old Bell
+tap 60 163                        # Old Bell
 alert sound is oldbell
 tap 33 221                        # OK
 wait 50
@@ -185,6 +185,7 @@ tap 180 224                       # Tones... (beside Done with the speaker's lin
 wait 50
 tap 35 221                        # OK: Messages
 wait 50
+key down press
 key down press
 key down press
 key down press

@@ -277,8 +277,9 @@ static bool load(const char *app, const char *spec, int kind, alertsnd_t *out, i
         alertsnd_system(kind, sys, sizeof(sys));
         return depth < 2 && load("", sys, kind, out, depth + 1);
     }
-    if (!strcmp(spec, "none")) {
+    if (!strcmp(spec, "none") || !strcmp(spec, "vibrate")) {
         out->silent = true;
+        out->vibrate = spec[0] == 'v';
         out->times = 1;
         return true;
     }
@@ -325,6 +326,8 @@ void alertsnd_title(const char *app, const char *spec, int kind, char *out, int 
         snprintf(out, (size_t)cap, "%s", tr("System sound"));
     } else if (!strcmp(spec, "none")) {
         snprintf(out, (size_t)cap, "%s", tr("None"));
+    } else if (!strcmp(spec, "vibrate")) {
+        snprintf(out, (size_t)cap, "%s", tr("Vibrate only"));
     } else if (builtin_index(spec) >= 0) {
         snprintf(out, (size_t)cap, "%s", tr(k_builtin[builtin_index(spec)].title));
     } else if (starts(spec, "app:")) {
@@ -382,16 +385,17 @@ void alertsnd_app_default(const char *app, char *out, int cap)
         json_get_str(&j, name, sizeof(name)) && name_ok(name, APP_NAME_MAX)) {
         if (app_sound(app, name, ALERTSND_MESSAGE, NULL, NULL, 0)) {
             snprintf(out, (size_t)cap, "app:%s", name); /* its own, even named as one of ours */
-        } else if (builtin_index(name) >= 0 || !strcmp(name, "none")) {
+        } else if (builtin_index(name) >= 0 || !strcmp(name, "none") ||
+                   !strcmp(name, "vibrate")) {
             snprintf(out, (size_t)cap, "%s", name); /* one of the system's */
         }
     }
 }
 
-/* The overrides file into the scratch; its length, or -1. */
-static int read_apps(char *buf, int cap)
+/* An app map file (the overrides, Do Not Disturb) into the scratch; its length, or -1. */
+static int read_map(const char *path, char *buf, int cap)
 {
-    int n = fs_read_file(ALERTSND_APPS_FILE, buf, cap - 1);
+    int n = fs_read_file(path, buf, cap - 1);
     if (n < 0) {
         return -1;
     }
@@ -399,11 +403,12 @@ static int read_apps(char *buf, int cap)
     return n;
 }
 
-bool alertsnd_app_override(const char *app, char *out, int cap)
+/* app's value in the map file at path; false: not there. */
+static bool map_get(const char *path, const char *app, char *out, int cap)
 {
     out[0] = '\0';
     char *buf = scratch();
-    int n = buf && app && app[0] ? read_apps(buf, SCRATCH_BYTES) : -1;
+    int n = buf && app && app[0] ? read_map(path, buf, SCRATCH_BYTES) : -1;
     if (n <= 0) {
         return false;
     }
@@ -422,17 +427,23 @@ bool alertsnd_app_override(const char *app, char *out, int cap)
     return false;
 }
 
-/* Writes the file again with app's entry set to spec ("" leaves it out); app NULL: empty. */
-static void write_apps(const char *app, const char *spec)
+bool alertsnd_app_override(const char *app, char *out, int cap)
+{
+    return map_get(ALERTSND_APPS_FILE, app, out, cap);
+}
+
+/* Writes the map file again with app's entry set to spec ("" leaves it out); app NULL:
+ * empty. At most max entries. */
+static void write_map(const char *path, int max, const char *app, const char *spec)
 {
     char *buf = scratch();
     if (!buf) {
         return;
     }
-    int n = app ? read_apps(buf, SCRATCH_BYTES) : -1;
+    int n = app ? read_map(path, buf, SCRATCH_BYTES) : -1;
     fs_writer_t w;
-    if (fs_writer_open(&w, ALERTSND_APPS_FILE) != 0) {
-        LOG_W(TAG, "%s could not be written", ALERTSND_APPS_FILE);
+    if (fs_writer_open(&w, path) != 0) {
+        LOG_W(TAG, "%s could not be written", path);
         return;
     }
     fs_writer_puts(&w, "{");
@@ -447,7 +458,7 @@ static void write_apps(const char *app, const char *spec)
                 if (json_peek(&j) != JSON_STR || !json_get_str(&j, val, sizeof(val))) {
                     json_skip(&j);
                 }
-                if (!strcmp(key, app) || !val[0] || count >= ALERTSND_APPS_MAX - 1) {
+                if (!strcmp(key, app) || !val[0] || count >= max - 1) {
                     continue;
                 }
                 fs_writer_puts(&w, count++ ? ",\n" : "\n");
@@ -477,7 +488,7 @@ void alertsnd_set_app_override(const char *app, const char *spec)
     if (!strcmp(now, spec ? spec : "")) {
         return;
     }
-    write_apps(app, spec);
+    write_map(ALERTSND_APPS_FILE, ALERTSND_APPS_MAX, app, spec);
     LOG_I(TAG, "%s's notifications: %s", app, spec && spec[0] ? spec : "its own sound");
 }
 
@@ -485,7 +496,49 @@ void alertsnd_reset_apps(void)
 {
     hal_fs_entry_t e;
     if (hal_fs_stat(ALERTSND_APPS_FILE, &e) >= 0) {
-        write_apps(NULL, NULL);
+        write_map(ALERTSND_APPS_FILE, ALERTSND_APPS_MAX, NULL, NULL);
+    }
+}
+
+/* ---- Do Not Disturb ---- */
+
+static const char *const k_dnd[] = {"silent", "vibrate", "sound"}; /* ALERTSND_DND_* */
+
+static int dnd_first(const char *app)
+{
+    return app && !strcmp(app, "clock") ? ALERTSND_DND_VIBRATE : ALERTSND_DND_SILENT;
+}
+
+int alertsnd_dnd(const char *app)
+{
+    char v[16];
+    if (map_get(ALERTSND_DND_FILE, app, v, sizeof(v))) {
+        for (int i = 0; i < N(k_dnd); i++) {
+            if (!strcmp(v, k_dnd[i])) {
+                return i;
+            }
+        }
+    }
+    return dnd_first(app);
+}
+
+void alertsnd_set_dnd(const char *app, int choice)
+{
+    if (!app || !app[0] || strlen(app) >= APP_KEY || choice < 0 || choice >= N(k_dnd) ||
+        choice == alertsnd_dnd(app)) {
+        return;
+    }
+    /* Its first choice is left out of the file. */
+    write_map(ALERTSND_DND_FILE, ALERTSND_DND_MAX, app,
+              choice == dnd_first(app) ? "" : k_dnd[choice]);
+    LOG_I(TAG, "%s in Do Not Disturb: %s", app, k_dnd[choice]);
+}
+
+void alertsnd_reset_dnd(void)
+{
+    hal_fs_entry_t e;
+    if (hal_fs_stat(ALERTSND_DND_FILE, &e) >= 0) {
+        write_map(ALERTSND_DND_FILE, ALERTSND_DND_MAX, NULL, NULL);
     }
 }
 

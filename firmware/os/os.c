@@ -239,6 +239,7 @@ void os_init(void)
     notify_init(); /* the notification list kept while off */
     fwupd_init();  /* a new firmware on trial is kept, or one that went back is told of */
     lowbatt_init();
+    snd_init(); /* quiet hours become Do Not Disturb's schedule, once */
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     battuse_init();  /* what used the battery: the time off since the last turn-off */

@@ -257,7 +257,7 @@ static void fail(const char *why)
 {
     LOG_W(TAG, "%s", why);
     if (s.waking) {
-        snd_play(PDA_SOUND_ALARM); /* an alarm must sound: the buzzer instead */
+        snd_alarm_held(); /* an alarm must sound: its own sound instead */
     }
     chip_off();
     s.due = 0;

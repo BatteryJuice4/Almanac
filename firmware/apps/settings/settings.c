@@ -165,7 +165,7 @@ static void v_sounds(char *out, int cap)
                         : m == SND_SOUND             ? mode[2]
                         : m == SND_SHAKE             ? mode[1]
                                                      : mode[0];
-        snprintf(out, (size_t)cap, "%s%s", tr(s), m && snd_quiet(&from, &to) ? tr(", quiet hours") : "");
+        snprintf(out, (size_t)cap, "%s%s", tr(s), m && snd_quiet(&from, &to) ? tr(", Do Not Disturb at times") : "");
     }
 }
 

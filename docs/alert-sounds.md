@@ -24,7 +24,8 @@ A sound is named by a short text, kept in files and settings and never shown:
 |---|---|
 | `""` | the default for where it is set: the next choice down the order below |
 | `system` | the system's sound for the kind (Settings ▸ Sounds ▸ Tones...) |
-| `none` | no sound; the vibration still, if it is on |
+| `none` | nothing: no sound and no vibration (since 2026-12-29; it vibrated before) |
+| `vibrate` | vibration only (the standard pattern's), also with Settings ▸ Sounds at Sound; offered as **Vibrate only** in every list of sounds on a device with a motor (2026-12-29) |
 | `standard` | the two sounds alerts had before names (2026-12-12): the message pair, the ring |
 | `chime` `ping` `chirp` `drop` `knock` `trill` | built-in message sounds (our own tunes) |
 | `marimba` `oldbell` `rise` `bounce` `pulse` `waltz` | built-in ringtones (our own tunes) |
@@ -81,7 +82,29 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 | A timer's sound | `/flash/timers.json`: `"sound":"pulse"` in the timer (none = the timers') |
 | The timers' sound | setting `clock.timer_sound` (`""` = the system's alarm sound) |
 | The system's alarm sound | setting `sound.alarm` (`""` = `standard`) |
+| Each app's choice in Do Not Disturb | `/flash/dnd.json`: `{"weather": "sound", "clock": "silent"}` (`silent`, `vibrate`, `sound`); an app not there is silent, the Clock vibrates; up to 128 apps; in the nightly backup as `dnd.json`; Settings' reset of Sounds empties it |
 | The user's recordings | `/sd/PDA/sounds/*.wav` (16-bit PCM or IMA ADPCM, mono or stereo, up to 48 kHz) |
+
+## Do Not Disturb, muted (2026-12-29, user)
+
+- **Do Not Disturb** is the switch (the launcher's bell, Settings ▸ Sounds) or its schedule
+  (Settings ▸ Sounds ▸ Do Not Disturb on a schedule: settings `sound.quiet`, `sound.quiet_from`,
+  `sound.quiet_to`, which were quiet hours). While it is on, each app's alerts (notifications,
+  pda.sound, beeps, reminders, alarms, timers; calls as the Calls app) do what the user chose for
+  the app in **Apps...** (`alertsnd_dnd()`): silent, vibrate only or sound. At first every app is
+  silent and the Clock vibrates; the system's own alerts (low battery) are silent. Key ticks
+  stop. Whose an alarm is: the Clock's and timers' `clock`, Date Book's `datebook`, a card app's
+  reminder its app (`os/alarm.c`).
+- **Quiet hours** let alarms be heard; at the first start with this version (`snd_init()`,
+  setting `dnd.moved`) a user who had them gets the Clock and Date Book set to Sound, so their
+  alarms still ring in the schedule.
+- **Muted** is the volume (`voice.volume`) at 0: every alert vibrates only, alarms too, and a
+  beep is nothing; a Clock alarm's Wake to radio vibrates instead of playing the radio (also in
+  Do Not Disturb with the Clock not at Sound).
+- "Vibrate only" (from a spec, Do Not Disturb or muted) vibrates even with Settings ▸ Sounds at
+  Sound; Off stays off. A device without a motor: nothing.
+- A sound being chosen (Settings, the lists of sounds) plays in the schedule's hours but not
+  with the switch on, as before; muted, it vibrates.
 
 ## Where the user chooses
 

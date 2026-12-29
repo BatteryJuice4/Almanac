@@ -1,6 +1,7 @@
 # themes: both
-# Do Not Disturb (os/sounds.c): the launcher's bell turns every sound and vibration off,
-# alarms too, and stays so over a restart; a crossed-out bell on the silkscreen shows it in
+# Do Not Disturb (os/sounds.c): the launcher's bell turns sounds and vibration off, each app
+# as its choice in Settings ▸ Sounds ▸ Apps... (at first silent; tests/ui/sounds.txt), and
+# stays so over a restart; a crossed-out bell on the silkscreen shows it in
 # every app, and a tap on that one turns it off again; the same switch in Settings > Sounds.
 settime 2026-12-12T21:00
 copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda

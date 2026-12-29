@@ -1164,7 +1164,8 @@ void pda_log(const char *msg); /* to the debug log (USB serial / simulator conso
 /* Battery charge 0..100, or -1 if unknown. */
 int pda_battery_percent(void);
 /* A tone on the piezo (no-op where there is none), at most 2 seconds; for games and tools.
- * Silent if the user has sounds off or Do Not Disturb on, or in their quiet hours. */
+ * Silent if the user has sounds off or the volume at 0, or in Do Not Disturb unless the user
+ * lets the app sound in it. */
 void pda_beep(int hz, int ms);
 
 /* ---- Scanned codes (revision 5) --------------------------------------------------------
@@ -1837,8 +1838,9 @@ int pda_feature(int feature);
 /* ---- Sounds (revision 38) -----------------------------------------------------------------
  * The system's own sounds, so that a message means the same in every app. Each one is
  * heard, felt, both or neither, as the user chose in Settings > Sounds; the app need not ask.
- * With Do Not Disturb on nothing plays. In the user's quiet hours only PDA_SOUND_ALARM
- * plays: keep it for what the user asked to be told of at that time. It repeats for a
+ * In Do Not Disturb (the switch, or its schedule, once quiet hours) each app's sounds are
+ * silent, vibration only or heard, as the user chose for the app; with the volume at 0 they
+ * vibrate only. Keep PDA_SOUND_ALARM for what the user asked to be told of. It repeats for a
  * minute and a half, or until the user taps or presses anything, the app plays
  * PDA_SOUND_NONE, or the app stops.
  * Returns PDA_OK (also when the user's choice keeps it silent) or PDA_E_INVAL. */
@@ -2620,8 +2622,8 @@ int pda_ctl_set_qr_bytes(uint16_t id, const void *data, int len);
  * pda_notify_sound posts a notification as pda_notify does and plays a sound with it: sound is
  * a name in "sounds" (or a system sound's), NULL or "" for the app's "notify_sound" (the
  * system's message sound without one), or "none" for silence. A name not there plays the
- * app's default. Sound follows the user's choices as pda_sound does (vibration, quiet hours,
- * Do Not Disturb). Returns PDA_OK, or PDA_E_INVAL as pda_notify does. */
+ * app's default. Sound follows the user's choices as pda_sound does (vibration, the volume at 0,
+ * Do Not Disturb's choice for the app). Returns PDA_OK, or PDA_E_INVAL as pda_notify does. */
 int pda_notify_sound(const char *title, const char *text, const char *sound);
 
 /* ---- Revision 72 (2026-12-29): more reminders ------------------------------------------------

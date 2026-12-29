@@ -1,21 +1,24 @@
 /*
  * sounds — Settings > Sounds: whether alarms and messages are heard, felt, both or
  * neither (only what this device has is offered), heard from the buzzer or the speaker on a
- * device with both (os/sounds.h "sound.out"), Do Not Disturb (also the launcher's bell), a
- * tick for each tap, and quiet hours (os/sounds.h). A choice is played at once, so the user knows what it is like.
+ * device with both (os/sounds.h "sound.out"), Do Not Disturb (also the launcher's bell) with
+ * each app's choice in it (Apps...) and its schedule, and a tick for each tap (os/sounds.h). A choice is played at once, so the user knows what it is like.
  * With more than one sound output (os/aout.h), the speaker's volume line names the one in use
  * and a tap chooses another.
  */
 #include "apps/sounds/sounds_app.h"
 
 #include <stdio.h>
+#include <string.h>
 
+#include "apps/apps.h"
 #include "apps/settings/settings.h"
 #include "os/alertsnd.h"
 #include "os/aout.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/part.h"
+#include "os/pkg.h"
 #include "os/sounds.h"
 #include "os/tr.h"
 #include "pda.h"
@@ -30,6 +33,7 @@ enum {
     ID_BOTH,
     ID_NONE,
     ID_DND,
+    ID_DND_APPS,
     ID_KEYS,
     ID_QUIET,
     ID_FROM_L,
@@ -67,15 +71,17 @@ static ui_widget_t s_w[] = {
     {ID_NONE, UI_LABEL, 0, {6, 40, 228, 36},
      "This device has no buzzer and no vibration motor.", NULL, 0, NULL, UI_A_WIDE,
      UI_S_LABEL_WRAP},
-    {ID_DND, UI_CHECK, 0, {6, 68, 228, 15}, "Do Not Disturb (alarms too)", NULL, 0, NULL},
+    {ID_DND, UI_CHECK, 0, {6, 68, 150, 15}, "Do Not Disturb", NULL, 0, NULL},
+    /* What each app may do in it (os/alertsnd.h alertsnd_dnd). */
+    {ID_DND_APPS, UI_BUTTON, 0, {160, 66, 64, 18}, "Apps...", NULL, 0, NULL},
     {ID_KEYS, UI_CHECK, 0, {6, 90, 220, 15}, "A tick for each tap", NULL, 0, NULL},
-    {ID_QUIET, UI_CHECK, 0, {6, 112, 220, 15}, "Quiet hours", NULL, 0, NULL},
+    {ID_QUIET, UI_CHECK, 0, {6, 112, 228, 15}, "Do Not Disturb on a schedule", NULL, 0, NULL},
     {ID_FROM_L, UI_LABEL, UI_F_RIGHT, {10, 132, 44, 16}, "From", NULL, 0, NULL},
     {ID_FROM, UI_SELECTOR, 0, {60, 132, 62, 16}, s_from, NULL, 0, NULL},
     {ID_TO_L, UI_LABEL, UI_F_RIGHT, {124, 132, 22, 16}, "to", NULL, 0, NULL},
     {ID_TO, UI_SELECTOR, 0, {152, 132, 62, 16}, s_to, NULL, 0, NULL},
     {ID_HINT, UI_LABEL, 0, {22, 152, 212, 24},
-     "Only alarms are heard then. A tap or a button silences an alarm.", &ui_font_small, 0,
+     "It turns itself on then. With the volume at 0, alerts only vibrate.", &ui_font_small, 0,
      NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     /* What Voice Memo and card apps play and record with, built in or a module's. */
     {ID_VOL_L, UI_LABEL, 0, {6, 178, 76, 14}, "Speaker", NULL, 0, NULL},
@@ -124,6 +130,7 @@ static void sync(void)
     lf->r.w = (int16_t)(two ? lw + 2 : 228);
     lo->r.x = (int16_t)(lf->r.x + lw + 8);
     set(ID_DND, snd_dnd(), have != 0);
+    set(ID_DND_APPS, false, have != 0);
     set(ID_KEYS, snd_keys(), have != 0);
     set(ID_QUIET, quiet, have != 0);
     bool hours = have && quiet;
@@ -132,6 +139,9 @@ static void sync(void)
     set(ID_FROM, false, hours);
     set(ID_TO, false, hours);
     set(ID_HINT, false, hours);
+    ui_form_get(&s_form, ID_HINT)->text =
+        have & SND_SHAKE ? "It turns itself on then. With the volume at 0, alerts only vibrate."
+                         : "It turns itself on then.";
     set(ID_TRY_A, false, mode != 0 && !snd_dnd());
     set(ID_TRY_M, false, mode != 0 && !snd_dnd());
     bool spk = aout_src() != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
@@ -163,6 +173,63 @@ static void sync(void)
     ta->r.y = tm->r.y = low ? ui_form_get(&s_form, ID_DONE)->r.y - 1 : 188;
     dt_format_time(from / 60, from % 60, s_from, sizeof(s_from));
     dt_format_time(to / 60, to % 60, s_to, sizeof(s_to));
+}
+
+/* Do Not Disturb's choice for each app: a list of the launcher's apps by name with the choice
+ * of each; choosing one asks Silent, Vibrate only (with a motor) or Sound. Until Cancel. */
+static void dnd_apps(void)
+{
+    static const char *const k_choice[] = {"Silent", "Vibrate only", "Sound"}; /* ALERTSND_DND_* */
+    bool motor = (snd_have() & SND_SHAKE) != 0;
+    int cap = apps_builtin_count + pkg_count(), n = 0, sel = -1;
+    size_t mark = os_app_heap_mark();
+    const os_app_t **apps = os_app_alloc(sizeof(*apps) * (size_t)(cap > 0 ? cap : 1));
+    char *lines = os_app_alloc((size_t)(cap > 0 ? cap : 1) * 64);
+    const char **items = os_app_alloc(sizeof(char *) * (size_t)(cap > 0 ? cap : 1));
+    if (!apps || !lines || !items) {
+        os_app_heap_release(mark);
+        return;
+    }
+    for (int i = 0; i < cap; i++) { /* by the name shown */
+        const os_app_t *a =
+            i < apps_builtin_count ? apps_builtin[i] : &pkg_get(i - apps_builtin_count)->app;
+        if (a->flags & OS_APP_HIDDEN) {
+            continue;
+        }
+        int at = n++;
+        while (at > 0 && strcmp(tr(apps[at - 1]->title), tr(a->title)) > 0) {
+            apps[at] = apps[at - 1];
+            at--;
+        }
+        apps[at] = a;
+    }
+    for (;;) {
+        for (int k = 0; k < n; k++) {
+            int c = alertsnd_dnd(apps[k]->name);
+            snprintf(lines + k * 64, 64, "%s: %s", tr(apps[k]->title),
+                     tr(k_choice[c == ALERTSND_DND_VIBRATE && !motor ? 0 : c]));
+            items[k] = lines + k * 64;
+        }
+        sel = ui_choose(tr("In Do Not Disturb"), items, n, sel);
+        if (sel < 0) {
+            break;
+        }
+        const char *opts[3];
+        int map[3], m = 0, now = alertsnd_dnd(apps[sel]->name), at = 0;
+        for (int c = 0; c < 3; c++) {
+            if (c == ALERTSND_DND_VIBRATE && !motor) {
+                continue;
+            }
+            at = c == now ? m : at;
+            map[m] = c;
+            opts[m++] = tr(k_choice[c]);
+        }
+        int k = ui_choose(tr(apps[sel]->title), opts, m, at);
+        if (k >= 0) {
+            alertsnd_set_dnd(apps[sel]->name, map[k]);
+        }
+    }
+    os_app_heap_release(mark);
 }
 
 /* The system's sounds: the message sound, and the ringtone where calls can come (a cellular
@@ -287,6 +354,10 @@ static void sounds_handle(const evt_t *e)
     case ID_DND:
         snd_set_dnd(e->ctl.value != 0); /* EVT_NOTIFY draws the page again */
         break;
+    case ID_DND_APPS:
+        dnd_apps();
+        redraw();
+        break;
     case ID_KEYS:
         snd_set_keys(e->ctl.value != 0);
         break;
@@ -297,7 +368,8 @@ static void sounds_handle(const evt_t *e)
     case ID_FROM:
     case ID_TO: {
         int *t = e->ctl.id == ID_FROM ? &from : &to;
-        if (ui_pick_time_one(e->ctl.id == ID_FROM ? "Quiet From" : "Quiet Until", t, false)) {
+        if (ui_pick_time_one(e->ctl.id == ID_FROM ? "Do Not Disturb From" : "Do Not Disturb Until", t,
+                             false)) {
             snd_set_quiet(quiet, from, to);
         }
         redraw();
