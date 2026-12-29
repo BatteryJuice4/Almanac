@@ -6,6 +6,7 @@
 #include <SDL.h>
 #include <string.h>
 
+#include "aout_fake.h"
 #include "apps/ir/ir_code.h"
 #include "os/evt.h"
 #include "os/os.h"
@@ -264,6 +265,10 @@ static evt_key_t map_key(SDL_Keycode k)
         return KEY_CALC;
     case SDLK_f:
         return KEY_FIND;
+    case SDLK_PAGEUP: /* the side buttons, as the phone's */
+        return KEY_VOL_UP;
+    case SDLK_PAGEDOWN:
+        return KEY_VOL_DOWN;
     default:
         return KEY_NONE;
     }
@@ -404,6 +409,26 @@ static bool handle_sdl_event(const SDL_Event *ev)
         if (down && (k == SDLK_MINUS || k == SDLK_KP_MINUS)) {
             sim_set_wheel(hal_wheel_level() <= 0 ? 0 : hal_wheel_level() - 5);
             return true;
+        }
+        if (down && (k == SDLK_j || k == SDLK_b)) {
+            /* J: headphones into or out of the jack; B: the Bluetooth headphones come into
+             * range or leave (aout_fake.c, as the scripts' jack and btaudio) */
+            static bool jack, away;
+            char a0[8], a1[8];
+            snprintf(a0, sizeof(a0), "%s", k == SDLK_j ? "jack" : "btaudio");
+            if (k == SDLK_j) {
+                jack = !jack;
+                snprintf(a1, sizeof(a1), "%s", jack ? "in" : "out");
+            } else {
+                away = !away;
+                snprintf(a1, sizeof(a1), "%s", away ? "away" : "near");
+            }
+            char *argv[] = {a0, a1};
+            const char *why;
+            if (!sim_aout_command(2, argv, &why)) {
+                fprintf(stderr, "%s\n", why);
+            }
+            return false;
         }
         if (down && k == SDLK_F5) { /* a remote's button pressed at the IR receiver */
             static uint32_t sample = 0x20DF10EFu;

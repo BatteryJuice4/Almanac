@@ -23,6 +23,9 @@ Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
 | Arrow keys | Up / Down / Left / Right buttons |
 | `H` `Tab` `C` `F` | Silkscreen soft buttons Home, Menu, Calc, Find (or click them) |
 | Click `abc` / `123` in the writing area | On-screen keyboard (letters / numbers and symbols); **Hide** closes it. This is how to type in the window |
+| `Page Up` / `Page Down` | Volume up / down (the side buttons; the volume bar shows) |
+| `J` | Headphones into or out of the jack (needs `--builtin speaker`) |
+| `B` | The Bluetooth headphones leave or come back into range (pair them first in Settings ▸ Bluetooth: Look) |
 | Mouse wheel, `+` / `-` | Brightness thumbwheel (the front light follows; its % is shown in the title bar) |
 | `M` or `F2` | Toggle color / mono mode |
 | `F5` | A remote's button pressed at the IR receiver (a NEC code, different each time) |
