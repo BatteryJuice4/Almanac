@@ -56,7 +56,7 @@ static bool can_edit(void)
              hal_fs_mounted("/sd")
                  ? "PDA/launcher.json on the memory card could not be read, so categories "
                    "cannot be changed. Fix or remove that file on a computer."
-                 : "Categories are saved on the memory card. Insert a card to use them.",
+                 : "Categories are saved on the SD card. Insert one to use them.",
              "OK");
     return false;
 }
@@ -64,7 +64,7 @@ static bool can_edit(void)
 static void save(void)
 {
     if (launcher_db_dirty() && launcher_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, "Categories", "The categories could not be saved to the card.",
+        ui_alert(UI_ALERT_ERROR, "Categories", "Couldn't save categories to the SD card.",
                  "OK");
     }
 }
@@ -79,7 +79,7 @@ static const char *const s_sort_names[LAUNCHER_SORT_COUNT] = {
 enum { ID_S_NOTE = 1, ID_S_LIST, ID_S_OK, ID_S_CANCEL };
 static ui_list_t s_sort_list;
 static ui_widget_t s_sort_w[] = {
-    {ID_S_NOTE, UI_LABEL, 0, {6, 22, 228, 14}, "Show the apps:", NULL, 0, NULL, UI_A_WIDE},
+    {ID_S_NOTE, UI_LABEL, 0, {6, 22, 228, 14}, "Show apps:", NULL, 0, NULL, UI_A_WIDE},
     {ID_S_LIST, UI_LIST, 0, {6, 40, 228, 116}, NULL, NULL, 0, &s_sort_list, UI_A_WIDE},
     {ID_S_OK, UI_BUTTON, 0, {6, 216, 60, 16}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_S_CANCEL, UI_BUTTON, 0, {74, 216, 60, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
@@ -159,7 +159,7 @@ static void edit_handle(const evt_t *e)
     } else if (e->ctl.id == ID_E_DELETE && sel >= 0) {
         char msg[128];
         snprintf(msg, sizeof(msg),
-                 tr("Delete the category %s? Its apps go to their next own category, or Unfiled."),
+                 tr("Delete the category %s? Its apps move to their next category, or to Unfiled."),
                  launcher_db_cat_name(sel));
         if (ui_alert(UI_ALERT_WARNING, "Delete Category", msg, "Delete|Cancel") == 0) {
             launcher_db_cat_remove(sel);
@@ -292,7 +292,7 @@ void launcher_assign_categories(const os_app_t **apps, int n)
     }
     if (launcher_db_cat_count() == 0) {
         ui_alert(UI_ALERT_INFO, "Category",
-                 "There are no categories yet. Make some with Edit Categories first.", "OK");
+                 "No categories yet. Create some with Edit Categories first.", "OK");
         return;
     }
     size_t mark = os_app_heap_mark();

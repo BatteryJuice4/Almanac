@@ -196,10 +196,10 @@ static void list_draw(ui_form_t *f)
     if (listed_count() == 0) {
         bool rw = addr_db_writable();
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
-                              rw ? "No addresses yet." : "No cards could be read.",
+                              rw ? "No addresses yet." : "Couldn't read any contacts.",
                               ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              rw ? "Tap New to add one." : "Fix data/contacts.vcf on a computer.",
+                              rw ? "Tap New to add one." : "Fix contacts.vcf on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }
 }
@@ -723,7 +723,7 @@ static void edit_card(int rec)
         return;
     }
     if (addr_db_get(rec)->flags & ADDR_F_SHUT) { /* os/seal.h */
-        ui_alert(UI_ALERT_INFO, "Address", "This private card is encrypted, and the key to open it is not here.", "OK");
+        ui_alert(UI_ALERT_INFO, "Address", "This private contact is encrypted, and its key isn't on this device.", "OK");
         return;
     }
     if (addr_db_get(rec)->flags & ADDR_F_LOCKED) {
@@ -1092,7 +1092,7 @@ static void address_handle(const evt_t *e)
                 char bday[72];
                 if (!edit_bday(bday, sizeof(bday))) {
                     ui_alert(UI_ALERT_INFO, "Birthday",
-                             "Write it as 5/21/1990, or 5/21 without the year.", "OK");
+                             "Enter as 5/21/1990, or 5/21 without the year.", "OK");
                     edit_goto(ADDR_BDAY, true);
                     break;
                 }

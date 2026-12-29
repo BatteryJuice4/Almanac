@@ -503,14 +503,14 @@ static void grid_draw(ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     if (s_nview == 0) {
-        const char *msg = s_typed[0]                              ? "No app begins with that."
+        const char *msg = s_typed[0]                              ? "No matching apps."
                           : s_recent || s_filter == LAUNCHER_RECENT ? "No apps used yet."
                           : s_filter == LAUNCHER_FAVORITES
                               ? "No favorites yet."
                           : s_filter == LAUNCHER_ALL ? "No apps."
                                                      : "No apps in this category.";
         const char *more = s_filter == LAUNCHER_FAVORITES && !s_typed[0] && !s_recent
-                               ? "Hold an app's icon to add it." : "";
+                               ? "Press and hold an app icon to add it." : "";
         int y = w->r.y + w->r.h / 2 - 12;
         for (int k = 0; k < 2; k++, y += 16) {
             const char *t = k ? more : msg;

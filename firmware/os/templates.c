@@ -134,7 +134,7 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
 {
     char name[TPL_NAME], path[HAL_FS_PATH_MAX];
     if (strlen(text) >= TPL_BYTES) {
-        ui_alert(UI_ALERT_INFO, "Save as Template", "This is too long for a template.", "OK");
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Too long to save as a template.", "OK");
         return false;
     }
     if (priv && ui_alert(UI_ALERT_WARNING, "Save as Template",

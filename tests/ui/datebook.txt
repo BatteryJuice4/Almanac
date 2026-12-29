@@ -41,7 +41,7 @@ key down
 tap 100 123                 # Call supplier, 2:00
 tap 136 229                 # Delete
 check datebook_delete_ask_$THEME
-tap 40 220                  # This Date
+tap 40 220                  # This One
 check datebook_excluded_$THEME
 putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261119\n
 app launcher

@@ -462,7 +462,7 @@ static const char *flip(int b)
         break;
     case LP_AIR:
         air_set(on);
-        return on ? "Airplane mode: the radios are off." : "Airplane mode is off.";
+        return on ? "Airplane mode is on." : "Airplane mode is off.";
     case LP_DND:
         snd_set_dnd(on);
         return on ? "Do Not Disturb is on." : NULL;

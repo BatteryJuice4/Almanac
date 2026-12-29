@@ -354,7 +354,7 @@ bool fwupd_download(void)
     fs_mkdirs("/sd/PDA/.cache");
     s_fd = hal_fs_open(FWUPD_CACHE, HAL_FS_WRITE);
     if (s_fd < 0) {
-        return failed("The card can't be written.");
+        return failed("Can't write to the SD card.");
     }
     /* the file's address is beside the header's */
     char *slash = strrchr(s_a->url, '/');

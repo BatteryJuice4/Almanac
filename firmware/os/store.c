@@ -421,7 +421,7 @@ bool store_get(store_get_t *g, const char *url, char *buf, int cap, const char *
     if (path) {
         g->fd = hal_fs_open(path, HAL_FS_WRITE);
         if (g->fd < 0) {
-            snprintf(g->error, sizeof(g->error), "The card can't be written.");
+            snprintf(g->error, sizeof(g->error), "Can't write to the SD card.");
             return false;
         }
         sha256_init(&g->sum);

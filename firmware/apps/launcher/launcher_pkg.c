@@ -165,7 +165,7 @@ static bool delete_pkg(const pkg_info_t *p)
         }
     }
     if (rc < 0) {
-        snprintf(msg, sizeof(msg), tr("Could not delete %s (error %d)."), chosen.name, rc);
+        snprintf(msg, sizeof(msg), tr("Couldn't delete %s (error %d)."), chosen.name, rc);
         ui_alert(UI_ALERT_ERROR, "Delete App", msg, "OK");
     }
     return true;
@@ -286,7 +286,7 @@ static void show_info(const os_app_t *app)
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb, (unsigned)p->info.api,
                  cname ? cname : "Unfiled", uses);
     } else {
-        snprintf(msg, sizeof(msg), tr("Built into the system: it can't be deleted. Category: %s."),
+        snprintf(msg, sizeof(msg), tr("System app. It can't be deleted. Category: %s."),
                  cname ? cname : "Unfiled");
     }
     ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, "OK");

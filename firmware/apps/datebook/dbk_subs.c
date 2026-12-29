@@ -44,7 +44,7 @@ static bool download(const dbk_sub_t *s, char *err, int errcap)
     if (!store_get(g, s->url, NULL, 0, part, DBK_SUB_FILE_MAX)) {
         snprintf(err, (size_t)errcap, "%s",
                  hal_wifi_state() != HAL_WIFI_CONNECTED ? tr("Wi-Fi is not connected.")
-                                                         : tr("That address can't be used."));
+                                                         : tr("That address isn't valid."));
         goto out;
     }
     evt_t e;
@@ -71,9 +71,9 @@ static bool download(const dbk_sub_t *s, char *err, int errcap)
     }
     if (g->state != STORE_GET_DONE || g->http.status != 200) {
         if (g->state == STORE_GET_DONE || g->http.status) {
-            snprintf(err, (size_t)errcap, tr("The server answered %d."), g->http.status);
+            snprintf(err, (size_t)errcap, tr("Server error %d."), g->http.status);
         } else if (!ui_progress_cancelled()) {
-            snprintf(err, (size_t)errcap, "%s", tr("The calendar couldn't be downloaded."));
+            snprintf(err, (size_t)errcap, "%s", tr("Couldn't download the calendar."));
         }
         hal_fs_remove(part);
         goto out;
@@ -100,7 +100,7 @@ static bool download(const dbk_sub_t *s, char *err, int errcap)
     }
     hal_fs_remove(ics);
     if (hal_fs_rename(part, ics) < 0) {
-        snprintf(err, (size_t)errcap, "%s", tr("The card can't be written."));
+        snprintf(err, (size_t)errcap, "%s", tr("Can't write to the SD card."));
         goto out;
     }
     ok = true;
@@ -222,7 +222,7 @@ static void fill(void)
             s_checks[0] |= (uint8_t)(1u << i);
         }
     }
-    s_w[1].text = s_n ? tr("Tick the calendars to show. Hold one for more.")
+    s_w[1].text = s_n ? tr("Check the calendars to show. Hold one for more options.")
                       : tr("Web calendars, shown alongside yours. Tap Add... and enter the address.");
 }
 
@@ -243,7 +243,7 @@ static int free_id(void)
 static void add(void)
 {
     if (s_n >= DBK_SUB_MAX) {
-        ui_alert(UI_ALERT_INFO, tr("Subscriptions"), tr("There are eight already: delete one first."), "OK");
+        ui_alert(UI_ALERT_INFO, tr("Subscriptions"), tr("Limit of 8 reached. Delete one first."), "OK");
         return;
     }
     char url[DBK_SUB_URL_MAX] = "";
@@ -255,7 +255,7 @@ static void add(void)
     memset(&s, 0, sizeof(s));
     if (!dbk_sub_url(url, s.url, sizeof(s.url))) {
         ui_alert(UI_ALERT_WARNING, tr("Subscriptions"),
-                 tr("That isn't a calendar's address. It starts with https:// or webcal://."), "OK");
+                 tr("That isn't a calendar address. It should start with https:// or webcal://."), "OK");
         return;
     }
     s.id = (uint8_t)free_id();
@@ -272,7 +272,7 @@ static void add(void)
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
         dbk_sub_save(s_subs, s_n);
         ui_alert(UI_ALERT_INFO, tr("Subscriptions"),
-                 tr("Added. It is downloaded when Wi-Fi is connected: Refresh then."), "OK");
+                 tr("Added. Connect to Wi-Fi, then tap Refresh to download it."), "OK");
         return;
     }
     if (refresh(s_subs, s_n, 1u << (s_n - 1)) > 0) {
@@ -285,10 +285,10 @@ static void add(void)
 
 static void row_menu(int i)
 {
-    static const char *const every_items[] = {"Only When I Ask", "Every 6 Hours", "Every Day",
+    static const char *const every_items[] = {"Manually", "Every 6 Hours", "Every Day",
                                               "Every Week"};
     static const int16_t every_hours[] = {0, 6, 24, 24 * 7};
-    const char *items[4] = {tr("Refresh"), tr("Rename..."), tr("Update How Often..."), tr("Delete...")};
+    const char *items[4] = {tr("Refresh"), tr("Rename..."), tr("Update Frequency..."), tr("Delete...")};
     int k = ui_row_menu(items, 4);
     dbk_sub_t *s = &s_subs[i];
     if (k == 0) {
@@ -307,14 +307,14 @@ static void row_menu(int i)
             shown[j] = tr(every_items[j]);
             sel = every_hours[j] == s->every ? j : sel;
         }
-        int c = ui_choose(tr("Update How Often"), shown, 4, sel);
+        int c = ui_choose(tr("Update Frequency"), shown, 4, sel);
         if (c >= 0 && c < 4) {
             s->every = every_hours[c];
             dbk_sub_save(s_subs, s_n);
         }
     } else if (k == 3) {
         char msg[128];
-        snprintf(msg, sizeof(msg), tr("Delete the subscription \"%s\"? Its events leave Date Book."), s->name);
+        snprintf(msg, sizeof(msg), tr("Delete the subscription \"%s\"? Its events will be removed from Date Book."), s->name);
         if (ui_alert(UI_ALERT_CONFIRM, tr("Delete Subscription"), msg, "Delete|Cancel") == 0) {
             dbk_sub_forget(s->id);
             memmove(&s_subs[i], &s_subs[i + 1], (size_t)(s_n - i - 1) * sizeof(dbk_sub_t));

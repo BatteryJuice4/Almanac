@@ -102,7 +102,7 @@ bool launcher_sys_icons(bool full)
         s_mail = u.mail;
     }
     count_icon(&mail_app, k_mail, "Unread mail", s_mail);
-    put(&calls_app, 0, k_call, "Call going on", NULL, true, call_busy()); /* put away: the Call key shows it */
+    put(&calls_app, 0, k_call, "Call in progress", NULL, true, call_busy()); /* put away: the Call key shows it */
     count_icon(&messages_app, k_text, "Unread texts", cell_unread());
     count_icon(&mesh_app, k_mesh, "Mesh messages", mesh_unread());
     put(&gps_app, 0, k_gps, "Recording a track", NULL, true, gps_recording());

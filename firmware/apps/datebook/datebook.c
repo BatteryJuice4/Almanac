@@ -892,8 +892,8 @@ static void ev_delete(void)
     const dbk_event_t *e = dbk_db_get(s_cur);
     if (e->freq != DBK_NONE) {
         int b = ui_alert(UI_ALERT_CONFIRM, "Delete Event",
-                         "This event repeats. Delete only this date, or every date?",
-                         "This Date|All|Cancel");
+                         "This is a repeating event. Delete only this one, or all of them?",
+                         "This One|All|Cancel");
         if (b == 0) {
             dbk_db_exclude(s_cur, s_occ);
         } else if (b == 1) {
@@ -928,7 +928,7 @@ static void open_event(int index)
         return;
     }
     if (e->shut) { /* os/seal.h: sealed with a key this device can't open */
-        ui_alert(UI_ALERT_INFO, "Date Book", "This private event is encrypted, and the key to open it is not here.", "OK");
+        ui_alert(UI_ALERT_INFO, "Date Book", "This private event is encrypted, and its key isn't on this device.", "OK");
         return;
     }
     if (e->flags & DBK_F_LOCKED) {
@@ -1012,7 +1012,7 @@ static void save_template(void)
     fs_writer_puts(&w, s_who[0] ? "]}\n" : "}\n");
     int n = fs_writer_mem_end(&w);
     if (n < 0) {
-        ui_alert(UI_ALERT_INFO, "Save as Template", "This is too long for a template.", "OK");
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Too long to save as a template.", "OK");
         return;
     }
     text[n] = '\0';
