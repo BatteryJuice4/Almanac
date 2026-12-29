@@ -1,0 +1,23 @@
+# themes: both
+# Borrowed buttons (pda.h revision 73): an app takes the four front buttons; they reach it as its
+# own keys (app1 ... app4, down and up, pda.keys_held) instead of opening apps. Given back, the
+# first one opens Date Book again.
+settime 2026-12-29T09:00
+copydir tests/ui/keys/borrow.pda /sd/PDA/apps/borrow.pda
+usb connect
+usb eject
+wait 100
+app borrow
+wait 300
+key app1 down
+wait 50
+key app1 up
+key app4
+wait 100
+filehas /sd/PDA/appdata/borrow/log.txt down app1 held app1
+filehas /sd/PDA/appdata/borrow/log.txt up app4
+check borrow_lent_$THEME         # still in Borrow; the last key app4
+tap 50 208                       # Give Back
+key app1
+wait 300
+check borrow_back_$THEME         # Date Book opened

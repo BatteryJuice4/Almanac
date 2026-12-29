@@ -7,6 +7,7 @@
 #include "os/aout.h"
 #include "os/applog.h"
 #include "os/game.h"
+#include "os/keyborrow.h"
 #include "os/open.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
@@ -276,6 +277,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     reset_form();
     ui_spots_reset();
     game_reset();
+    keyborrow_clear();
     pda_menu_clear();
     s_timer = false;
     s_sections = 0;
@@ -307,6 +309,7 @@ void pda_rt_end(void)
 {
     applog_end();
     game_reset(); /* frames, tunes, maps and pictures (revision 66) */
+    keyborrow_clear(); /* the buttons back to the system (revision 73) */
     ui_spots_reset();
     if (s_gps) {
         s_gps = false;
@@ -3345,8 +3348,22 @@ void pda_exit(void)
     os_switch_app(os_home());
 }
 
+uint32_t pda_keys_borrow(uint32_t keys)
+{
+    return keyborrow_set(keys);
+}
+
+uint32_t pda_keys_held(void)
+{
+    return keyborrow_held();
+}
+
 static bool key_of(uint16_t code, uint16_t *out)
 {
+    if (keyborrow_has(code)) { /* revision 73 */
+        *out = keyborrow_pda_key(code);
+        return true;
+    }
     switch (code) {
     case KEY_UP:
         *out = PDA_KEY_UP;
@@ -3532,6 +3549,12 @@ static bool translate(const evt_t *e, pda_event_t *out)
                 tok_redraw(t);
             }
         }
+    }
+    if ((e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP) && keyborrow_has(e->key.code)) {
+        pda_rt_clip_end(); /* revision 73: a borrowed button is the app's alone, not the form's */
+        out->key = keyborrow_pda_key(e->key.code);
+        out->type = e->type == EVT_KEY_DOWN ? PDA_EVT_KEY_DOWN : PDA_EVT_KEY_UP;
+        return true;
     }
     s_gadget_pending = false;
     bool used = ui_form_handle(&s_form, e);

@@ -5048,3 +5048,12 @@ a setting shows its state; a message says what happened and what to do; buttons 
 it. Rules kept: file-format keys (PNG text keywords, settings keys, JSON names) are never reworded;
 the Terminal's shell output stays English like a real terminal; a message is one translatable
 text, never pieces drawn on fixed lines (`ui_draw_text_para()`). `docs/history.md` item 68.
+
+## 2026-12-29: Scroll bars on every list; apps borrow the front buttons (user)
+
+The user asked for Settings' list to have a scroll bar with a thumb, so a long list doesn't need
+many taps on its arrows; chosen: **every list that had only arrows** gets one (Settings, its
+pages, pop-up lists, choosers). And for apps to **borrow the four front buttons** while open, as
+Palm IIIxe games used the quick buttons: `pda.h` revision 73, separate keys with press, release
+and "held now", given back when the app closes, **no permission prompt**; Home and Power stay the
+system's. **On the phone** an app may borrow the shortcut keys, the soft keys and the number keys.

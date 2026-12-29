@@ -601,11 +601,6 @@ typedef struct {
     pda_event_t ev;
 } call_t;
 
-static const char *key_name(int k)
-{
-    static const char *const names[] = {"?", "up", "down", "left", "right", "menu", "find"};
-    return k >= 0 && k < (int)(sizeof(names) / sizeof(names[0])) ? names[k] : "?";
-}
 
 static int dispatch(lua_State *L)
 {
@@ -631,7 +626,7 @@ static int dispatch(lua_State *L)
         break;
     case PDA_EVT_KEY_DOWN:
     case PDA_EVT_KEY_UP:
-        lua_pushstring(L, key_name(e->key));
+        lua_pushstring(L, lpda_key_name(e->key));
         n = 1;
         break;
     case PDA_EVT_CHAR:

@@ -40,5 +40,7 @@ void lua_rt_watchdog_kick(void);
 
 /* lua_game.c: the games calls (revision 66) into the pda table on the stack's top. */
 void lpda_game_open(lua_State *L);
+/* A key's name in Lua ("up", "app1", "soft2", "5", "*" ...; revision 73), "?" for none. */
+const char *lpda_key_name(int pda_key);
 
 #endif /* PDA_LUA_RT_INTERNAL_H */

@@ -1620,3 +1620,13 @@ int pda_notify_sound(const char *title, const char *text, const char *sound)
 {
     return pda__api->notify_sound(title, text, sound);
 }
+
+uint32_t pda_keys_borrow(uint32_t keys)
+{
+    return pda__api->keys_borrow(keys);
+}
+
+uint32_t pda_keys_held(void)
+{
+    return pda__api->keys_held();
+}

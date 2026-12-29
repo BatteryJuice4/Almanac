@@ -36,6 +36,10 @@ works best. `docs/decisions.md` 2026-12-20.
   the device stays awake; the app buttons belong to the game while frames run. **Held buttons**
   (`pda_game_pad`): arrows, A and B, Start, from the device's keys (a PDA's buttons, a phone's keys and
   number keys, a keyboard) and the pen (`pda_game_pen`).
+- **Borrowed buttons** (`pda_keys_borrow`, revision 73): without frames too, an app can take the front
+  buttons (a PDA's four, a phone's shortcut keys) and a phone's soft and number keys as separate keys
+  of its own (`PDA_KEY_APP1` ..., press and release, `pda_keys_held`), as Palm games took the quick
+  buttons for moving and firing. They go back when the app closes; Home and Power are never lent.
 - **Tunes** (`pda_tune_*`): music written as text (a small MML: tempo, octave, notes and lengths),
   on the speaker when there is one (three square-wave voices through `os/aout.c`), else the buzzer
   (one voice: effects interrupt the music). Quiet when Sounds are Off.

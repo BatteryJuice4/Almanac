@@ -105,6 +105,8 @@
  * an app have its own notification sounds (manifest "sounds" and "notify_sound",
  * pda_notify_sound); the user may choose another for any app (docs/alert-sounds.md). Revision 72
  * (2026-12-29) gives each app PDA_REMINDERS_MAX reminders (64) instead of PDA_REMINDERS (4).
+ * Revision 73 (2026-12-29) lets an app borrow the front buttons, and a phone's shortcut, soft and
+ * number keys, while it is open (pda_keys_borrow, pda_keys_held, PDA_KEY_APP1 ...).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -144,7 +146,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 72
+#define PDA_API_REVISION 73
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -346,7 +348,8 @@ typedef enum {
                                once). For an app that has used a pda_radio_* call. See "Radio" */
 } pda_event_type_t;
 
-/* Keys an app can receive. The power, app and Home buttons belong to the system. */
+/* Keys an app can receive. The power and Home buttons belong to the system; the app buttons and
+ * a phone's soft and number keys too, unless the app borrows them (revision 73, pda_keys_borrow). */
 typedef enum {
     PDA_KEY_UP = 1,
     PDA_KEY_DOWN = 2,
@@ -354,6 +357,16 @@ typedef enum {
     PDA_KEY_RIGHT = 4,
     PDA_KEY_MENU = 5, /* only when the app has no menu (pda_menu_add) */
     PDA_KEY_FIND = 6,
+    /* Revision 73: only when borrowed (pda_keys_borrow). */
+    PDA_KEY_APP1 = 7, /* a PDA's front buttons, left to right (a phone's shortcut keys: 1-3) */
+    PDA_KEY_APP2 = 8,
+    PDA_KEY_APP3 = 9,
+    PDA_KEY_APP4 = 10,
+    PDA_KEY_SOFT1 = 11, /* a phone's left and right soft keys */
+    PDA_KEY_SOFT2 = 12,
+    PDA_KEY_0 = 16, /* a phone's number keys: PDA_KEY_0 + n */
+    PDA_KEY_STAR = 26,
+    PDA_KEY_HASH = 27,
 } pda_key_t;
 
 typedef struct {
@@ -2409,6 +2422,26 @@ enum { /* pda_game_pad: buttons held now */
 uint32_t pda_game_pad(void);
 /* Whether the pen is down, and where (the app area): true or false. */
 bool pda_game_pen(int *x, int *y);
+
+/* Borrowed buttons (revision 73). While it is open, an app may take buttons the system keeps for
+ * itself, as Palm games took the front buttons: a PDA's four front buttons (which open apps), and a
+ * phone's three shortcut keys, two soft keys and number keys (which open apps, the menu and
+ * type). A borrowed button sends PDA_EVT_KEY_DOWN when pressed and PDA_EVT_KEY_UP when let go,
+ * with its PDA_KEY_* code, and does nothing else; pda_keys_held says which are down. keys:
+ * PDA_KEY_BIT()s or the PDA_KEYS_* groups; each call replaces the last, 0 gives them all back,
+ * and they go back by themselves when the app closes. Returns the buttons lent: those of `keys`
+ * this device has (0 where it has none of them). Power, Home, the volume keys and a phone's OK,
+ * Back, Call and End are never lent. A borrowed soft key's name on the screen is the app's to
+ * draw. With pda_game_frames running, pda_game_pad still reads the buttons as before. */
+#define PDA_KEY_BIT(k) (1u << (k))
+#define PDA_KEYS_APP                                                                            \
+    (PDA_KEY_BIT(PDA_KEY_APP1) | PDA_KEY_BIT(PDA_KEY_APP2) | PDA_KEY_BIT(PDA_KEY_APP3) |         \
+     PDA_KEY_BIT(PDA_KEY_APP4))
+#define PDA_KEYS_SOFT    (PDA_KEY_BIT(PDA_KEY_SOFT1) | PDA_KEY_BIT(PDA_KEY_SOFT2))
+#define PDA_KEYS_NUMBERS ((0x3FFu << PDA_KEY_0) | PDA_KEY_BIT(PDA_KEY_STAR) | PDA_KEY_BIT(PDA_KEY_HASH))
+uint32_t pda_keys_borrow(uint32_t keys);
+/* The buttons held now, as PDA_KEY_BIT()s: the arrows and the borrowed buttons. */
+uint32_t pda_keys_held(void);
 
 /* Tunes: music written as text and played while the app goes on: notes C D E F G A B with # or
  * + (sharp) and - (flat), a length after them (1 whole, 2, 4, 8, 16, 32; a dot adds half), R a

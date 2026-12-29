@@ -1,5 +1,6 @@
 #include "os/aout.h"
 #include "os/game.h"
+#include "os/keyborrow.h"
 #include "os/macro.h"
 #include "os/mail.h"
 #include "os/call.h"
@@ -1111,7 +1112,8 @@ bool os_sys_handle(const evt_t *e)
             }
             return true;
         }
-        if (key_app(e->key.code) && owns_silkscreen() && !game_owns_keys()) {
+        if (key_app(e->key.code) && owns_silkscreen() && !game_owns_keys() &&
+            !keyborrow_has(e->key.code)) {
             if (s_current != key_app(e->key.code)) {
                 os_switch_app(key_app(e->key.code));
             }

@@ -457,6 +457,91 @@ static int l_held(lua_State *L)
     return luaL_argerror(L, 1, "up, down, left, right, a, b or start");
 }
 
+/* Keys by name (revision 73): PDA_KEY_* codes 0 .. 27. */
+static const char *const k_keys[] = {"?",     "up",    "down",  "left", "right", "menu", "find",
+                                     "app1",  "app2",  "app3",  "app4", "soft1", "soft2", "?",
+                                     "?",     "?",     "0",     "1",    "2",     "3",     "4",
+                                     "5",     "6",     "7",     "8",    "9",     "*",     "#"};
+#define KEYS_N ((int)(sizeof(k_keys) / sizeof(k_keys[0])))
+
+const char *lpda_key_name(int k)
+{
+    return k >= 0 && k < KEYS_N ? k_keys[k] : "?";
+}
+
+/* "app", "soft", "numbers", or one key's name: its PDA_KEY_BIT()s, 0 for none. */
+static uint32_t key_bits(const char *name)
+{
+    if (!strcmp(name, "app")) {
+        return PDA_KEYS_APP;
+    }
+    if (!strcmp(name, "soft")) {
+        return PDA_KEYS_SOFT;
+    }
+    if (!strcmp(name, "numbers")) {
+        return PDA_KEYS_NUMBERS;
+    }
+    for (int k = PDA_KEY_APP1; k < KEYS_N; k++) {
+        if (!strcmp(name, k_keys[k]) && strcmp(k_keys[k], "?")) {
+            return PDA_KEY_BIT(k);
+        }
+    }
+    return 0;
+}
+
+static void push_keys(lua_State *L, uint32_t bits)
+{
+    lua_newtable(L);
+    int n = 0;
+    for (int k = 1; k < KEYS_N; k++) {
+        if ((bits >> k) & 1u) {
+            lua_pushstring(L, k_keys[k]);
+            lua_rawseti(L, -2, ++n);
+        }
+    }
+}
+
+/* pda.borrow_keys(name, ...) or pda.borrow_keys{...}: "app", "soft", "numbers" or key names;
+ * none gives them back. Returns the list of keys lent. */
+static int l_borrow_keys(lua_State *L)
+{
+    uint32_t bits = 0;
+    int top = lua_gettop(L);
+    if (top == 1 && lua_istable(L, 1)) {
+        int n = (int)lua_rawlen(L, 1);
+        for (int i = 1; i <= n; i++) {
+            lua_rawgeti(L, 1, i);
+            const char *s = luaL_checkstring(L, -1);
+            uint32_t b = key_bits(s);
+            luaL_argcheck(L, b, 1, "app, soft, numbers or a key's name (app1, soft1, 5, *...)");
+            bits |= b;
+            lua_pop(L, 1);
+        }
+    } else {
+        for (int i = 1; i <= top; i++) {
+            uint32_t b = key_bits(luaL_checkstring(L, i));
+            luaL_argcheck(L, b, i, "app, soft, numbers or a key's name (app1, soft1, 5, *...)");
+            bits |= b;
+        }
+    }
+    push_keys(L, pda_keys_borrow(bits));
+    return 1;
+}
+
+/* pda.keys_held(): {name = true, ...} for the arrows and the borrowed keys held now. */
+static int l_keys_held(lua_State *L)
+{
+    uint32_t bits = pda_keys_held();
+    lua_newtable(L);
+    for (int k = 1; k < KEYS_N; k++) {
+        if ((bits >> k) & 1u) {
+            lua_pushboolean(L, 1);
+            lua_setfield(L, -2, k_keys[k]);
+        }
+    }
+    return 1;
+}
+
 static int l_pen(lua_State *L)
 {
     int x, y;
@@ -643,6 +728,8 @@ void lpda_game_open(lua_State *L)
         {"pad", l_pad},
         {"held", l_held},
         {"pen", l_pen},
+        {"borrow_keys", l_borrow_keys},
+        {"keys_held", l_keys_held},
         {"tune", l_tune},
         {"tune_stop", l_tune_stop},
         {"tune_playing", l_tune_playing},

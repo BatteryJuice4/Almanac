@@ -1,0 +1,22 @@
+# device: phone
+# Borrowed keys on the phone (pda.h revision 73): the shortcut keys, the soft keys and the number
+# keys reach the app as its own (app1, soft1, 5, *) instead of opening apps, the menu or typing.
+settime 2026-12-29T09:00
+copydir tests/ui/keys/borrow.pda /sd/PDA/apps/borrow.pda
+usb connect
+usb eject
+wait 100
+app borrow
+wait 300
+key soft1
+key 5 down
+wait 50
+key 5 up
+key star
+key app1
+wait 100
+filehas /sd/PDA/appdata/borrow/log.txt down soft1
+filehas /sd/PDA/appdata/borrow/log.txt down 5 held 5
+filehas /sd/PDA/appdata/borrow/log.txt down *
+filehas /sd/PDA/appdata/borrow/log.txt up app1
+check flipborrow_keys            # still in Borrow; the last key app1

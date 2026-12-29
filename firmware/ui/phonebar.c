@@ -9,6 +9,7 @@
 #include "os/battery.h"
 #include "os/cell.h"
 #include "os/dt.h"
+#include "os/keyborrow.h"
 #include "os/keypad.h"
 #include "os/notify.h"
 #include "os/os.h"
@@ -55,6 +56,12 @@ static void soft_names(const char *n[3])
     }
     if (ui_toast_action() && !ui_modal_open()) {
         n[0] = ui_toast_action(); /* Undo */
+    }
+    if (keyborrow_has(KEY_SOFT1)) {
+        n[0] = ""; /* lent to the app (pda.h revision 73): its name is the app's to draw */
+    }
+    if (keyborrow_has(KEY_SOFT2)) {
+        n[2] = "";
     }
     for (int i = 0; i < 3; i++) {
         n[i] = n[i] ? tr_fixed(n[i]) : "";

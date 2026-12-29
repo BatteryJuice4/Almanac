@@ -1726,3 +1726,17 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Terminal's shell output, the port and driver diagnostics, protocol strings (IMAP, SMTP, HTTP) and samples;
    file-format keys are never reworded (the PNG text "Creation Time" that Sketch and Thermal write and read back).
    Every changed reference picture was regenerated and looked at (named in each commit). Firmware: 5.31 MB flash.
+
+69. **Scroll bars on every list** (2026-12-29, user): a list holding more than it shows has a scroll bar in its
+   right column (an arrow at each end, a thumb to drag, a tap above or below it a page) instead of two small
+   arrows: Settings and its pages, pop-up lists, choosers, grids and outlines (`ui_list_bar_*` in `ui/form.h`,
+   `ui_more_list_metrics`). Test: `lists.txt` drags the thumb (`list_dragged_*`); 44 pictures changed.
+
+70. **Borrowed buttons** (2026-12-29, user; `pda.h` revision 73): while it is open an app can take the four front
+   buttons (a phone's three shortcut keys) and a phone's soft keys and number keys as keys of its own
+   (`pda_keys_borrow`, `pda_keys_held`, `PDA_KEY_APP1` ... `PDA_KEY_HASH`; Lua `pda.borrow_keys`,
+   `pda.keys_held`), down and up, instead of opening apps, the menu or typing, as Palm games took the quick
+   buttons. Given back when the app closes; a dialog the app opens has the keys as usual; a lent soft key's
+   name leaves the phone's bar. Home, Power, the volume keys, OK, Back, Call and End are never lent
+   (`os/keyborrow.c`). Tests: `ui.borrow` (new, `tests/ui/keys/borrow.pda`), `ui.flipborrow` (new). Untested on
+   hardware.
