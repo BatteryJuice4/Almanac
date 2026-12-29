@@ -1,5 +1,5 @@
 # themes: both
-# List with selection and scroll arrows; table with a check box column and scroll bar.
+# List with selection and a scroll bar (arrows, a thumb dragged); table with a check box column and scroll bar.
 app gallery
 key right
 key right
@@ -9,6 +9,8 @@ tap 40 80               # Date
 check list_selected_$THEME
 tap 112 145             # list down arrow
 check list_scrolled_$THEME
+stroke 112 100 112 70 112 20   # drag the list's scroll bar thumb back to the top
+check list_dragged_$THEME
 tap 12 184              # toggle the second to-do
 tap 233 235             # table scroll bar down arrow
 check table_$THEME

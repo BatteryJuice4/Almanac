@@ -50,6 +50,8 @@ bool ui_more_list(const ui_widget_t *w);
 void ui_more_list_draw(ui_widget_t *w, int hilite);
 int ui_more_list_row_at(const ui_widget_t *w, int x, int y);
 void ui_more_list_scroll(ui_widget_t *w, int dir);
+/* Its place in rows (a grid's rows of icons): first shown, shown, all, items in a row. */
+void ui_more_list_metrics(const ui_widget_t *w, int *top, int *vis, int *total, int *unit);
 /* Folds or opens an outline's parent item. */
 void ui_more_fold(ui_widget_t *w, int item);
 

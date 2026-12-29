@@ -1011,13 +1011,7 @@ static void grid_draw(ui_widget_t *w, int hilite)
         ui_text_draw_trunc(fn, c.x + 2 + (tw < max ? (max - tw) / 2 : 0), c.y + 16 + 4, label, max,
                            fg);
     }
-    int ax = w->r.x + w->r.w - 10;
-    if (l->top > 0) {
-        ui_draw_arrow_up(ax, w->r.y + 4, 7, role(UI_ROLE_FRAME));
-    }
-    if (l->top + g.cols * g.rows < l->count) {
-        ui_draw_arrow_down(ax, g.y0 + g.rows * g.ch - 7, 7, role(UI_ROLE_FRAME));
-    }
+    ui_list_bar_draw(w);
 }
 
 static int grid_row_at(const ui_widget_t *w, int x, int y)
@@ -1025,13 +1019,8 @@ static int grid_row_at(const ui_widget_t *w, int x, int y)
     const ui_list_t *l = w->data;
     grid_geo_t g = grid_geo(w);
     if (g.arrows && x >= w->r.x + w->r.w - 12) {
-        if (y < w->r.y + g.ch && l->top > 0) {
-            return UI_LIST_ARROW_UP;
-        }
-        if (y >= g.y0 + (g.rows - 1) * g.ch && l->top + g.cols * g.rows < l->count) {
-            return UI_LIST_ARROW_DOWN;
-        }
-        return -1;
+        int bar = ui_list_bar_hit(w, x, y);
+        return bar ? bar : -1;
     }
     int c = (x - g.x0) / g.cw, r = (y - g.y0) / g.ch;
     if (x < g.x0 || y < g.y0 || c >= g.cols || r >= g.rows) {
@@ -1190,13 +1179,7 @@ static void outline_draw(ui_widget_t *w, int hilite)
         }
         ui_text_draw_trunc(fn, tx, ui_text_center_y(fn, row.y, row.h), s, row.x + text_w - tx, fg);
     }
-    int ax = w->r.x + w->r.w - 10;
-    if (more_up) {
-        ui_draw_arrow_up(ax, w->r.y + 4, 7, role(UI_ROLE_FRAME));
-    }
-    if (more_down) {
-        ui_draw_arrow_down(ax, w->r.y + 1 + vis * lh - 7, 7, role(UI_ROLE_FRAME));
-    }
+    ui_list_bar_draw(w);
 }
 
 static int outline_row_at(const ui_widget_t *w, int x, int y)
@@ -1208,14 +1191,11 @@ static int outline_row_at(const ui_widget_t *w, int x, int y)
     if (y < w->r.y + 1 || r >= vis) {
         return -1;
     }
-    if (x >= w->r.x + w->r.w - 12) {
-        if (r == 0 && l->top > 0) {
-            return UI_LIST_ARROW_UP;
-        }
-        if (r == vis - 1 && l->top + vis < total) {
-            return UI_LIST_ARROW_DOWN;
-        }
+    int bar = ui_list_bar_hit(w, x, y);
+    if (bar) {
+        return bar;
     }
+    (void)total;
     int item = shown_item(l, l->top + r);
     if (item < 0) {
         return -1;
@@ -1240,6 +1220,24 @@ void ui_more_list_draw(ui_widget_t *w, int hilite)
 int ui_more_list_row_at(const ui_widget_t *w, int x, int y)
 {
     return (w->style & UI_S_LIST_GRID) ? grid_row_at(w, x, y) : outline_row_at(w, x, y);
+}
+
+void ui_more_list_metrics(const ui_widget_t *w, int *top, int *vis, int *total, int *unit)
+{
+    const ui_list_t *l = w->data;
+    if (w->style & UI_S_LIST_GRID) {
+        grid_geo_t g = grid_geo(w);
+        *unit = g.cols;
+        *top = l->top / g.cols;
+        *vis = g.rows;
+        *total = (l->count + g.cols - 1) / g.cols;
+    } else {
+        int v = (w->r.h - 2) / outline_lh(w);
+        *unit = 1;
+        *top = l->top;
+        *vis = v < 1 ? 1 : v;
+        *total = shown_count(l);
+    }
 }
 
 void ui_more_list_scroll(ui_widget_t *w, int dir)

@@ -495,8 +495,18 @@ void ui_widget_draw(ui_form_t *f, ui_widget_t *w, bool pressed);
 #define UI_LIST_ARROW_DOWN (-3)
 int ui_list_visible_rows(const ui_widget_t *w);
 #define UI_TABLE_HEAD (-4) /* table_cell_at: the header row */
-/* Row under the pen, -1 for none, or UI_LIST_ARROW_UP/DOWN on a scroll arrow. */
+#define UI_LIST_BAR (-6) /* ui_list_row_at: the scroll bar's track or thumb */
+/* Row under the pen, -1 for none, UI_LIST_ARROW_UP/DOWN on a scroll arrow, or UI_LIST_BAR. */
 int ui_list_row_at(const ui_widget_t *w, int x, int y);
+/* A pen down at y on a list's scroll bar: on the thumb, the pen's offset into it (>= 0) to drag
+ * it with ui_list_bar_drag; above or below it, the list moves a page and -1 is returned. */
+int ui_list_bar_press(ui_widget_t *w, int y);
+/* The scroll bar under x, y: UI_LIST_ARROW_UP/DOWN or UI_LIST_BAR, 0 off it (or without one). */
+int ui_list_bar_hit(const ui_widget_t *w, int x, int y);
+void ui_list_bar_draw(const ui_widget_t *w); /* in the list's right column, when it scrolls */
+/* The thumb dragged to y (grab: ui_list_bar_press's offset); true if the list moved (the caller
+ * draws its rows). */
+bool ui_list_bar_drag(ui_widget_t *w, int y, int grab);
 void ui_list_draw_rows(ui_widget_t *w, int hilite);       /* rows only, frame untouched */
 void ui_list_scroll(ui_widget_t *w, int dir);             /* by a page, dir = -1 / +1 */
 void ui_list_set_sel(ui_form_t *f, uint16_t id, int sel); /* scrolls it into view */

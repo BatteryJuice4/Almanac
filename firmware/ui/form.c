@@ -1269,7 +1269,108 @@ static int list_grip_x(const ui_widget_t *w)
     const ui_list_t *l = w->data;
     int vis = ui_list_visible_rows(w);
     bool arrows = l->top > 0 || l->top + vis < l->count;
-    return w->r.x + w->r.w - 1 - GRIP_W - (arrows ? 10 : 0);
+    return w->r.x + w->r.w - 1 - GRIP_W - (arrows ? 10 : 0); /* LIST_BAR_W */
+}
+
+/* A list with more rows than it shows has a scroll bar in its right column: an arrow at each
+ * end and a thumb between them (2026-12-29). Its track and thumb, or false without one. */
+#define LIST_BAR_W 10
+#define LIST_THUMB (-3000) /* f->track_part while the thumb is dragged: LIST_THUMB - grab */
+/* Where a list is, in rows: the first shown, how many show, how many there are, and the
+ * items in a row (a grid's columns). */
+static void list_metrics(const ui_widget_t *w, int *top, int *vis, int *total, int *unit)
+{
+    const ui_list_t *l = w->data;
+    if (ui_more_list(w)) {
+        ui_more_list_metrics(w, top, vis, total, unit);
+        return;
+    }
+    *top = l->top;
+    *vis = ui_list_visible_rows(w);
+    *total = l->count;
+    *unit = 1;
+}
+
+static bool list_bar(const ui_widget_t *w, int *ty, int *th, int *tby, int *tbh)
+{
+    int top, vis, total, unit;
+    list_metrics(w, &top, &vis, &total, &unit);
+    if (total <= vis) {
+        return false;
+    }
+    *ty = w->r.y + 1 + SCROLL_ARROW_H;
+    *th = w->r.h - 2 - 2 * SCROLL_ARROW_H;
+    int range = total - vis;
+    int h = *th * vis / total;
+    h = h < 6 ? 6 : h > *th ? *th : h;
+    *tbh = h;
+    *tby = *ty + (*th - h) * clampi(top, 0, range) / range;
+    return true;
+}
+
+int ui_list_bar_hit(const ui_widget_t *w, int x, int y)
+{
+    int ty, th, tby, tbh;
+    if (x < w->r.x + w->r.w - 1 - LIST_BAR_W || !list_bar(w, &ty, &th, &tby, &tbh)) {
+        return 0;
+    }
+    return y < ty ? LIST_ARROW_UP : y >= ty + th ? LIST_ARROW_DOWN : UI_LIST_BAR;
+}
+
+void ui_list_bar_draw(const ui_widget_t *w)
+{
+    int ty, th, tby, tbh, top, vis, total, unit;
+    if (!list_bar(w, &ty, &th, &tby, &tbh)) {
+        return;
+    }
+    list_metrics(w, &top, &vis, &total, &unit);
+    int x0 = w->r.x + w->r.w - 1 - LIST_BAR_W;
+    ui_fb_fill_rect(x0, w->r.y + 1, LIST_BAR_W, w->r.h - 2, ui_role(UI_ROLE_MENU_BG));
+    int ax = x0 + (LIST_BAR_W - 7) / 2;
+    bool up = top > 0, dn = top + vis < total;
+    int uy = w->r.y + 3, dy = w->r.y + w->r.h - 1 - SCROLL_ARROW_H + 3;
+    ui_draw_arrow_up(ax, uy, 7, ui_role(up ? UI_ROLE_FRAME : UI_ROLE_SCROLL_TRACK));
+    ui_draw_arrow_down(ax, dy, 7, ui_role(dn ? UI_ROLE_FRAME : UI_ROLE_SCROLL_TRACK));
+    if (!up) {
+        ui_fb_fill_dither(ax, uy, 7, 4, ui_role(UI_ROLE_MENU_BG));
+    }
+    if (!dn) {
+        ui_fb_fill_dither(ax, dy, 7, 4, ui_role(UI_ROLE_MENU_BG));
+    }
+    int cx = x0 + (LIST_BAR_W - 4) / 2;
+    ui_fb_fill_dither(cx, ty, 4, th, ui_role(UI_ROLE_SCROLL_TRACK));
+    ui_fb_fill_rect(cx - 1, tby, 6, tbh, ui_role(UI_ROLE_SCROLL_THUMB));
+}
+
+int ui_list_bar_press(ui_widget_t *w, int y)
+{
+    int ty, th, tby, tbh;
+    if (!list_bar(w, &ty, &th, &tby, &tbh)) {
+        return -1;
+    }
+    if (y >= tby && y < tby + tbh) {
+        return y - tby;
+    }
+    ui_list_scroll(w, y < tby ? -1 : 1);
+    return -1;
+}
+
+bool ui_list_bar_drag(ui_widget_t *w, int y, int grab)
+{
+    ui_list_t *l = w->data;
+    int ty, th, tby, tbh, top, vis, total, unit;
+    if (!list_bar(w, &ty, &th, &tby, &tbh)) {
+        return false;
+    }
+    list_metrics(w, &top, &vis, &total, &unit);
+    int span = th - tbh, range = total - vis;
+    int pos = clampi(y - grab - ty, 0, span);
+    int to = (span > 0 ? (pos * range + span / 2) / span : 0) * unit;
+    if (to == l->top) {
+        return false;
+    }
+    l->top = (int16_t)to;
+    return true;
 }
 
 void ui_list_draw_rows(ui_widget_t *w, int hilite)
@@ -1288,7 +1389,8 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
         if (idx >= l->count) {
             break;
         }
-        ui_rect_t row = {w->r.x + 1, w->r.y + 1 + i * lh, w->r.w - 2, lh};
+        ui_rect_t row = {w->r.x + 1, w->r.y + 1 + i * lh,
+                         (int16_t)(w->r.w - 2 - ((more_up || more_down) ? LIST_BAR_W : 0)), lh};
         bool sel = idx == hilite;
         if ((w->style & UI_S_LIST_MULTI) && l->checks) { /* the marked rows, apart by a line */
             sel = ((l->checks[idx >> 3] >> (idx & 7)) & 1) != (idx == hilite); /* pressed: flips */
@@ -1298,7 +1400,7 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
         } else if (sel) {
             ui_fb_fill_rect(row.x, row.y, row.w, row.h, ui_role(UI_ROLE_SELECT_BG));
         }
-        int text_w = row.w - 6 - ((more_up || more_down) ? 10 : 0);
+        int text_w = row.w - 6;
         bool grip = (w->style & UI_S_LIST_REORDER) != 0;
         if (grip) {
             text_w -= GRIP_W;
@@ -1325,13 +1427,7 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
         gy = gy < w->r.y + 1 ? w->r.y + 1 : gy > w->r.y + w->r.h - 3 ? w->r.y + w->r.h - 3 : gy;
         ui_fb_fill_rect(w->r.x + 2, gy, w->r.w - 4, 2, ui_role(UI_ROLE_TEXT));
     }
-    int ax = w->r.x + w->r.w - 10;
-    if (more_up) {
-        ui_draw_arrow_up(ax, w->r.y + 4, 7, ui_role(UI_ROLE_FRAME));
-    }
-    if (more_down) {
-        ui_draw_arrow_down(ax, w->r.y + 1 + vis * lh - 7, 7, ui_role(UI_ROLE_FRAME));
-    }
+    ui_list_bar_draw(w);
 }
 
 static void draw_list(ui_widget_t *w)
@@ -5056,13 +5152,9 @@ int ui_list_row_at(const ui_widget_t *w, int x, int y)
     if (y < w->r.y + 1 || i >= vis) {
         return -1;
     }
-    if (x >= w->r.x + w->r.w - 12) {
-        if (i == 0 && l->top > 0) {
-            return LIST_ARROW_UP;
-        }
-        if (i == vis - 1 && l->top + vis < l->count) {
-            return LIST_ARROW_DOWN;
-        }
+    int bar = ui_list_bar_hit(w, x, y);
+    if (bar) {
+        return bar;
     }
     int idx = l->top + i;
     return idx < l->count ? idx : -1;
@@ -5302,6 +5394,13 @@ static bool pen_down(ui_form_t *f, int x, int y)
         if (row == LIST_ARROW_UP || row == LIST_ARROW_DOWN) {
             ui_list_scroll(w, row == LIST_ARROW_UP ? -1 : 1);
             f->track = -1;
+        } else if (row == UI_LIST_BAR) { /* the thumb is dragged; the track pages */
+            int grab = ui_list_bar_press(w, y);
+            if (grab >= 0) {
+                f->track_part = (int16_t)(LIST_THUMB - grab);
+            } else {
+                f->track = -1;
+            }
         } else {
             ui_list_draw_rows(w, row);
             if (row >= 0) {
@@ -5429,6 +5528,12 @@ static void pen_move(ui_form_t *f, int x, int y)
             list_drag_to(w);
             if (y < w->r.y + 4 || y > w->r.y + w->r.h - 4) {
                 os_set_timeout(REPEAT_FIRST); /* at an edge: scroll while it stays there */
+            }
+            break;
+        }
+        if (f->track_part <= LIST_THUMB && f->track_part > LIST_THUMB - 1000) {
+            if (ui_list_bar_drag(w, y, LIST_THUMB - f->track_part)) {
+                ui_list_draw_rows(w, ((ui_list_t *)w->data)->sel);
             }
             break;
         }

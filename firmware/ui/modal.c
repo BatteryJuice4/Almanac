@@ -242,7 +242,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
     ui_widget_draw(NULL, &w, false);
     ui_draw_shadow(r, ui_role(UI_ROLE_MENU_FRAME));
 
-    int result = -1, hilite = -1;
+    int result = -1, hilite = -1, grab = -1; /* grab: the scroll bar's thumb is held */
     bool down_inside = false;
     evt_t e;
     const ui_rec_hooks_t *rec = ui_rec_hooks();
@@ -266,9 +266,20 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
                     break; /* tap outside: cancel */
                 }
             }
+            if (e.type == EVT_PEN_MOVE && grab >= 0) { /* the scroll bar's thumb */
+                if (ui_list_bar_drag(&w, e.pen.y, grab)) {
+                    ui_list_draw_rows(&w, hilite);
+                }
+                continue;
+            }
             int row = inside ? ui_list_row_at(&w, e.pen.x, e.pen.y) : -1;
             if (e.type == EVT_PEN_DOWN && (row == UI_LIST_ARROW_UP || row == UI_LIST_ARROW_DOWN)) {
                 ui_list_scroll(&w, row == UI_LIST_ARROW_UP ? -1 : 1);
+                down_inside = false;
+                continue;
+            }
+            if (e.type == EVT_PEN_DOWN && row == UI_LIST_BAR) {
+                grab = ui_list_bar_press(&w, e.pen.y);
                 down_inside = false;
                 continue;
             }
@@ -279,6 +290,8 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
                 hilite = row;
                 ui_list_draw_rows(&w, hilite);
             }
+        } else if (e.type == EVT_PEN_UP && grab >= 0) {
+            grab = -1;
         } else if (e.type == EVT_PEN_UP && down_inside) {
             if (hilite >= 0 && ui_rect_contains(&r, e.pen.x, e.pen.y)) {
                 result = hilite;
