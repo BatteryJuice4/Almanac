@@ -51,7 +51,7 @@ static ui_widget_t s_disp_w[] = {
     {D_WHAT, UI_LABEL, 0, {22, 68, 212, 24},
      "For what you read and write: memos, lists, mail, books.", &ui_font_small, 0, NULL, UI_A_WIDE,
      UI_S_LABEL_WRAP},
-    {D_RULE, UI_LABEL, 0, {6, 104, 228, 12}, "It looks like this", &ui_font_small, 0, NULL,
+    {D_RULE, UI_LABEL, 0, {6, 104, 228, 12}, "Preview", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_RULE},
     {D_SAMPLE, UI_LABEL, 0, {12, 124, 216, 80},
      "Bread, milk and eggs. Ring Ana about the tent.", NULL, 0,
@@ -98,15 +98,15 @@ enum { C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_DONE }
 
 static ui_widget_t s_comf_w[] = {
     {C_BOLD, UI_CHECK, 0, {6, 24, 150, 16}, "Bold text", NULL, 0, NULL},
-    {C_BOLD_WHAT, UI_LABEL, 0, {22, 42, 212, 24}, "Heavier letters, easier to read.",
+    {C_BOLD_WHAT, UI_LABEL, 0, {22, 42, 212, 24}, "Thicker letters that are easier to read.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {C_BIG, UI_CHECK, 0, {6, 72, 150, 16}, "Larger buttons", NULL, 0, NULL},
     {C_BIG_WHAT, UI_LABEL, 0, {22, 90, 212, 24},
-     "A tap just outside a button, box or arrow still counts; bigger check boxes.",
+     "Bigger check boxes, and taps just outside a button still count.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {C_LEFT, UI_CHECK, 0, {6, 120, 150, 16}, "Left-handed", NULL, 0, NULL},
     {C_LEFT_WHAT, UI_LABEL, 0, {22, 138, 212, 24},
-     "Scroll bars on the left, and the writing area's buttons swapped.", &ui_font_small, 0, NULL,
+     "Moves scroll bars to the left and swaps the writing area's buttons.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
     DONE_WIDGET(C_DONE),
 };
@@ -155,10 +155,10 @@ static ui_widget_t s_closed_w[] = {
     {W_HOW, UI_LABEL, 0, {6, 44, 228, 36}, "", &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {W_SCREEN, UI_CHECK, 0, {6, 84, 200, 16}, "Small screen on", NULL, 0, NULL},
     {W_SCREEN_WHAT, UI_LABEL, 0, {22, 102, 212, 24},
-     "The time, the date and what has come in. Off: blank, but a call still shows.",
+     "Shows the time, date and notifications. When off, only calls appear.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
-    {W_KEY, UI_CHECK, 0, {6, 130, 200, 16}, "A side key shows it", NULL, 0, NULL},
-    {W_KEY_WHAT, UI_LABEL, 0, {22, 148, 212, 12}, "For 10 seconds, while it is off.",
+    {W_KEY, UI_CHECK, 0, {6, 130, 200, 16}, "Show with side key", NULL, 0, NULL},
+    {W_KEY_WHAT, UI_LABEL, 0, {22, 148, 212, 12}, "Shows for 10 seconds when off.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {W_RULE, UI_LABEL, 0, {6, 166, 228, 12}, "Flashlight", &ui_font_small, 0, NULL, UI_A_WIDE,
      UI_S_LABEL_RULE},
@@ -167,7 +167,7 @@ static ui_widget_t s_closed_w[] = {
     {W_MED, UI_PUSH, 0, {133, 182, 56, 18}, "Medium", NULL, 3, NULL},
     {W_HIGH, UI_PUSH, 0, {188, 182, 46, 18}, "High", NULL, 3, NULL},
     {W_HOLD, UI_LABEL, 0, {6, 204, 228, 24},
-     "Hold a side key for a second while closed to turn it on or off.", &ui_font_small, 0, NULL,
+     "When closed, hold a side key for 1 second to turn it on or off.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
     /* the lid screen's front light (hal_lid_light_present), in the place of W_KEY_WHAT */
     {W_LIGHT, UI_LABEL, UI_F_RIGHT, {4, 147, 76, 18}, "Lid light:", &ui_font_bold, 0, NULL},
@@ -185,12 +185,12 @@ static void closed_show(void)
     s_closed_w[2].flags = sleep ? 0 : UI_F_ON;
     s_closed_w[3].text = sleep ? "Lasts longest: it wakes for calls, texts, the lid, a side key, "
                                  "and each minute for the small screen's clock."
-                               : "Stays awake, ready at once, but the battery lasts days, not weeks.";
+                               : "Ready instantly, but the battery lasts days instead of weeks.";
     s_closed_w[4].flags = screen ? UI_F_ON : 0;
     s_closed_w[6].flags = (uint8_t)((cfg_get_bool("lid.keywake", true) ? UI_F_ON : 0) |
                                     (screen ? UI_F_DISABLED : 0));
     bool lit = hal_lid_light_present(); /* then "for 10 seconds" goes into the check box */
-    s_closed_w[W_KEY - 1].text = lit ? "A side key shows it (10 s)" : "A side key shows it";
+    s_closed_w[W_KEY - 1].text = lit ? "Show with side key (10 s)" : "Show with side key";
     s_closed_w[W_KEY_WHAT - 1].flags = lit ? UI_F_HIDDEN : 0;
     int mode = cfg_get_int("lid.light", 1);
     for (int i = W_LIGHT; i <= W_L_ALWAYS; i++) {
@@ -296,7 +296,7 @@ static ui_widget_t s_time_w[] = {
     {T_DATE, UI_POPUP, 0, {94, 50, 130, 16}, "", NULL, 0, &s_date_list},
     {T_WEEK_L, UI_LABEL, UI_F_RIGHT, {4, 74, 84, 16}, "Week starts:", &ui_font_bold, 0, NULL},
     {T_WEEK, UI_POPUP, 0, {94, 74, 130, 16}, "", NULL, 0, &s_week_list},
-    {T_RULE, UI_LABEL, 0, {6, 104, 228, 12}, "It looks like this", &ui_font_small, 0, NULL,
+    {T_RULE, UI_LABEL, 0, {6, 104, 228, 12}, "Preview", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_RULE},
     {T_LOOK, UI_LABEL, UI_F_CENTER, {6, 124, 228, 40}, s_look_all, &ui_font_bold, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
@@ -418,14 +418,14 @@ enum { B_WHAT = 1, B_L0, B_0 = B_L0 + KEYS, B_DONE = B_0 + KEYS, B_BACK };
     {B_0 + (i), UI_BUTTON, 0, {82, (int16_t)(54 + (i) * 28), 146, 18}, "", NULL, 0, NULL}
 
 static ui_widget_t s_key_w[] = {
-    {B_WHAT, UI_LABEL, 0, {6, 20, 228, 32}, "What each app button opens, from left to right.",
+    {B_WHAT, UI_LABEL, 0, {6, 20, 228, 32}, "Choose what each app button opens, from left to right.",
      NULL, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     KEY_ROW(0, "Button 1:"),
     KEY_ROW(1, "Button 2:"),
     KEY_ROW(2, "Button 3:"),
     KEY_ROW(3, "Button 4:"),
     DONE_WIDGET(B_DONE),
-    {B_BACK, UI_BUTTON, 0, {56, 218, 94, 16}, "As They Came", NULL, 0, NULL, UI_A_BOTTOM},
+    {B_BACK, UI_BUTTON, 0, {56, 218, 94, 16}, "Reset", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_key = {.title = "Buttons", .widgets = s_key_w, .count = COUNT(s_key_w)};
 
@@ -500,7 +500,7 @@ static void choose_key(int i)
     }
     char title[24];
     snprintf(title, sizeof(title), tr("Button %d"), i + 1);
-    int row = ui_choose_find(title, "An app", items, PICK_MAX, pick_fill, NULL, NULL, typed,
+    int row = ui_choose_find(title, "Search apps", items, PICK_MAX, pick_fill, NULL, NULL, typed,
                              sizeof(typed));
     const os_app_t *a = row < 0 ? NULL : s_pick[s_pick_row[row]];
     os_app_heap_release(mark);
@@ -594,15 +594,15 @@ static void about_show(void)
     char t[40];
     int pct = battery_percent();
     snprintf(s_about[0], sizeof(s_about[0]), tr("Version\t%s"), PDA_VERSION);
-    snprintf(s_about[1], sizeof(s_about[1]), tr("For apps\trevision %d"), PDA_API_REVISION);
+    snprintf(s_about[1], sizeof(s_about[1]), tr("API level\t%d"), PDA_API_REVISION);
     space_text("/sd", t, sizeof(t));
-    snprintf(s_about[2], sizeof(s_about[2]), tr("Card\t%s"), t);
+    snprintf(s_about[2], sizeof(s_about[2]), tr("SD card\t%s"), t);
     space_text("/flash", t, sizeof(t));
-    snprintf(s_about[3], sizeof(s_about[3]), tr("Inside\t%s"), t);
+    snprintf(s_about[3], sizeof(s_about[3]), tr("Internal\t%s"), t);
     if (pct >= 0) {
         snprintf(s_about[4], sizeof(s_about[4]), tr("Battery\t%d%%"), pct);
     } else {
-        snprintf(s_about[4], sizeof(s_about[4]), "%s", tr("Battery\tnot known"));
+        snprintf(s_about[4], sizeof(s_about[4]), "%s", tr("Battery\tUnknown"));
     }
     show(&s_about_f);
 }
@@ -662,14 +662,14 @@ static const struct {
 } k_resets[] = {
     {"Display", r_display},       {"Sounds", r_sounds}, {"Notifications", r_notify},
     {"Date and Time", r_dates}, {"Words", r_words},   {"Power", r_power},
-    {"Buttons", r_buttons},       {"All of these", NULL},
+    {"Buttons", r_buttons},       {"All of the above", NULL},
 };
 
 enum { R_WHAT = 1, R_LIST, R_KEEP, R_DONE, R_RESTART };
 static const char *s_reset_items[COUNT(k_resets)];
 static ui_list_t s_reset_list = {s_reset_items, COUNT(k_resets), -1, 0, NULL};
 static ui_widget_t s_reset_w[] = {
-    {R_WHAT, UI_LABEL, 0, {6, 20, 228, 14}, "Put back as it came:", &ui_font_bold, 0, NULL},
+    {R_WHAT, UI_LABEL, 0, {6, 20, 228, 14}, "Reset to default:", &ui_font_bold, 0, NULL},
     {R_LIST, UI_LIST, 0, {6, 38, 228, 8 * 16 + 2}, NULL, NULL, 0, &s_reset_list, UI_A_WIDE},
     {R_KEEP, UI_LABEL, 0, {6, 173, 228, 40},
      "Your records stay, and so do the time zone, languages, networks, paired devices and "
@@ -694,9 +694,9 @@ static void do_reset(int i)
     char msg[80];
     bool all = !k_resets[i].fn;
     if (all) {
-        snprintf(msg, sizeof(msg), "%s", tr("Put all of these pages back as they came?"));
+        snprintf(msg, sizeof(msg), "%s", tr("Reset all of these to default?"));
     } else {
-        snprintf(msg, sizeof(msg), tr("Put %s back as it came?"), tr(k_resets[i].name));
+        snprintf(msg, sizeof(msg), tr("Reset %s to default?"), tr(k_resets[i].name));
     }
     if (ui_alert(UI_ALERT_CONFIRM, "Reset", msg, "Reset|Cancel") != 0) {
         return;
@@ -727,7 +727,7 @@ static void reset_handle(const evt_t *e)
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == R_RESTART) {
         /* os/safe.h: safe mode starts without card apps, to find one that causes trouble */
         int k = safe_on() ? ui_alert(UI_ALERT_CONFIRM, "Restart",
-                                     "Restart the Almanac? It leaves safe mode.", "Restart|Cancel")
+                                     "Restart and leave safe mode?", "Restart|Cancel")
                           : ui_alert(UI_ALERT_CONFIRM, "Restart",
                                      "Restart the Almanac? In safe mode, card apps, their background "
                                      "runs and reminders stay off until the next restart.",

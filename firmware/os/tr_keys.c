@@ -22,7 +22,7 @@ static const char *const k_rows[][2] = {
      "Calendars from the web, shown beside yours. Choose Add... and give the address."},
     {"Emissivity %s. Tap to move the spot.",
      "Emissivity %s. Arrows move the spot."},
-    {"Estimates from how long each part was on. Tap one for more.",
+    {"Estimated from how long each part was on. Tap one for details.",
      "Estimates from how long each part was on. Choose one for more."},
     {"Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather Service, OpenWeatherMap or Pirate Weather. Tap a day for its hours. The last forecast is kept on the card.",
      "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather Service, OpenWeatherMap or Pirate Weather. Choose a day for its hours. The last forecast is kept on the card."},

@@ -36,7 +36,7 @@ static ui_widget_t s_w[] = {
     {ID_BAR, UI_PROGRESS, 0, {4, 94, 232, 10}, NULL, NULL, 0, &s_bar, UI_A_WIDE},
     {ID_NOTES, UI_LABEL, 0, {4, 110, 232, 86}, s_notes, &ui_font_small, 0, NULL, UI_A_FILL,
      UI_S_LABEL_WRAP},
-    {ID_AUTO, UI_CHECK, 0, {4, 200, 232, 15}, "Look for updates every week", NULL, 0, NULL,
+    {ID_AUTO, UI_CHECK, 0, {4, 200, 232, 15}, "Check for updates weekly", NULL, 0, NULL,
      UI_A_WIDE | UI_A_BOTTOM},
     {ID_DONE, UI_BUTTON, 0, {4, 220, 40, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_ACT, UI_BUTTON, 0, {50, 220, 140, 18}, "Check Now", NULL, 0, NULL, UI_A_BOTTOM},
@@ -162,11 +162,11 @@ static void from_card(void)
         memcpy(names[j + 1], t, sizeof(t));
     }
     if (!n) {
-        ui_alert(UI_ALERT_INFO, "Install from Card",
+        ui_alert(UI_ALERT_INFO, "Install from SD Card",
                  "There is no update file (.fwu) at the top of the card or in its PDA folder.", "OK");
         return;
     }
-    int k = ui_choose("Install from Card", items, n, -1);
+    int k = ui_choose("Install from SD Card", items, n, -1);
     if (k >= 0) {
         char path[HAL_FS_NAME_MAX + 16];
         snprintf(path, sizeof(path), "/sd/%s", names[k]);

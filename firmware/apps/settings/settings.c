@@ -95,7 +95,7 @@ static void v_desksync(char *out, int cap)
 static void v_nfc(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s",
-             cfg_get_bool("nfc.wake", false) ? tr("A tap wakes it") : tr("Does not wake it"));
+             cfg_get_bool("nfc.wake", false) ? tr("Wake on tap") : tr("Off"));
 }
 
 static void v_air(char *out, int cap)
@@ -140,7 +140,7 @@ static void v_comfort(char *out, int cap)
         on[n++] = tr("left-handed");
     }
     if (n == 0) {
-        snprintf(out, (size_t)cap, "%s", tr("As it came"));
+        snprintf(out, (size_t)cap, "%s", tr("Default"));
         return;
     }
     int k = snprintf(out, (size_t)cap, "%s", on[0]);
@@ -157,7 +157,7 @@ static void v_sounds(char *out, int cap)
     static const char *const mode[] = {"Off", "Vibrate", "Sound", "Both"};
     int have = snd_have(), m = snd_mode() & have, from, to;
     if (!have) {
-        snprintf(out, (size_t)cap, "%s", tr("None here"));
+        snprintf(out, (size_t)cap, "%s", tr("Not available"));
     } else if (snd_dnd_now()) {
         snprintf(out, (size_t)cap, "%s", tr("Do Not Disturb"));
     } else {
@@ -185,7 +185,7 @@ static void o_snooze(void)
 
 static void v_notify(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? tr("Clear on opening") : tr("Kept"));
+    snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? tr("Clear when opened") : tr("Keep"));
 }
 
 static void v_tz(char *out, int cap)
@@ -234,15 +234,15 @@ static void v_power(char *out, int cap)
 
 static void v_buttons(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", set_keys_changed() ? tr("Your choice") : tr("As it came"));
+    snprintf(out, (size_t)cap, "%s", set_keys_changed() ? tr("Custom") : tr("Default"));
 }
 
 static void v_lock(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s",
-             !priv_has_password() ? tr("No password")
-             : lock_enabled()     ? tr("Locks when off")
-                                  : tr("Password set"));
+             !priv_has_password() ? tr("None")
+             : lock_enabled()     ? tr("Password")
+                                  : tr("Private records only"));
 }
 
 static void v_backup(char *out, int cap)
@@ -256,8 +256,8 @@ static void v_update(char *out, int cap)
     snprintf(out, (size_t)cap, "%s",
              st == FWUPD_AVAILABLE                                ? tr("New version")
              : st == FWUPD_DOWNLOADING || st == FWUPD_WRITING     ? tr("Installing")
-             : st == FWUPD_READY                                  ? tr("Restart to finish")
-             : !fwupd_supported()                                 ? tr("Over USB")
+             : st == FWUPD_READY                                  ? tr("Restart to update")
+             : !fwupd_supported()                                 ? tr("USB only")
                                                                   : "");
 }
 
@@ -265,7 +265,7 @@ static void v_update(char *out, int cap)
 
 static void o_nfc(void)
 {
-    static const char *const items[] = {"A tag does not turn it on", "A tag at the back turns it on"};
+    static const char *const items[] = {"Don't wake on NFC tap", "Wake on NFC tap"};
     int k = ui_choose("NFC", items, 2, cfg_get_bool("nfc.wake", false) ? 1 : 0);
     if (k >= 0) {
         cfg_set_bool("nfc.wake", k == 1); /* saved when Settings stops */
@@ -318,7 +318,7 @@ void settings_pick_zone(void)
 {
     static const char *items[96];
     char typed[24] = "";
-    int k = ui_choose_find("Time Zone", "A city near you", items, 96, tz_fill, NULL, NULL, typed,
+    int k = ui_choose_find("Time Zone", "Search for a city", items, 96, tz_fill, NULL, NULL, typed,
                            sizeof(typed));
     if (k >= 0) {
         tz_set_device(s_tz_row[k]);
@@ -400,8 +400,8 @@ static bool has_lid_light(void)
 
 static const sub_t k_subs[] = {
     {"Remembered Networks", &wifi_app, "forget"},
-    {"Look for updates every week", &update_app, "automatic check firmware"},
-    {"Install from Card", &update_app, "firmware file fwu"},
+    {"Check for updates weekly", &update_app, "automatic check firmware"},
+    {"Install from SD Card", &update_app, "firmware file fwu"},
     {"Wireless Keyboard", &bluetooth_app, "typing pair"},
     {"Phone Link", &bluetooth_app, "sync pair"},
     {"Speaker Volume", &sounds_app, "loud voice"},

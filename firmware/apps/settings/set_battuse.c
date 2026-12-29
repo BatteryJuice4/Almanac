@@ -33,10 +33,10 @@ static ui_widget_t s_w[] = {
     {ID_TODAY, UI_PUSH, UI_F_ON, {6, 20, 60, 16}, "Today", NULL, 1, NULL, 0, UI_S_PUSH_SEGMENT},
     {ID_WEEK, UI_PUSH, 0, {66, 20, 60, 16}, "7 Days", NULL, 1, NULL, 0, UI_S_PUSH_SEGMENT},
     {ID_LIST, UI_LIST, 0, {0, 40, 240, 154}, NULL, NULL, 0, &s_list, UI_A_FILL},
-    {ID_NONE, UI_LABEL, UI_F_CENTER, {20, 90, 200, 30}, "Nothing yet: it shows here after a while.",
+    {ID_NONE, UI_LABEL, UI_F_CENTER, {20, 90, 200, 30}, "No data yet. Check back later.",
      NULL, 0, NULL, UI_A_HCENTER | UI_A_VCENTER, UI_S_LABEL_WRAP},
     {ID_NOTE, UI_LABEL, 0, {6, 196, 228, 22},
-     "Estimates from how long each part was on. Tap one for more.", &ui_font_small, 0, NULL,
+     "Estimated from how long each part was on. Tap one for details.", &ui_font_small, 0, NULL,
      UI_A_BOTTOM | UI_A_WIDE, UI_S_LABEL_WRAP},
     {ID_DONE, UI_BUTTON, 0, {6, 220, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };

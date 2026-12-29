@@ -48,18 +48,18 @@ static ui_widget_t s_w[] = {
     {ID_FROM, UI_LABEL, 0, {6, 77, 80, 11}, s_from, &ui_font_small, 0, NULL},
     {ID_TO, UI_LABEL, UI_F_RIGHT, {184, 77, 50, 11}, "now", &ui_font_small, 0, NULL, UI_A_RIGHT},
     {ID_LEFT, UI_LABEL, UI_F_RIGHT, {124, 20, 110, 14}, s_left, NULL, 0, NULL, UI_A_RIGHT},
-    {ID_NONE, UI_LABEL, UI_F_CENTER, {6, 50, 228, 14}, "Its history shows here after a day.",
+    {ID_NONE, UI_LABEL, UI_F_CENTER, {6, 50, 228, 14}, "Battery history appears after a day.",
      NULL, 0, NULL, UI_A_WIDE},
     {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 91, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
     {ID_OFF, UI_POPUP, 0, {80, 91, 110, 16}, "", NULL, 0, &s_off_list},
     {ID_BATT_L, UI_LABEL, UI_F_RIGHT, {4, 109, 70, 16}, "Battery:", &ui_font_bold, 0, NULL},
     {ID_BATT, UI_POPUP, 0, {80, 109, 150, 16}, "", NULL, 0, &s_batt_list},
-    {ID_BG_L, UI_LABEL, 0, {6, 128, 228, 14}, "It may wake by itself while off to:",
+    {ID_BG_L, UI_LABEL, 0, {6, 128, 228, 14}, "While off, wake to:",
      &ui_font_bold, 0, NULL},
     {ID_MAIL, UI_CHECK, 0, {12, 143, 220, 14}, "Check for mail", NULL, 0, NULL},
-    {ID_WX, UI_CHECK, 0, {12, 158, 220, 14}, "Look for weather alerts", NULL, 0, NULL},
-    {ID_BACKUP, UI_CHECK, 0, {12, 173, 220, 14}, "Make a backup at 3 at night", NULL, 0, NULL},
-    {ID_NFC, UI_CHECK, 0, {12, 188, 220, 14}, "Answer a tag at its back", NULL, 0, NULL},
+    {ID_WX, UI_CHECK, 0, {12, 158, 220, 14}, "Check for weather alerts", NULL, 0, NULL},
+    {ID_BACKUP, UI_CHECK, 0, {12, 173, 220, 14}, "Back up every night", NULL, 0, NULL},
+    {ID_NFC, UI_CHECK, 0, {12, 188, 220, 14}, "Wake on NFC tap", NULL, 0, NULL},
     {ID_CELL, UI_CHECK, 0, {12, 203, 220, 14}, "Receive text messages", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_USE, UI_BUTTON, 0, {56, 218, 90, 16}, "Battery Use...", NULL, 0, NULL, UI_A_BOTTOM},
@@ -113,7 +113,7 @@ static void show(void)
 {
     unsigned p = hal_power_source();
     bool plugged = p & (HAL_PWR_USB | HAL_PWR_WIRELESS);
-    const char *from = p & HAL_PWR_WIRELESS ? tr("on the pad") : tr("from USB");
+    const char *from = p & HAL_PWR_WIRELESS ? tr("wirelessly") : tr("via USB");
     int pct = battery_percent();
     char level[16] = "";
     if (pct >= 0) {
@@ -124,7 +124,7 @@ static void show(void)
     } else if (p & HAL_PWR_FULL) {
         snprintf(s_bat, sizeof(s_bat), tr("Charged, %s"), from);
     } else if (p & HAL_PWR_FAULT) { /* too hot or cold, input too high... */
-        snprintf(s_bat, sizeof(s_bat), "%s", tr("Not charging: charger fault"));
+        snprintf(s_bat, sizeof(s_bat), "%s", tr("Not charging: charger problem"));
     } else if (p & HAL_PWR_CHARGING) {
         snprintf(s_bat, sizeof(s_bat), tr("Charging %s%s"), from, level);
     } else {
