@@ -108,7 +108,7 @@ static void test_fetch_and_marks(void)
     CHECK(!mail_check(-1, false));
     mail_status_t st;
     mail_status(&st);
-    STREQ(st.text, "Wi-Fi is not connected");
+    STREQ(st.text, "Not connected to Wi-Fi");
     g_fake_wifi_state = HAL_WIFI_CONNECTED;
 
     CHECK(mail_check(-1, false));
@@ -200,7 +200,7 @@ static void test_errors(void)
     mail_fake_set_password("other");
     CHECK(mail_check(0, false));
     pump();
-    CHECK(strstr(mail_last_error(0), "Wrong user name or password") != NULL);
+    CHECK(strstr(mail_last_error(0), "Incorrect user name or password") != NULL);
     mail_fake_set_password("secret");
 
     mail_fake_set_down(true);

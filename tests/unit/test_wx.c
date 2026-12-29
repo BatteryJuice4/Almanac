@@ -547,13 +547,13 @@ static void test_service(void)
     weather_init(&g_w, g_buf, sizeof(g_buf));
     CHECK(!g_w.have);
     CHECK_EQ(get("America/New_York", false), WEATHER_FAILED);
-    CHECK(!strcmp(g_w.error, "No weather service chosen"));
+    CHECK(!strcmp(g_w.error, "No weather service selected"));
 
     weather_set_service(WX_SVC_METNO);
     CHECK(!weather_fahrenheit());
     g_fake_wifi_state = HAL_WIFI_READY;
     CHECK_EQ(get("America/New_York", false), WEATHER_FAILED);
-    CHECK(!strcmp(g_w.error, "Wi-Fi is not connected"));
+    CHECK(!strcmp(g_w.error, "Not connected to Wi-Fi"));
     g_fake_wifi_state = HAL_WIFI_CONNECTED;
 
     /* MET Norway */
@@ -680,13 +680,13 @@ static void test_service(void)
     /* keyed services */
     weather_set_service(WX_SVC_OWM);
     CHECK_EQ(get("Europe/London", false), WEATHER_FAILED);
-    CHECK(!strcmp(g_w.error, "No OpenWeatherMap key set"));
+    CHECK(!strcmp(g_w.error, "No OpenWeatherMap key"));
     CHECK(g_w.have); /* the old forecast stays */
     weather_set_key(WX_SVC_OWM, " wrongkey ");
     weather_key(WX_SVC_OWM, req, sizeof(req));
     CHECK(!strcmp(req, "wrongkey"));
     CHECK_EQ(get("Europe/London", false), WEATHER_FAILED);
-    CHECK(!strcmp(g_w.error, "The service refused the key"));
+    CHECK(!strcmp(g_w.error, "The service rejected the key"));
     weather_set_key(WX_SVC_OWM, "simkey");
     cmd("reset-counts", NULL, NULL);
     CHECK_EQ(get("Europe/London", false), WEATHER_DONE);

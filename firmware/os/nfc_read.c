@@ -490,20 +490,20 @@ const char *nfc_error_text(int rc)
 {
     switch (rc) {
     case NFC_E_NONE:
-        return "No tag was found.";
+        return "No tag found.";
     case NFC_E_LOST:
     case HAL_NFC_E_TIMEOUT:
     case HAL_NFC_E_CRC:
-        return "The tag moved away. Hold it still and try again.";
+        return "The tag moved. Hold it still and try again.";
     case NFC_E_TYPE:
-        return "This kind of tag cannot be written this way.";
+        return "This type of tag can't be written.";
     case NFC_E_FULL:
-        return "The data does not fit on this tag.";
+        return "The data doesn't fit on this tag.";
     case NFC_E_LOCKED:
-        return "The tag is read-only.";
+        return "This tag is read-only.";
     case HAL_NFC_E_NOCHIP:
         return "This device doesn't have NFC.";
     default:
-        return "The tag did not answer as expected.";
+        return "The tag didn't respond as expected.";
     }
 }

@@ -43,7 +43,7 @@ static bool download(const dbk_sub_t *s, char *err, int errcap)
     bool ok = false;
     if (!store_get(g, s->url, NULL, 0, part, DBK_SUB_FILE_MAX)) {
         snprintf(err, (size_t)errcap, "%s",
-                 hal_wifi_state() != HAL_WIFI_CONNECTED ? tr("Wi-Fi is not connected.")
+                 hal_wifi_state() != HAL_WIFI_CONNECTED ? tr("Not connected to Wi-Fi.")
                                                          : tr("That address isn't valid."));
         goto out;
     }

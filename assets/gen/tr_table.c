@@ -1484,6 +1484,15 @@ const char tr_text[] =
     "Alarmy\0"
     "\xd0\x91\xd1\x83\xd0\xb4\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb8\xd0\xba\xd0\xb8\0"
     "\xce\x9e\xcf\x85\xcf\x80\xce\xbd\xce\xb7\xcf\x84\xce\xae\xcf\x81\xce\xb9\xce\xb1\0"
+    "Sonidos de alerta\0"
+    "Sons d'alerte\0"
+    "Hinweist\xc3\xb6ne\0"
+    "\xe9\x80\x9a\xe7\x9f\xa5\xe9\x9f\xb3\0"
+    "Suoni di avviso\0"
+    "Sons de alerta\0"
+    "D\xc5\xbawi\xc4\x99ki alert\xc3\xb3w\0"
+    "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xb8 \xd1\x81\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd1\x89\xd0\xb5\xd0\xbd\xd1\x8c\0"
+    "\xce\x89\xcf\x87\xce\xbf\xce\xb9 \xce\xb5\xce\xb9\xce\xb4\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xce\xb5\xcf\x89\xce\xbd\0"
     "Aviso:\0"
     "Alerte :\0"
     "Hinweis:\0"
@@ -1533,6 +1542,60 @@ const char tr_text[] =
     "Zezw\xc3\xb3l\0"
     "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8\0"
     "\xce\x91\xcf\x80\xce\xbf\xce\xb4\xce\xbf\xcf\x87\xce\xae\0"
+    "\xc2\xbfPermitir que %s se conecte a dispositivos Bluetooth cercanos, como sensores? Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
+    "Autoriser %s \xc3\xa0 se connecter aux appareils Bluetooth \xc3\xa0 proximit\xc3\xa9, comme des capteurs ? Vous pourrez changer cela dans ses Infos.\0"
+    "%s erlauben, sich mit Bluetooth-Ger\xc3\xa4ten in der N\xc3\xa4he wie Sensoren zu verbinden? Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
+    "%s\xe3\x81\xab\xe8\xbf\x91\xe3\x81\x8f\xe3\x81\xae\x42luetooth\xe3\x83\x87\xe3\x83\x90\xe3\x82\xa4\xe3\x82\xb9\xef\xbc\x88\xe3\x82\xbb\xe3\x83\xb3\xe3\x82\xb5\xe3\x83\xbc\xe3\x81\xaa\xe3\x81\xa9\xef\xbc\x89\xe3\x81\xb8\xe3\x81\xae\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di connettersi a dispositivi Bluetooth vicini, come sensori? Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app.\0"
+    "Permitir que %s se conecte a dispositivos Bluetooth pr\xc3\xb3ximos, como sensores? Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na \xc5\x82\xc4\x85\x63zenie z pobliskimi urz\xc4\x85\x64zeniami Bluetooth, np. czujnikami? Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd0\xbf\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f \xd0\xb4\xd0\xbe \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x97\xd0\xb2 Bluetooth \xd0\xbf\xd0\xbe\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xb7\xd1\x83, \xd1\x8f\xd0\xba-\xd0\xbe\xd1\x82 \xd0\xb4\xd0\xb0\xd1\x82\xd1\x87\xd0\xb8\xd0\xba\xd1\x96\xd0\xb2? \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xcf\x83\xcf\x85\xce\xbd\xce\xb4\xce\xad\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xce\xb5 \xce\xba\xce\xbf\xce\xbd\xcf\x84\xce\xb9\xce\xbd\xce\xad\xcf\x82 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xce\xad\xcf\x82 Bluetooth, \xcf\x8c\xcf\x80\xcf\x89\xcf\x82 \xce\xb1\xce\xb9\xcf\x83\xce\xb8\xce\xb7\xcf\x84\xce\xae\xcf\x81\xce\xb5\xcf\x82; \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82.\0"
+    "\xc2\xbfPermitir que %s lea y cambie tu calendario, contactos, tareas y gastos? Podr\xc3\xad\x61 compartirlos. Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
+    "Autoriser %s \xc3\xa0 lire et modifier votre agenda, vos contacts, t\xc3\xa2\x63hes et d\xc3\xa9penses ? Elle pourrait les partager. Vous pourrez changer cela dans ses Infos.\0"
+    "%s erlauben, Kalender, Kontakte, Aufgaben und Ausgaben zu lesen und zu \xc3\xa4ndern? Die App k\xc3\xb6nnte sie weitergeben. Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
+    "%s\xe3\x81\xab\xe4\xba\x88\xe5\xae\x9a\xe8\xa1\xa8\xe3\x80\x81\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x80\x81ToDo\xe3\x80\x81\xe7\xb5\x8c\xe8\xb2\xbb\xe3\x81\xae\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe3\x81\xa8\xe5\xa4\x89\xe6\x9b\xb4\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\x85\xb1\xe6\x9c\x89\xe3\x81\x95\xe3\x82\x8c\xe3\x82\x8b\xe5\x8f\xaf\xe8\x83\xbd\xe6\x80\xa7\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di leggere e modificare calendario, contatti, attivit\xc3\xa0 e spese? Potrebbe condividerli. Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app.\0"
+    "Permitir que %s leia e altere sua agenda, contatos, tarefas e despesas? Ele poderia compartilh\xc3\xa1-los. Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na odczyt i zmian\xc4\x99 kalendarza, kontakt\xc3\xb3w, zada\xc5\x84 i wydatk\xc3\xb3w? Mo\xc5\xbc\x65 je udost\xc4\x99pni\xc4\x87. Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xb9 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd1\x8e\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xba\xd0\xb0\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb0\xd1\x80, \xd0\xba\xd0\xbe\xd0\xbd\xd1\x82\xd0\xb0\xd0\xba\xd1\x82\xd0\xb8, \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8 \xd1\x82\xd0\xb0 \xd0\xb2\xd0\xb8\xd1\x82\xd1\x80\xd0\xb0\xd1\x82\xd0\xb8? \xd0\x9f\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb0 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xb5 \xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xb4\xd1\x96\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f. \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xce\xb4\xce\xb9\xce\xb1\xce\xb2\xce\xac\xce\xb6\xce\xb5\xce\xb9 \xce\xba\xce\xb1\xce\xb9 \xce\xbd\xce\xb1 \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xb6\xce\xb5\xce\xb9 \xce\xb7\xce\xbc\xce\xb5\xcf\x81\xce\xbf\xce\xbb\xcf\x8c\xce\xb3\xce\xb9\xce\xbf, \xce\xb5\xcf\x80\xce\xb1\xcf\x86\xce\xad\xcf\x82, \xce\xb5\xcf\x81\xce\xb3\xce\xb1\xcf\x83\xce\xaf\xce\xb5\xcf\x82 \xce\xba\xce\xb1\xce\xb9 \xce\xad\xce\xbe\xce\xbf\xce\xb4\xce\xb1; \xce\x8a\xcf\x83\xcf\x89\xcf\x82 \xcf\x84\xce\xb1 \xce\xbc\xce\xbf\xce\xb9\xcf\x81\xce\xb1\xcf\x83\xcf\x84\xce\xb5\xce\xaf. \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82.\0"
+    "\xc2\xbfPermitir que %s lea tus rutas GPS? Muestran d\xc3\xb3nde has estado. Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
+    "Autoriser %s \xc3\xa0 lire vos parcours GPS ? Ils montrent o\xc3\xb9 vous \xc3\xaates all\xc3\xa9. Vous pourrez changer cela dans ses Infos.\0"
+    "%s erlauben, Ihre GPS-Routen zu lesen? Sie zeigen, wo Sie waren. Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
+    "%s\xe3\x81\xabGPS\xe3\x81\xae\xe8\xbb\x8c\xe8\xb7\xa1\xe3\x81\xae\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe8\xa1\x8c\xe3\x81\xa3\xe3\x81\x9f\xe5\xa0\xb4\xe6\x89\x80\xe3\x81\x8c\xe3\x82\x8f\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di leggere i tuoi percorsi GPS? Mostrano dove sei stato. Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app.\0"
+    "Permitir que %s leia seus trajetos de GPS? Eles mostram onde voc\xc3\xaa esteve. Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na odczyt tras GPS? Pokazuj\xc4\x85, gdzie by\xc5\x82\x65\xc5\x9b. Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xb2\xd0\xb0\xd1\x88\xd1\x96 GPS-\xd1\x82\xd1\x80\xd0\xb5\xd0\xba\xd0\xb8? \xd0\x92\xd0\xbe\xd0\xbd\xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd1\x83\xd1\x8e\xd1\x82\xd1\x8c, \xd0\xb4\xd0\xb5 \xd0\xb2\xd0\xb8 \xd0\xb1\xd1\x83\xd0\xbb\xd0\xb8. \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xce\xb4\xce\xb9\xce\xb1\xce\xb2\xce\xac\xce\xb6\xce\xb5\xce\xb9 \xcf\x84\xce\xb9\xcf\x82 \xce\xb4\xce\xb9\xce\xb1\xce\xb4\xcf\x81\xce\xbf\xce\xbc\xce\xad\xcf\x82 GPS; \xce\x94\xce\xb5\xce\xaf\xcf\x87\xce\xbd\xce\xbf\xcf\x85\xce\xbd \xcf\x80\xce\xbf\xcf\x8d \xce\xad\xcf\x87\xce\xb5\xcf\x84\xce\xb5 \xcf\x80\xce\xac\xce\xb5\xce\xb9. \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82.\0"
+    "\xc2\xbfPermitir que %s se ejecute brevemente en segundo plano mientras Almanac est\xc3\xa1 apagado? Usa un poco de bater\xc3\xad\x61. Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
+    "Autoriser %s \xc3\xa0 s'ex\xc3\xa9\x63uter bri\xc3\xa8vement en arri\xc3\xa8re-plan quand Almanac est \xc3\xa9teint ? Cela utilise un peu de batterie. Vous pourrez changer cela dans ses Infos.\0"
+    "%s erlauben, kurz im Hintergrund zu laufen, w\xc3\xa4hrend Almanac aus ist? Das verbraucht etwas Akku. Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
+    "Almanac\xe3\x81\x8c\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xae\xe9\x96\x93\xe3\x80\x81%s\xe3\x81\x8c\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xb0\xe3\x83\xa9\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x89\xe3\x81\xa7\xe7\x9f\xad\xe6\x99\x82\xe9\x96\x93\xe5\x8b\x95\xe4\xbd\x9c\xe3\x81\x99\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe3\x83\x90\xe3\x83\x83\xe3\x83\x86\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\x92\xe5\xb0\x91\xe3\x81\x97\xe4\xbd\xbf\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di funzionare brevemente in background mentre Almanac \xc3\xa8 spento? Usa un po' di batteria. Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app.\0"
+    "Permitir que %s funcione brevemente em segundo plano com o Almanac desligado? Isso usa um pouco de bateria. Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na kr\xc3\xb3tkie dzia\xc5\x82\x61nie w tle, gdy Almanac jest wy\xc5\x82\xc4\x85\x63zony? Zu\xc5\xbcywa to troch\xc4\x99 baterii. Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd0\xbd\xd0\xb5\xd0\xbd\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb3\xd0\xbe \xd0\xbf\xd1\x80\xd0\xb0\xd1\x86\xd1\x8e\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x83 \xd1\x84\xd0\xbe\xd0\xbd\xd1\x96, \xd0\xba\xd0\xbe\xd0\xbb\xd0\xb8 Almanac \xd0\xb2\xd0\xb8\xd0\xbc\xd0\xba\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe? \xd0\xa6\xd0\xb5 \xd1\x82\xd1\x80\xd0\xbe\xd1\x85\xd0\xb8 \xd0\xb2\xd0\xb8\xd1\x82\xd1\x80\xd0\xb0\xd1\x87\xd0\xb0\xd1\x94 \xd0\xb1\xd0\xb0\xd1\x82\xd0\xb0\xd1\x80\xd0\xb5\xd1\x8e. \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xce\xb5\xce\xba\xcf\x84\xce\xb5\xce\xbb\xce\xb5\xce\xaf\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xcf\x8d\xce\xbd\xcf\x84\xce\xbf\xce\xbc\xce\xb1 \xcf\x83\xcf\x84\xce\xbf \xcf\x80\xce\xb1\xcf\x81\xce\xb1\xcf\x83\xce\xba\xce\xae\xce\xbd\xce\xb9\xce\xbf \xcf\x8c\xcf\x84\xce\xb1\xce\xbd \xcf\x84\xce\xbf Almanac \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x83\xce\xb2\xce\xb7\xcf\x83\xcf\x84\xcf\x8c; \xce\x9a\xce\xb1\xcf\x84\xce\xb1\xce\xbd\xce\xb1\xce\xbb\xcf\x8e\xce\xbd\xce\xb5\xce\xb9 \xce\xbb\xce\xaf\xce\xb3\xce\xb7 \xce\xbc\xcf\x80\xce\xb1\xcf\x84\xce\xb1\xcf\x81\xce\xaf\xce\xb1. \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82.\0"
+    "\xc2\xbfPermitir que %s muestre iconos junto a la bater\xc3\xad\x61 y el Wi-Fi en la pantalla de inicio? Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app y en Botones r\xc3\xa1pidos.\0"
+    "Autoriser %s \xc3\xa0 afficher des ic\xc3\xb4nes \xc3\xa0 c\xc3\xb4t\xc3\xa9 de la batterie et du Wi-Fi sur l'\xc3\xa9\x63ran d'accueil ? Vous pourrez changer cela dans ses Infos et dans Boutons rapides.\0"
+    "%s erlauben, Symbole neben Akku und WLAN auf dem Startbildschirm anzuzeigen? Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App und unter Schnelltasten \xc3\xa4ndern.\0"
+    "%s\xe3\x81\xab\xe3\x83\x9b\xe3\x83\xbc\xe3\x83\xa0\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\xae\xe3\x83\x90\xe3\x83\x83\xe3\x83\x86\xe3\x83\xaa\xe3\x83\xbc\xe3\x81\xa8Wi-Fi\xe3\x81\xae\xe6\xa8\xaa\xe3\x81\xb8\xe3\x81\xae\xe3\x82\xa2\xe3\x82\xa4\xe3\x82\xb3\xe3\x83\xb3\xe8\xa1\xa8\xe7\xa4\xba\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\xa8\xe3\x82\xaf\xe3\x82\xa4\xe3\x83\x83\xe3\x82\xaf\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di mostrare icone accanto a batteria e Wi-Fi nella schermata Home? Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app e in Pulsanti rapidi.\0"
+    "Permitir que %s mostre \xc3\xad\x63ones ao lado da bateria e do Wi-Fi na tela inicial? Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app e em Bot\xc3\xb5\x65s r\xc3\xa1pidos.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na pokazywanie ikon obok baterii i Wi-Fi na ekranie g\xc5\x82\xc3\xb3wnym? Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji i w Szybkich przyciskach.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd1\x83\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xb7\xd0\xbd\xd0\xb0\xd1\x87\xd0\xba\xd0\xb8 \xd0\xb1\xd1\x96\xd0\xbb\xd1\x8f \xd0\xb1\xd0\xb0\xd1\x82\xd0\xb0\xd1\x80\xd0\xb5\xd1\x97 \xd0\xb9 Wi-Fi \xd0\xbd\xd0\xb0 \xd0\xb3\xd0\xbe\xd0\xbb\xd0\xbe\xd0\xb2\xd0\xbd\xd0\xbe\xd0\xbc\xd1\x83 \xd0\xb5\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd\xd1\x96? \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8 \xd1\x82\xd0\xb0 \xd1\x83 \xd0\xa8\xd0\xb2\xd0\xb8\xd0\xb4\xd0\xba\xd0\xb8\xd1\x85 \xd0\xba\xd0\xbd\xd0\xbe\xd0\xbf\xd0\xba\xd0\xb0\xd1\x85.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xce\xb5\xce\xbc\xcf\x86\xce\xb1\xce\xbd\xce\xaf\xce\xb6\xce\xb5\xce\xb9 \xce\xb5\xce\xb9\xce\xba\xce\xbf\xce\xbd\xce\xaf\xce\xb4\xce\xb9\xce\xb1 \xce\xb4\xce\xaf\xcf\x80\xce\xbb\xce\xb1 \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xbc\xcf\x80\xce\xb1\xcf\x84\xce\xb1\xcf\x81\xce\xaf\xce\xb1 \xce\xba\xce\xb1\xce\xb9 \xcf\x84\xce\xbf Wi-Fi \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xb1\xcf\x81\xcf\x87\xce\xb9\xce\xba\xce\xae \xce\xbf\xce\xb8\xcf\x8c\xce\xbd\xce\xb7; \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82 \xce\xba\xce\xb1\xce\xb9 \xcf\x83\xcf\x84\xce\xb1 \xce\x93\xcf\x81\xce\xae\xce\xb3\xce\xbf\xcf\x81\xce\xb1 \xce\xba\xce\xbf\xcf\x85\xce\xbc\xcf\x80\xce\xb9\xce\xac.\0"
+    "\xc2\xbfPermitir que %s use el micr\xc3\xb3\x66ono mientras est\xc3\xa1 abierta? Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
+    "Autoriser %s \xc3\xa0 utiliser le micro lorsqu'elle est ouverte ? Vous pourrez changer cela dans ses Infos.\0"
+    "%s erlauben, das Mikrofon zu nutzen, solange die App ge\xc3\xb6\x66\x66net ist? Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
+    "%s\xe3\x81\xab\xe3\x80\x81\xe9\x96\x8b\xe3\x81\x84\xe3\x81\xa6\xe3\x81\x84\xe3\x82\x8b\xe9\x96\x93\xe3\x81\xae\xe3\x83\x9e\xe3\x82\xa4\xe3\x82\xaf\xe3\x81\xae\xe4\xbd\xbf\xe7\x94\xa8\xe3\x82\x92\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\xbe\x8c\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe6\x83\x85\xe5\xa0\xb1\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Consentire a %s di usare il microfono mentre \xc3\xa8 aperta? Puoi cambiarlo pi\xc3\xb9 tardi nelle Info dell'app.\0"
+    "Permitir que %s use o microfone enquanto estiver aberto? Voc\xc3\xaa pode mudar isso depois nas Informa\xc3\xa7\xc3\xb5\x65s do app.\0"
+    "Zezwoli\xc4\x87 aplikacji %s na u\xc5\xbcywanie mikrofonu, gdy jest otwarta? Mo\xc5\xbc\x65sz to p\xc3\xb3\xc5\xbaniej zmieni\xc4\x87 w Informacjach aplikacji.\0"
+    "\xd0\x94\xd0\xbe\xd0\xb7\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb8\xd1\x82\xd0\xb8 %s \xd0\xb2\xd0\xb8\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xbe\xd0\xb2\xd1\x83\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xbc\xd1\x96\xd0\xba\xd1\x80\xd0\xbe\xd1\x84\xd0\xbe\xd0\xbd, \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb8 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xba\xd1\x80\xd0\xb8\xd1\x82\xd0\xb0? \xd0\xa6\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd1\x96\xd0\xb7\xd0\xbd\xd1\x96\xd1\x88\xd0\xb5 \xd0\xb2 \xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x97 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8.\0"
+    "\xce\x9d\xce\xb1 \xce\xb5\xcf\x80\xce\xb9\xcf\x84\xcf\x81\xce\xb1\xcf\x80\xce\xb5\xce\xaf \xcf\x83\xcf\x84\xce\xbf %s \xce\xbd\xce\xb1 \xcf\x87\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xb5\xce\xaf \xcf\x84\xce\xbf \xce\xbc\xce\xb9\xce\xba\xcf\x81\xcf\x8c\xcf\x86\xcf\x89\xce\xbd\xce\xbf \xcf\x8c\xcf\x83\xce\xbf \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb1\xce\xbd\xce\xbf\xce\xb9\xcf\x87\xcf\x84\xcf\x8c; \xce\x9c\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xce\xbd\xce\xb1 \xcf\x84\xce\xbf \xce\xb1\xce\xbb\xce\xbb\xce\xac\xce\xbe\xce\xb5\xcf\x84\xce\xb5 \xce\xb1\xcf\x81\xce\xb3\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82.\0"
     "\xc2\xbfPermitir que %s use la red? Podr\xc3\xa1 enviar y recibir datos por internet. Puedes cambiarlo m\xc3\xa1s tarde en la Informaci\xc3\xb3n de la app.\0"
     "Autoriser %s \xc3\xa0 utiliser le r\xc3\xa9seau ? L'app pourra envoyer et recevoir des donn\xc3\xa9\x65s sur Internet. Vous pourrez changer cela dans ses Infos.\0"
     "%s die Netzwerknutzung erlauben? Die App kann dann Daten \xc3\xbc\x62\x65r das Internet senden und empfangen. Sie k\xc3\xb6nnen das sp\xc3\xa4ter in den Infos der App \xc3\xa4ndern.\0"
@@ -2100,6 +2163,15 @@ const char tr_text[] =
     "Bateria na pasku tytu\xc5\x82u\0"
     "\xd0\x91\xd0\xb0\xd1\x82\xd0\xb0\xd1\x80\xd0\xb5\xd1\x8f \xd0\xb2 \xd1\x80\xd1\x8f\xd0\xb4\xd0\xba\xd1\x83 \xd0\xb7\xd0\xb0\xd0\xb3\xd0\xbe\xd0\xbb\xd0\xbe\xd0\xb2\xd0\xba\xd0\xb0\0"
     "\xce\x9c\xcf\x80\xce\xb1\xcf\x84\xce\xb1\xcf\x81\xce\xaf\xce\xb1 \xcf\x83\xcf\x84\xce\xb7 \xce\xb3\xcf\x81\xce\xb1\xce\xbc\xce\xbc\xce\xae \xcf\x84\xce\xaf\xcf\x84\xce\xbb\xce\xbf\xcf\x85\0"
+    "Duraci\xc3\xb3n de la bater\xc3\xad\x61\0"
+    "Autonomie\0"
+    "Akkulaufzeit\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x83\x86\xe3\x83\xaa\xe3\x83\xbc\xe9\xa7\x86\xe5\x8b\x95\xe6\x99\x82\xe9\x96\x93\0"
+    "Durata batteria\0"
+    "Dura\xc3\xa7\xc3\xa3o da bateria\0"
+    "Czas pracy baterii\0"
+    "\xd0\xa2\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb0\xd0\xbb\xd1\x96\xd1\x81\xd1\x82\xd1\x8c \xd1\x80\xd0\xbe\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb8 \xd0\xb1\xd0\xb0\xd1\x82\xd0\xb0\xd1\x80\xd0\xb5\xd1\x97\0"
+    "\xce\x94\xce\xb9\xce\xac\xcf\x81\xce\xba\xce\xb5\xce\xb9\xce\xb1 \xce\xbc\xcf\x80\xce\xb1\xcf\x84\xce\xb1\xcf\x81\xce\xaf\xce\xb1\xcf\x82\0"
     "Bater\xc3\xad\x61 baja. Conecta el cargador pronto.\0"
     "Batterie faible. Branchez bient\xc3\xb4t le chargeur.\0"
     "Akku schwach. Bald das Ladeger\xc3\xa4t anschlie\xc3\x9f\x65n.\0"
@@ -2250,6 +2322,15 @@ const char tr_text[] =
     "Bluetooth jest wy\xc5\x82\xc4\x85\x63zony.\0"
     "Bluetooth \xd0\xb2\xd0\xb8\xd0\xbc\xd0\xba\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe.\0"
     "\xce\xa4\xce\xbf Bluetooth \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xcf\x83\xcf\x84\xcf\x8c.\0"
+    "El Bluetooth est\xc3\xa1 desactivado. \xc2\xbf\x41\x63tivarlo para buscar dispositivos?\0"
+    "Le Bluetooth est d\xc3\xa9sactiv\xc3\xa9. L'activer pour rechercher des appareils ?\0"
+    "Bluetooth ist aus. Einschalten, um nach Ger\xc3\xa4ten zu suchen?\0"
+    "Bluetooth\xe3\x81\x8c\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe3\x83\x87\xe3\x83\x90\xe3\x82\xa4\xe3\x82\xb9\xe3\x82\x92\xe6\x8e\xa2\xe3\x81\x99\xe3\x81\x9f\xe3\x82\x81\xe3\x81\xab\xe3\x82\xaa\xe3\x83\xb3\xe3\x81\xab\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
+    "Il Bluetooth \xc3\xa8 disattivato. Attivarlo per cercare dispositivi?\0"
+    "O Bluetooth est\xc3\xa1 desligado. Ligar para procurar dispositivos?\0"
+    "Bluetooth jest wy\xc5\x82\xc4\x85\x63zony. W\xc5\x82\xc4\x85\x63zy\xc4\x87, aby szuka\xc4\x87 urz\xc4\x85\x64ze\xc5\x84?\0"
+    "Bluetooth \xd0\xb2\xd0\xb8\xd0\xbc\xd0\xba\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe. \xd0\xa3\xd0\xb2\xd1\x96\xd0\xbc\xd0\xba\xd0\xbd\xd1\x83\xd1\x82\xd0\xb8 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbf\xd0\xbe\xd1\x88\xd1\x83\xd0\xba\xd1\x83 \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x97\xd0\xb2?\0"
+    "\xce\xa4\xce\xbf Bluetooth \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb1\xce\xbd\xce\xb5\xce\xbd\xce\xb5\xcf\x81\xce\xb3\xcf\x8c. \xce\x95\xce\xbd\xce\xb5\xcf\x81\xce\xb3\xce\xbf\xcf\x80\xce\xbf\xce\xaf\xce\xb7\xcf\x83\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xce\xbd\xce\xb1\xce\xb6\xce\xae\xcf\x84\xce\xb7\xcf\x83\xce\xb7 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xcf\x8e\xce\xbd;\0"
     "El Bluetooth est\xc3\xa1 desactivado. \xc2\xbf\x41\x63tivarlo para enviar?\0"
     "Le Bluetooth est d\xc3\xa9sactiv\xc3\xa9. L'activer pour envoyer ?\0"
     "Bluetooth ist aus. Zum Senden einschalten?\0"
@@ -2589,6 +2670,24 @@ const char tr_text[] =
     "Nie mo\xc5\xbcna przenie\xc5\x9b\xc4\x87 folderu do niego samego.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd0\xb8 \xd1\x82\xd0\xb5\xd0\xba\xd1\x83 \xd0\xb2 \xd1\x81\xd0\xb0\xd0\xbc\xd1\x83 \xd1\x81\xd0\xb5\xd0\xb1\xd0\xb5.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xbc\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf \xce\xbd\xce\xb1 \xce\xbc\xce\xb5\xcf\x84\xce\xb1\xce\xba\xce\xb9\xce\xbd\xce\xb7\xce\xb8\xce\xb5\xce\xaf \xcf\x86\xce\xac\xce\xba\xce\xb5\xce\xbb\xce\xbf\xcf\x82 \xce\xbc\xce\xad\xcf\x83\xce\xb1 \xcf\x83\xcf\x84\xce\xbf\xce\xbd \xce\xb5\xce\xb1\xcf\x85\xcf\x84\xcf\x8c \xcf\x84\xce\xbf\xcf\x85.\0"
+    "No se puede abrir la bandeja de entrada del servidor\0"
+    "Impossible d'ouvrir la bo\xc3\xaete de r\xc3\xa9\x63\x65ption sur le serveur\0"
+    "Posteingang auf dem Server kann nicht ge\xc3\xb6\x66\x66net werden\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xae\xe5\x8f\x97\xe4\xbf\xa1\xe3\x83\x88\xe3\x83\xac\xe3\x82\xa4\xe3\x82\x92\xe9\x96\x8b\xe3\x81\x91\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Impossibile aprire la posta in arrivo sul server\0"
+    "N\xc3\xa3o \xc3\xa9 poss\xc3\xadvel abrir a Caixa de entrada no servidor\0"
+    "Nie mo\xc5\xbcna otworzy\xc4\x87 skrzynki odbiorczej na serwerze\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb2\xd1\x96\xd0\xb4\xd0\xba\xd1\x80\xd0\xb8\xd1\x82\xd0\xb8 \xc2\xab\xd0\x92\xd1\x85\xd1\x96\xd0\xb4\xd0\xbd\xd1\x96\xc2\xbb \xd0\xbd\xd0\xb0 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd1\x96\0"
+    "\xce\x91\xce\xb4\xcf\x85\xce\xbd\xce\xb1\xce\xbc\xce\xaf\xce\xb1 \xce\xb1\xce\xbd\xce\xbf\xce\xaf\xce\xb3\xce\xbc\xce\xb1\xcf\x84\xce\xbf\xcf\x82 \xcf\x84\xcf\x89\xce\xbd \xce\x95\xce\xb9\xcf\x83\xce\xb5\xcf\x81\xcf\x87\xce\xbf\xce\xbc\xce\xad\xce\xbd\xcf\x89\xce\xbd \xcf\x83\xcf\x84\xce\xbf\xce\xbd \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\0"
+    "No se puede acceder al servidor\0"
+    "Impossible de joindre le serveur\0"
+    "Server nicht erreichbar\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Impossibile raggiungere il server\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel acessar o servidor\0"
+    "Nie mo\xc5\xbcna po\xc5\x82\xc4\x85\x63zy\xc4\x87 si\xc4\x99 z serwerem\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb7\xd0\xb2'\xd1\x8f\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f \xd1\x96\xd0\xb7 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xbe\xd0\xbc\0"
+    "\xce\x91\xce\xb4\xcf\x85\xce\xbd\xce\xb1\xce\xbc\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xcf\x8c\xcf\x83\xce\xb2\xce\xb1\xcf\x83\xce\xb7\xcf\x82 \xcf\x83\xcf\x84\xce\xbf\xce\xbd \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\0"
     "No se puede leer el archivo.\0"
     "Impossible de lire le fichier.\0"
     "Datei kann nicht gelesen werden.\0"
@@ -2607,6 +2706,15 @@ const char tr_text[] =
     "Nie mo\xc5\xbcna nagrywa\xc4\x87.\0"
     "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xbe \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb0\xd1\x82\xd0\xb8.\0"
     "\xce\x91\xce\xb4\xcf\x85\xce\xbd\xce\xb1\xce\xbc\xce\xaf\xce\xb1 \xce\xb5\xce\xb3\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xae\xcf\x82.\0"
+    "No se puede escribir en la tarjeta SD\0"
+    "Impossible d'\xc3\xa9\x63rire sur la carte SD\0"
+    "Schreiben auf die SD-Karte nicht m\xc3\xb6glich\0"
+    "SD\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe6\x9b\xb8\xe3\x81\x8d\xe8\xbe\xbc\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Impossibile scrivere sulla scheda SD\0"
+    "N\xc3\xa3o \xc3\xa9 poss\xc3\xadvel gravar no cart\xc3\xa3o SD\0"
+    "Nie mo\xc5\xbcna zapisa\xc4\x87 na karcie SD\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xbd\xd0\xb0 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83\0"
+    "\xce\x91\xce\xb4\xcf\x8d\xce\xbd\xce\xb1\xcf\x84\xce\xb7 \xce\xb7 \xce\xb5\xce\xb3\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xae \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD\0"
     "No se puede escribir en la tarjeta SD.\0"
     "Impossible d'\xc3\xa9\x63rire sur la carte SD.\0"
     "Auf die SD-Karte kann nicht geschrieben werden.\0"
@@ -2766,6 +2874,15 @@ const char tr_text[] =
     "Punkt centralny\0"
     "\xd0\xa6\xd0\xb5\xd0\xbd\xd1\x82\xd1\x80\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb0 \xd1\x82\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\0"
     "\xce\x9a\xce\xb5\xce\xbd\xcf\x84\xcf\x81\xce\xb9\xce\xba\xcf\x8c \xcf\x83\xce\xb7\xce\xbc\xce\xb5\xce\xaf\xce\xbf\0"
+    "El certificado caduc\xc3\xb3 o el reloj del dispositivo est\xc3\xa1 mal\0"
+    "Certificat expir\xc3\xa9, ou l'horloge de l'appareil est incorrecte\0"
+    "Zertifikat abgelaufen oder die Uhr des Ger\xc3\xa4ts geht falsch\0"
+    "\xe8\xa8\xbc\xe6\x98\x8e\xe6\x9b\xb8\xe3\x81\xae\xe6\x9c\x9f\xe9\x99\x90\xe5\x88\x87\xe3\x82\x8c\xe3\x81\x8b\xe3\x80\x81\xe3\x83\x87\xe3\x83\x90\xe3\x82\xa4\xe3\x82\xb9\xe3\x81\xae\xe6\x99\x82\xe8\xa8\x88\xe3\x81\x8c\xe3\x81\x9a\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\0"
+    "Certificato scaduto o orologio del dispositivo errato\0"
+    "Certificado expirado ou o rel\xc3\xb3gio do aparelho est\xc3\xa1 errado\0"
+    "Certyfikat wygas\xc5\x82 lub zegar urz\xc4\x85\x64zenia jest b\xc5\x82\xc4\x99\x64ny\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd1\x82\xd0\xb8\xd1\x84\xd1\x96\xd0\xba\xd0\xb0\xd1\x82 \xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbe \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xb3\xd0\xbe\xd0\xb4\xd0\xb8\xd0\xbd\xd0\xbd\xd0\xb8\xd0\xba \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x8e \xd0\xbd\xd0\xb5\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb8\xd0\xb9\0"
+    "\xce\xa4\xce\xbf \xcf\x80\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xb7\xcf\x84\xce\xb9\xce\xba\xcf\x8c \xce\xad\xce\xbb\xce\xb7\xce\xbe\xce\xb5 \xce\xae \xcf\x84\xce\xbf \xcf\x81\xce\xbf\xce\xbb\xcf\x8c\xce\xb9 \xcf\x84\xce\xb7\xcf\x82 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xce\xae\xcf\x82 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xbb\xce\xac\xce\xb8\xce\xbf\xcf\x82\0"
     "Cambiar\0"
     "Changer\0"
     "\xc3\x84ndern\0"
@@ -2801,6 +2918,15 @@ const char tr_text[] =
     "Zmie\xc5\x84...\0"
     "\xd0\x97\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb8...\0"
     "\xce\x91\xce\xbb\xce\xbb\xce\xb1\xce\xb3\xce\xae...\0"
+    "Cambios no guardados\0"
+    "Modifications non enregistr\xc3\xa9\x65s\0"
+    "\xc3\x84nderungen nicht gespeichert\0"
+    "\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xaf\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Modifiche non salvate\0"
+    "Altera\xc3\xa7\xc3\xb5\x65s n\xc3\xa3o salvas\0"
+    "Zmiany niezapisane\0"
+    "\xd0\x97\xd0\xbc\xd1\x96\xd0\xbd\xd0\xb8 \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbe\0"
+    "\xce\x9f\xce\xb9 \xce\xb1\xce\xbb\xce\xbb\xce\xb1\xce\xb3\xce\xad\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x8d\xcf\x84\xce\xb7\xce\xba\xce\xb1\xce\xbd\0"
     "Cap\xc3\xadtulos\0"
     "Chapitres\0"
     "Kapitel\0"
@@ -2906,6 +3032,15 @@ const char tr_text[] =
     "Zaznacz kalendarze do wy\xc5\x9bwietlenia. Przytrzymaj jeden, aby zobaczy\xc4\x87 wi\xc4\x99\x63\x65j.\0"
     "\xd0\x9f\xd0\xbe\xd0\xb7\xd0\xbd\xd0\xb0\xd1\x87\xd1\x82\xd0\xb5 \xd0\xba\xd0\xb0\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb0\xd1\x80\xd1\x96 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd1\x83. \xd0\xa3\xd1\x82\xd1\x80\xd0\xb8\xd0\xbc\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbe\xd0\xb4\xd0\xb8\xd0\xbd \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x96\xd0\xbd\xd1\x88\xd0\xb8\xd1\x85 \xd0\xb4\xd1\x96\xd0\xb9.\0"
     "\xce\x95\xcf\x80\xce\xb9\xce\xbb\xce\xad\xce\xbe\xcf\x84\xce\xb5 \xcf\x84\xce\xb1 \xce\xb7\xce\xbc\xce\xb5\xcf\x81\xce\xbf\xce\xbb\xcf\x8c\xce\xb3\xce\xb9\xce\xb1 \xcf\x80\xcf\x81\xce\xbf\xcf\x82 \xce\xb5\xce\xbc\xcf\x86\xce\xac\xce\xbd\xce\xb9\xcf\x83\xce\xb7. \xce\x9a\xcf\x81\xce\xb1\xcf\x84\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xad\xce\xbd\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xcf\x80\xce\xb5\xcf\x81\xce\xb9\xcf\x83\xcf\x83\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb1.\0"
+    "Comprobando %s...\0"
+    "V\xc3\xa9rification de %s...\0"
+    "%s wird gepr\xc3\xbc\x66t...\0"
+    "%s\xe3\x82\x92\xe7\xa2\xba\xe8\xaa\x8d\xe4\xb8\xad...\0"
+    "Controllo di %s...\0"
+    "Verificando %s...\0"
+    "Sprawdzanie %s...\0"
+    "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd1\x96\xd1\x80\xd0\xba\xd0\xb0 %s...\0"
+    "\xce\x88\xce\xbb\xce\xb5\xce\xb3\xcf\x87\xce\xbf\xcf\x82 %s...\0"
     "Buscando actualizaciones...\0"
     "Recherche de mises \xc3\xa0 jour...\0"
     "Suche nach Updates...\0"
@@ -3373,6 +3508,15 @@ const char tr_text[] =
     "Kolor\0"
     "\xd0\x9a\xd0\xbe\xd0\xbb\xd1\x96\xd1\x80\0"
     "\xce\xa7\xcf\x81\xcf\x8e\xce\xbc\xce\xb1\0"
+    "Pantalla a color\0"
+    "\xc3\x89\x63ran couleur\0"
+    "Farbbildschirm\0"
+    "\xe3\x82\xab\xe3\x83\xa9\xe3\x83\xbc\xe7\x94\xbb\xe9\x9d\xa2\0"
+    "Schermo a colori\0"
+    "Tela colorida\0"
+    "Kolorowy ekran\0"
+    "\xd0\x9a\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xbe\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd0\xb5\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd\0"
+    "\xce\x88\xce\xb3\xcf\x87\xcf\x81\xcf\x89\xce\xbc\xce\xb7 \xce\xbf\xce\xb8\xcf\x8c\xce\xbd\xce\xb7\0"
     "Colores\0"
     "Couleurs\0"
     "Farben\0"
@@ -3609,6 +3753,15 @@ const char tr_text[] =
     "Po\xc5\x82\xc4\x85\x63zono z komputerem\0"
     "\xd0\x9f\xd1\x96\xd0\xb4'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbe \xd0\xb4\xd0\xbe \xd0\xba\xd0\xbe\xd0\xbc\xd0\xbf'\xd1\x8e\xd1\x82\xd0\xb5\xd1\x80\xd0\xb0\0"
     "\xce\xa3\xcf\x85\xce\xbd\xce\xb4\xce\xb5\xce\xb4\xce\xb5\xce\xbc\xce\xad\xce\xbd\xce\xbf \xcf\x83\xce\xb5 \xcf\x85\xcf\x80\xce\xbf\xce\xbb\xce\xbf\xce\xb3\xce\xb9\xcf\x83\xcf\x84\xce\xae\0"
+    "Conectando con %s...\0"
+    "Connexion \xc3\xa0 %s...\0"
+    "Verbindung mit %s...\0"
+    "%s\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe4\xb8\xad...\0"
+    "Connessione a %s...\0"
+    "Conectando a %s...\0"
+    "\xc5\x81\xc4\x85\x63zenie z %s...\0"
+    "\xd0\x9f\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb4\xd0\xbe %s...\0"
+    "\xce\xa3\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 \xce\xbc\xce\xb5 %s...\0"
     "Conectando...\0"
     "Connexion...\0"
     "Verbinden...\0"
@@ -3632,6 +3785,15 @@ const char tr_text[] =
     "Po\xc5\x82\xc4\x85\x63zenie zamkni\xc4\x99te\0"
     "\xd0\x97'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb7\xd0\xb0\xd0\xba\xd1\x80\xd0\xb8\xd1\x82\xd0\xbe\0"
     "\xce\x97 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 \xce\xad\xce\xba\xce\xbb\xce\xb5\xce\xb9\xcf\x83\xce\xb5\0"
+    "Se perdi\xc3\xb3 la conexi\xc3\xb3n\0"
+    "Connexion perdue\0"
+    "Verbindung unterbrochen\0"
+    "\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x8c\xe5\x88\x87\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
+    "Connessione persa\0"
+    "Conex\xc3\xa3o perdida\0"
+    "Utracono po\xc5\x82\xc4\x85\x63zenie\0"
+    "\xd0\x97'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb2\xd1\x82\xd1\x80\xd0\xb0\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbe\0"
+    "\xce\x97 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 \xcf\x87\xce\xac\xce\xb8\xce\xb7\xce\xba\xce\xb5\0"
     "Conexiones\0"
     "Connexions\0"
     "Verbindungen\0"
@@ -3988,6 +4150,15 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 sparowa\xc4\x87 telefonu. Spr\xc3\xb3\x62uj ponownie.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x96\xd0\xb4'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x82\xd0\xb5\xd0\xbb\xd0\xb5\xd1\x84\xd0\xbe\xd0\xbd. \xd0\xa1\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb1\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd1\x89\xd0\xb5 \xd1\x80\xd0\xb0\xd0\xb7.\0"
     "\xce\x97 \xcf\x83\xcf\x8d\xce\xb6\xce\xb5\xcf\x85\xce\xbe\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xcf\x84\xce\xb7\xce\xbb\xce\xb5\xcf\x86\xcf\x8e\xce\xbd\xce\xbf\xcf\x85 \xce\xb1\xcf\x80\xce\xad\xcf\x84\xcf\x85\xcf\x87\xce\xb5. \xce\x94\xce\xbf\xce\xba\xce\xb9\xce\xbc\xce\xac\xcf\x83\xcf\x84\xce\xb5 \xce\xbe\xce\xb1\xce\xbd\xce\xac.\0"
+    "No se pudo acceder a la fuente.\0"
+    "Impossible de joindre la source.\0"
+    "Quelle nicht erreichbar.\0"
+    "\xe3\x82\xbd\xe3\x83\xbc\xe3\x82\xb9\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile raggiungere la fonte.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel acessar a fonte.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 po\xc5\x82\xc4\x85\x63zy\xc4\x87 ze \xc5\xbar\xc3\xb3\x64\xc5\x82\x65m.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xb7\xd0\xb2'\xd1\x8f\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f \xd0\xb7 \xd0\xb4\xd0\xb6\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbb\xd0\xbe\xd0\xbc.\0"
+    "\xce\x91\xce\xb4\xcf\x85\xce\xbd\xce\xb1\xce\xbc\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xcf\x8c\xcf\x83\xce\xb2\xce\xb1\xcf\x83\xce\xb7\xcf\x82 \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xcf\x80\xce\xb7\xce\xb3\xce\xae.\0"
     "No se pudo leer PDA/launcher.json en la tarjeta SD, as\xc3\xad que no se pueden cambiar las categor\xc3\xad\x61s. Repara o elimina ese archivo en un ordenador.\0"
     "Impossible de lire PDA/launcher.json sur la carte SD : les cat\xc3\xa9gories ne peuvent pas \xc3\xaatre modifi\xc3\xa9\x65s. R\xc3\xa9parez ou supprimez ce fichier sur un ordinateur.\0"
     "PDA/launcher.json auf der SD-Karte konnte nicht gelesen werden, daher lassen sich Kategorien nicht \xc3\xa4ndern. Reparieren oder l\xc3\xb6schen Sie die Datei an einem Computer.\0"
@@ -4129,6 +4300,24 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 makra.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae\xcf\x82.\0"
+    "No se pudo leer el archivo del mensaje.\0"
+    "Impossible de lire le fichier du message.\0"
+    "Nachrichtendatei konnte nicht gelesen werden.\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe8\xbe\xbc\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile leggere il file del messaggio.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler o arquivo da mensagem.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 pliku wiadomo\xc5\x9b\x63i.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x84\xd0\xb0\xd0\xb9\xd0\xbb \xd0\xbb\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xce\xb1\xcf\x81\xcf\x87\xce\xb5\xce\xaf\xce\xbf\xcf\x85 \xce\xbc\xce\xb7\xce\xbd\xcf\x8d\xce\xbc\xce\xb1\xcf\x84\xce\xbf\xcf\x82.\0"
+    "No se pudo leer la foto de la tarjeta SD.\0"
+    "Impossible de lire la photo depuis la carte SD.\0"
+    "Foto konnte nicht von der SD-Karte gelesen werden.\0"
+    "SD\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8b\xe3\x82\x89\xe5\x86\x99\xe7\x9c\x9f\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe8\xbe\xbc\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile leggere la foto dalla scheda SD.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler a foto do cart\xc3\xa3o SD.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 zdj\xc4\x99\x63ia z karty SD.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x84\xd0\xbe\xd1\x82\xd0\xbe \xd0\xb7 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd0\xb8.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xcf\x86\xcf\x89\xcf\x84\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82 \xce\xb1\xcf\x80\xcf\x8c \xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD.\0"
     "No se pudo leer la calibraci\xc3\xb3n del sensor.\0"
     "Impossible de lire l'\xc3\xa9talonnage du capteur.\0"
     "Kalibrierung des Sensors konnte nicht gelesen werden.\0"
@@ -4138,6 +4327,15 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 kalibracji czujnika.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xba\xd0\xb0\xd0\xbb\xd1\x96\xd0\xb1\xd1\x80\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb4\xd0\xb0\xd1\x82\xd1\x87\xd0\xb8\xd0\xba\xd0\xb0.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xb2\xce\xb1\xce\xb8\xce\xbc\xce\xbf\xce\xbd\xcf\x8c\xce\xbc\xce\xb7\xcf\x83\xce\xb7\xcf\x82.\0"
+    "No se pudo leer la respuesta del servicio\0"
+    "Impossible de lire la r\xc3\xa9ponse du service\0"
+    "Antwort des Dienstes konnte nicht gelesen werden\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\xe3\x81\xae\xe5\xbf\x9c\xe7\xad\x94\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\0"
+    "Impossibile leggere la risposta del servizio\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler a resposta do servi\xc3\xa7o\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 odpowiedzi serwisu\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd1\x8c \xd1\x81\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb8\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xb1\xcf\x80\xce\xac\xce\xbd\xcf\x84\xce\xb7\xcf\x83\xce\xb7\xcf\x82\0"
     "No se pudo leer la fuente o su lista no est\xc3\xa1 firmada con su clave.\0"
     "Impossible de lire la source, ou sa liste n'est pas sign\xc3\xa9\x65 avec sa cl\xc3\xa9.\0"
     "Quelle konnte nicht gelesen werden oder ihre Liste ist nicht mit ihrem Schl\xc3\xbcssel signiert.\0"
@@ -4147,6 +4345,24 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 \xc5\xbar\xc3\xb3\x64\xc5\x82\x61 lub jego lista nie jest podpisana jego kluczem.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xb4\xd0\xb6\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbb\xd0\xbe \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xb9\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd0\xbd\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb0\xd0\xbd\xd0\xbe \xd0\xb9\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbc.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xcf\x80\xce\xb7\xce\xb3\xce\xae\xcf\x82 \xce\xae \xce\xb7 \xce\xbb\xce\xaf\xcf\x83\xcf\x84\xce\xb1 \xcf\x84\xce\xb7\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x85\xcf\x80\xce\xbf\xce\xb3\xce\xb5\xce\xb3\xcf\x81\xce\xb1\xce\xbc\xce\xbc\xce\xad\xce\xbd\xce\xb7 \xce\xbc\xce\xb5 \xcf\x84\xce\xbf \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf \xcf\x84\xce\xb7\xcf\x82.\0"
+    "No se pudo leer este c\xc3\xb3\x64igo de Almanac.\0"
+    "Impossible de lire ce code Almanac.\0"
+    "Dieser Almanac-Code konnte nicht gelesen werden.\0"
+    "\xe3\x81\x93\xe3\x81\xae\x41lmanac\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile leggere questo codice Almanac.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler este c\xc3\xb3\x64igo do Almanac.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 tego kodu Almanac.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 Almanac.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d Almanac.\0"
+    "No se pudo leer este c\xc3\xb3\x64igo Wi-Fi.\0"
+    "Impossible de lire ce code Wi-Fi.\0"
+    "Dieser WLAN-Code konnte nicht gelesen werden.\0"
+    "\xe3\x81\x93\xe3\x81\xaeWi-Fi\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile leggere questo codice Wi-Fi.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler este c\xc3\xb3\x64igo de Wi-Fi.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 tego kodu Wi-Fi.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 Wi-Fi.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d Wi-Fi.\0"
     "No se pudo leer esta copia.\0"
     "Impossible de lire cette sauvegarde.\0"
     "Diese Sicherung konnte nicht gelesen werden.\0"
@@ -4156,6 +4372,15 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 tej kopii.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd1\x8e \xd0\xba\xd0\xbe\xd0\xbf\xd1\x96\xd1\x8e.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xce\xb1\xcf\x85\xcf\x84\xce\xbf\xcf\x8d \xcf\x84\xce\xbf\xcf\x85 \xce\xb1\xce\xbd\xcf\x84\xce\xb9\xce\xb3\xcf\x81\xce\xac\xcf\x86\xce\xbf\xcf\x85.\0"
+    "No se pudo leer este c\xc3\xb3\x64igo de contacto.\0"
+    "Impossible de lire ce code de contact.\0"
+    "Dieser Kontaktcode konnte nicht gelesen werden.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile leggere questo codice contatto.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel ler este c\xc3\xb3\x64igo de contato.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 odczyta\xc4\x87 tego kodu kontaktu.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xba\xd0\xbe\xd0\xbd\xd1\x82\xd0\xb0\xd0\xba\xd1\x82\xd1\x83.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d \xce\xb5\xcf\x80\xce\xb1\xcf\x86\xce\xae\xcf\x82.\0"
     "No se pudo leer esta nota.\0"
     "Impossible de lire ce m\xc3\xa9mo.\0"
     "Diese Notiz konnte nicht gelesen werden.\0"
@@ -4404,6 +4629,15 @@ const char tr_text[] =
     "Nie uda\xc5\x82o si\xc4\x99 zapisa\xc4\x87 klucza na karcie SD.\0"
     "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb3\xd1\x82\xd0\xb8 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87 \xd0\xbd\xd0\xb0 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xae\xce\xba\xce\xb5\xcf\x85\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xb9\xce\xbf\xcf\x8d \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD.\0"
+    "No se pudo guardar la macro en la tarjeta SD.\0"
+    "Impossible d'enregistrer la macro sur la carte SD.\0"
+    "Makro konnte nicht auf der SD-Karte gespeichert werden.\0"
+    "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe3\x82\x92SD\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Impossibile salvare la macro sulla scheda SD.\0"
+    "N\xc3\xa3o foi poss\xc3\xadvel salvar a macro no cart\xc3\xa3o SD.\0"
+    "Nie uda\xc5\x82o si\xc4\x99 zapisa\xc4\x87 makra na karcie SD.\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb3\xd1\x82\xd0\xb8 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81 \xd0\xbd\xd0\xb0 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xae\xcf\x84\xce\xb1\xce\xbd \xce\xb4\xcf\x85\xce\xbd\xce\xb1\xcf\x84\xce\xae \xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xae\xce\xba\xce\xb5\xcf\x85\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae\xcf\x82 \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD.\0"
     "No se pudo guardar la macro.\0"
     "Impossible d'enregistrer la macro.\0"
     "Makro konnte nicht gespeichert werden.\0"
@@ -5475,6 +5709,22 @@ const char tr_text[] =
     "\xe7\xa0\xb4\xe6\xa3\x84\0"
     "Scarta\0"
     "\xd0\x92\xd1\x96\xd0\xb4\xd0\xba\xd0\xb8\xd0\xbd\xd1\x83\xd1\x82\xd0\xb8\0"
+    "Descartar macro\0"
+    "Abandonner la macro\0"
+    "Makro verwerfen\0"
+    "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe3\x82\x92\xe7\xa0\xb4\xe6\xa3\x84\0"
+    "Odrzu\xc4\x87 makro\0"
+    "\xd0\x92\xd1\x96\xd0\xb4\xd0\xba\xd0\xb8\xd0\xbd\xd1\x83\xd1\x82\xd0\xb8 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\0"
+    "\xce\x91\xcf\x80\xcf\x8c\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb7 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae\xcf\x82\0"
+    "\xc2\xbf\x44\x65scartar la grabaci\xc3\xb3n?\0"
+    "Abandonner l'enregistrement ?\0"
+    "Aufnahme verwerfen?\0"
+    "\xe8\xa8\x98\xe9\x8c\xb2\xe3\x82\x92\xe7\xa0\xb4\xe6\xa3\x84\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
+    "Eliminare la registrazione?\0"
+    "Descartar a grava\xc3\xa7\xc3\xa3o?\0"
+    "Odrzuci\xc4\x87 nagranie?\0"
+    "\xd0\x92\xd1\x96\xd0\xb4\xd0\xba\xd0\xb8\xd0\xbd\xd1\x83\xd1\x82\xd0\xb8 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81?\0"
+    "\xce\x91\xcf\x80\xcf\x8c\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xce\xb3\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xae\xcf\x82;\0"
     "Desconectar\0"
     "D\xc3\xa9\x63onnecter\0"
     "Trennen\0"
@@ -5651,6 +5901,15 @@ const char tr_text[] =
     "Pobieranie niedoko\xc5\x84\x63zone.\0"
     "\xd0\x97\xd0\xb0\xd0\xb2\xd0\xb0\xd0\xbd\xd1\x82\xd0\xb0\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd1\x80\xd1\x88\xd0\xb5\xd0\xbd\xd0\xbe.\0"
     "\xce\x97 \xce\xbb\xce\xae\xcf\x88\xce\xb7 \xce\xb4\xce\xb5\xce\xbd \xce\xbf\xce\xbb\xce\xbf\xce\xba\xce\xbb\xce\xb7\xcf\x81\xcf\x8e\xce\xb8\xce\xb7\xce\xba\xce\xb5.\0"
+    "Descargando %d de %d...\0"
+    "T\xc3\xa9l\xc3\xa9\x63hargement de %d sur %d...\0"
+    "%d von %d wird geladen...\0"
+    "%d/%d\xe4\xbb\xb6\xe3\x82\x92\xe3\x83\x80\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\xad\xe3\x83\xbc\xe3\x83\x89\xe4\xb8\xad...\0"
+    "Download %d di %d...\0"
+    "Baixando %d de %d...\0"
+    "Pobieranie %d z %d...\0"
+    "\xd0\x97\xd0\xb0\xd0\xb2\xd0\xb0\xd0\xbd\xd1\x82\xd0\xb0\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f %d \xd0\xb7 %d...\0"
+    "\xce\x9b\xce\xae\xcf\x88\xce\xb7 %d \xce\xb1\xcf\x80\xcf\x8c %d...\0"
     "Descargando %s.\0"
     "T\xc3\xa9l\xc3\xa9\x63hargement de %s.\0"
     "%s wird heruntergeladen.\0"
@@ -6101,6 +6360,15 @@ const char tr_text[] =
     "Wpisz tekst, na kt\xc3\xb3ry si\xc4\x99 rozwija.\0"
     "\xd0\x92\xd0\xb2\xd0\xb5\xd0\xb4\xd1\x96\xd1\x82\xd1\x8c \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82, \xd0\xbd\xd0\xb0 \xd1\x8f\xd0\xba\xd0\xb8\xd0\xb9 \xd0\xb2\xd0\xbe\xd0\xbd\xd0\xbe \xd1\x80\xd0\xbe\xd0\xb7\xd0\xb3\xd0\xbe\xd1\x80\xd1\x82\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f.\0"
     "\xce\x95\xce\xb9\xcf\x83\xce\xb1\xce\xb3\xce\xac\xce\xb3\xce\xb5\xcf\x84\xce\xb5 \xcf\x84\xce\xbf \xce\xba\xce\xb5\xce\xaf\xce\xbc\xce\xb5\xce\xbd\xce\xbf \xcf\x83\xcf\x84\xce\xbf \xce\xbf\xcf\x80\xce\xbf\xce\xaf\xce\xbf \xce\xb1\xce\xbd\xce\xb1\xcf\x80\xcf\x84\xcf\x8d\xcf\x83\xcf\x83\xce\xb5\xcf\x84\xce\xb1\xce\xb9.\0"
+    "Introduce los servidores IMAP y SMTP de tu proveedor de correo.\0"
+    "Saisissez les serveurs IMAP et SMTP de votre fournisseur de messagerie.\0"
+    "Geben Sie die IMAP- und SMTP-Server Ihres E-Mail-Anbieters ein.\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x97\xe3\x83\xad\xe3\x83\x90\xe3\x82\xa4\xe3\x83\x80\xe3\x81\xaeIMAP\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xa8SMTP\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Inserisci i server IMAP e SMTP del tuo provider di posta.\0"
+    "Digite os servidores IMAP e SMTP do seu provedor de e-mail.\0"
+    "Wpisz serwery IMAP i SMTP swojego dostawcy poczty.\0"
+    "\xd0\x92\xd0\xb2\xd0\xb5\xd0\xb4\xd1\x96\xd1\x82\xd1\x8c \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8 IMAP \xd1\x96 SMTP \xd0\xb2\xd0\xb0\xd1\x88\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd0\xbe\xd1\x88\xd1\x82\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xb9\xd0\xb4\xd0\xb5\xd1\x80\xd0\xb0.\0"
+    "\xce\x95\xce\xb9\xcf\x83\xce\xb1\xce\xb3\xce\xac\xce\xb3\xce\xb5\xcf\x84\xce\xb5 \xcf\x84\xce\xbf\xcf\x85\xcf\x82 \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xad\xcf\x82 IMAP \xce\xba\xce\xb1\xce\xb9 SMTP \xcf\x84\xce\xbf\xcf\x85 \xcf\x80\xce\xb1\xcf\x81\xcf\x8c\xcf\x87\xce\xbf\xcf\x85 \xcf\x83\xce\xb1\xcf\x82.\0"
     "Gomme\0"
     "Radierer\0"
     "\xe6\xb6\x88\xe3\x81\x97\xe3\x82\xb4\xe3\x83\xa0\0"
@@ -6495,6 +6763,15 @@ const char tr_text[] =
     "Cienki\0"
     "\xd0\xa2\xd0\xbe\xd0\xbd\xd0\xba\xd0\xb8\xd0\xb9\0"
     "\xce\x9b\xce\xb5\xcf\x80\xcf\x84\xcf\x8c\0"
+    "Lector de huellas\0"
+    "Lecteur d'empreintes\0"
+    "Fingerabdruckleser\0"
+    "\xe6\x8c\x87\xe7\xb4\x8b\xe3\x83\xaa\xe3\x83\xbc\xe3\x83\x80\xe3\x83\xbc\0"
+    "Lettore di impronte\0"
+    "Leitor de digitais\0"
+    "Czytnik linii papilarnych\0"
+    "\xd0\x97\xd1\x87\xd0\xb8\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xb1\xd0\xb8\xd1\x82\xd0\xba\xd1\x96\xd0\xb2\0"
+    "\xce\x91\xce\xbd\xce\xb1\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xcf\x84\xce\xb7\xcf\x82 \xce\xb1\xcf\x80\xce\xbf\xcf\x84\xcf\x85\xcf\x80\xcf\x89\xce\xbc\xce\xac\xcf\x84\xcf\x89\xce\xbd\0"
     "Huellas\0"
     "Empreintes\0"
     "Fingerabdr\xc3\xbc\x63ke\0"
@@ -6720,6 +6997,24 @@ const char tr_text[] =
     "Prognozy\0"
     "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7\xd0\xb8\0"
     "\xce\xa0\xcf\x81\xce\xbf\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xce\xb5\xce\xb9\xcf\x82\0"
+    "Previsiones por Wi-Fi de MET Norway (CC BY 4.0), el Servicio Meteorol\xc3\xb3gico Nacional de EE. UU., OpenWeatherMap o Pirate Weather. Elige un d\xc3\xad\x61 para verlo por horas. La \xc3\xbaltima previsi\xc3\xb3n se guarda en la tarjeta SD.\0"
+    "Pr\xc3\xa9visions en Wi-Fi de MET Norway (CC BY 4.0), du service m\xc3\xa9t\xc3\xa9o national am\xc3\xa9ricain, d'OpenWeatherMap ou de Pirate Weather. Choisissez un jour pour le voir heure par heure. La derni\xc3\xa8re pr\xc3\xa9vision est enregistr\xc3\xa9\x65 sur la carte SD.\0"
+    "Vorhersagen \xc3\xbc\x62\x65r WLAN von MET Norway (CC BY 4.0), dem US National Weather Service, OpenWeatherMap oder Pirate Weather. W\xc3\xa4hlen Sie einen Tag f\xc3\xbcr die st\xc3\xbcndliche Ansicht. Die letzte Vorhersage wird auf der SD-Karte gespeichert.\0"
+    "Wi-Fi\xe7\xb5\x8c\xe7\x94\xb1\xe3\x81\xa7MET Norway\xef\xbc\x88\x43\x43 BY 4.0\xef\xbc\x89\xe3\x80\x81\xe7\xb1\xb3\xe5\x9b\xbd\xe7\xab\x8b\xe6\xb0\x97\xe8\xb1\xa1\xe5\xb1\x80\xe3\x80\x81OpenWeatherMap\xe3\x80\x81Pirate Weather\xe3\x81\x8b\xe3\x82\x89\xe4\xba\x88\xe5\xa0\xb1\xe3\x82\x92\xe5\x8f\x96\xe5\xbe\x97\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x97\xa5\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6\xe3\x81\xa8\x31\xe6\x99\x82\xe9\x96\x93\xe3\x81\x94\xe3\x81\xa8\xe3\x81\xab\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x9c\x80\xe6\x96\xb0\xe3\x81\xae\xe4\xba\x88\xe5\xa0\xb1\xe3\x81\xafSD\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Previsioni via Wi-Fi da MET Norway (CC BY 4.0), dal servizio meteo nazionale USA, da OpenWeatherMap o Pirate Weather. Scegli un giorno per vederlo ora per ora. L'ultima previsione \xc3\xa8 salvata sulla scheda SD.\0"
+    "Previs\xc3\xb5\x65s via Wi-Fi do MET Norway (CC BY 4.0), do Servi\xc3\xa7o Nacional de Meteorologia dos EUA, do OpenWeatherMap ou do Pirate Weather. Escolha um dia para v\xc3\xaa-lo por hora. A \xc3\xbaltima previs\xc3\xa3o fica salva no cart\xc3\xa3o SD.\0"
+    "Prognozy przez Wi-Fi z MET Norway (CC BY 4.0), US National Weather Service, OpenWeatherMap lub Pirate Weather. Wybierz dzie\xc5\x84, aby zobaczy\xc4\x87 prognoz\xc4\x99 godzinow\xc4\x85. Ostatnia prognoza jest zapisywana na karcie SD.\0"
+    "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7\xd0\xb8 \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 Wi-Fi \xd0\xb2\xd1\x96\xd0\xb4 MET Norway (CC BY 4.0), \xd0\x9d\xd0\xb0\xd1\x86\xd1\x96\xd0\xbe\xd0\xbd\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xbe\xd1\x97 \xd0\xbc\xd0\xb5\xd1\x82\xd0\xb5\xd0\xbe\xd1\x81\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb8 \xd0\xa1\xd0\xa8\xd0\x90, OpenWeatherMap \xd0\xb0\xd0\xb1\xd0\xbe Pirate Weather. \xd0\x92\xd0\xb8\xd0\xb1\xd0\xb5\xd1\x80\xd1\x96\xd1\x82\xd1\x8c \xd0\xb4\xd0\xb5\xd0\xbd\xd1\x8c, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xbf\xd0\xbe\xd0\xb1\xd0\xb0\xd1\x87\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xb3\xd0\xbe\xd0\xb4\xd0\xb8\xd0\xbd\xd0\xbd\xd0\xbe. \xd0\x9e\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x96\xd0\xb9 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd1\x96\xd0\xb3\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xbd\xd0\xb0 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x96.\0"
+    "\xce\xa0\xcf\x81\xce\xbf\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xce\xbc\xce\xad\xcf\x83\xcf\x89 Wi-Fi \xce\xb1\xcf\x80\xcf\x8c MET Norway (CC BY 4.0), \xcf\x84\xce\xb7\xce\xbd \xce\x95\xce\xb8\xce\xbd\xce\xb9\xce\xba\xce\xae \xce\x9c\xce\xb5\xcf\x84\xce\xb5\xcf\x89\xcf\x81\xce\xbf\xce\xbb\xce\xbf\xce\xb3\xce\xb9\xce\xba\xce\xae \xce\xa5\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\x97\xce\xa0\xce\x91, OpenWeatherMap \xce\xae Pirate Weather. \xce\x95\xcf\x80\xce\xb9\xce\xbb\xce\xad\xce\xbe\xcf\x84\xce\xb5 \xce\xbc\xce\xb9\xce\xb1 \xce\xb7\xce\xbc\xce\xad\xcf\x81\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xcf\x89\xcf\x81\xce\xb9\xce\xb1\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xce\xbf\xce\xb2\xce\xbf\xce\xbb\xce\xae. \xce\x97 \xcf\x84\xce\xb5\xce\xbb\xce\xb5\xcf\x85\xcf\x84\xce\xb1\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xcf\x8c\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x8d\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD.\0"
+    "Previsiones por Wi-Fi de MET Norway (CC BY 4.0), el Servicio Meteorol\xc3\xb3gico Nacional de EE. UU., OpenWeatherMap o Pirate Weather. Toca un d\xc3\xad\x61 para verlo por horas. La \xc3\xbaltima previsi\xc3\xb3n se guarda en la tarjeta SD.\0"
+    "Pr\xc3\xa9visions en Wi-Fi de MET Norway (CC BY 4.0), du service m\xc3\xa9t\xc3\xa9o national am\xc3\xa9ricain, d'OpenWeatherMap ou de Pirate Weather. Touchez un jour pour le voir heure par heure. La derni\xc3\xa8re pr\xc3\xa9vision est enregistr\xc3\xa9\x65 sur la carte SD.\0"
+    "Vorhersagen \xc3\xbc\x62\x65r WLAN von MET Norway (CC BY 4.0), dem US National Weather Service, OpenWeatherMap oder Pirate Weather. Tippen Sie auf einen Tag f\xc3\xbcr die st\xc3\xbcndliche Ansicht. Die letzte Vorhersage wird auf der SD-Karte gespeichert.\0"
+    "Wi-Fi\xe7\xb5\x8c\xe7\x94\xb1\xe3\x81\xa7MET Norway\xef\xbc\x88\x43\x43 BY 4.0\xef\xbc\x89\xe3\x80\x81\xe7\xb1\xb3\xe5\x9b\xbd\xe7\xab\x8b\xe6\xb0\x97\xe8\xb1\xa1\xe5\xb1\x80\xe3\x80\x81OpenWeatherMap\xe3\x80\x81Pirate Weather\xe3\x81\x8b\xe3\x82\x89\xe4\xba\x88\xe5\xa0\xb1\xe3\x82\x92\xe5\x8f\x96\xe5\xbe\x97\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x97\xa5\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\x31\xe6\x99\x82\xe9\x96\x93\xe3\x81\x94\xe3\x81\xa8\xe3\x81\xab\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x9c\x80\xe6\x96\xb0\xe3\x81\xae\xe4\xba\x88\xe5\xa0\xb1\xe3\x81\xafSD\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Previsioni via Wi-Fi da MET Norway (CC BY 4.0), dal servizio meteo nazionale USA, da OpenWeatherMap o Pirate Weather. Tocca un giorno per vederlo ora per ora. L'ultima previsione \xc3\xa8 salvata sulla scheda SD.\0"
+    "Previs\xc3\xb5\x65s via Wi-Fi do MET Norway (CC BY 4.0), do Servi\xc3\xa7o Nacional de Meteorologia dos EUA, do OpenWeatherMap ou do Pirate Weather. Toque em um dia para v\xc3\xaa-lo por hora. A \xc3\xbaltima previs\xc3\xa3o fica salva no cart\xc3\xa3o SD.\0"
+    "Prognozy przez Wi-Fi z MET Norway (CC BY 4.0), US National Weather Service, OpenWeatherMap lub Pirate Weather. Dotknij dnia, aby zobaczy\xc4\x87 prognoz\xc4\x99 godzinow\xc4\x85. Ostatnia prognoza jest zapisywana na karcie SD.\0"
+    "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7\xd0\xb8 \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 Wi-Fi \xd0\xb2\xd1\x96\xd0\xb4 MET Norway (CC BY 4.0), \xd0\x9d\xd0\xb0\xd1\x86\xd1\x96\xd0\xbe\xd0\xbd\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xbe\xd1\x97 \xd0\xbc\xd0\xb5\xd1\x82\xd0\xb5\xd0\xbe\xd1\x81\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb8 \xd0\xa1\xd0\xa8\xd0\x90, OpenWeatherMap \xd0\xb0\xd0\xb1\xd0\xbe Pirate Weather. \xd0\xa2\xd0\xbe\xd1\x80\xd0\xba\xd0\xbd\xd1\x96\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb4\xd0\xbd\xd1\x8f, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xbf\xd0\xbe\xd0\xb1\xd0\xb0\xd1\x87\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xb3\xd0\xbe\xd0\xb4\xd0\xb8\xd0\xbd\xd0\xbd\xd0\xbe. \xd0\x9e\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x96\xd0\xb9 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd1\x96\xd0\xb3\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xbd\xd0\xb0 SD-\xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x96.\0"
+    "\xce\xa0\xcf\x81\xce\xbf\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xce\xbc\xce\xad\xcf\x83\xcf\x89 Wi-Fi \xce\xb1\xcf\x80\xcf\x8c MET Norway (CC BY 4.0), \xcf\x84\xce\xb7\xce\xbd \xce\x95\xce\xb8\xce\xbd\xce\xb9\xce\xba\xce\xae \xce\x9c\xce\xb5\xcf\x84\xce\xb5\xcf\x89\xcf\x81\xce\xbf\xce\xbb\xce\xbf\xce\xb3\xce\xb9\xce\xba\xce\xae \xce\xa5\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\x97\xce\xa0\xce\x91, OpenWeatherMap \xce\xae Pirate Weather. \xce\xa0\xce\xb1\xcf\x84\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xbc\xce\xb9\xce\xb1 \xce\xb7\xce\xbc\xce\xad\xcf\x81\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xcf\x89\xcf\x81\xce\xb9\xce\xb1\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xce\xbf\xce\xb2\xce\xbf\xce\xbb\xce\xae. \xce\x97 \xcf\x84\xce\xb5\xce\xbb\xce\xb5\xcf\x85\xcf\x84\xce\xb1\xce\xaf\xce\xb1 \xcf\x80\xcf\x81\xcf\x8c\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x8d\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xcf\x84\xce\xb7\xce\xbd \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 SD.\0"
     "Idioma extranjero\0"
     "Langue \xc3\xa9trang\xc3\xa8re\0"
     "Fremdsprachig\0"
@@ -7367,6 +7662,24 @@ const char tr_text[] =
     "Nieprawid\xc5\x82owy kod odzyskiwania. Spr\xc3\xb3\x62uj ponownie.\0"
     "\xd0\x9d\xd0\xb5\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb8\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f. \xd0\xa1\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb1\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd1\x89\xd0\xb5 \xd1\x80\xd0\xb0\xd0\xb7.\0"
     "\xce\x9b\xce\xac\xce\xb8\xce\xbf\xcf\x82 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xb1\xce\xbd\xce\xac\xce\xba\xcf\x84\xce\xb7\xcf\x83\xce\xb7\xcf\x82. \xce\x94\xce\xbf\xce\xba\xce\xb9\xce\xbc\xce\xac\xcf\x83\xcf\x84\xce\xb5 \xce\xbe\xce\xb1\xce\xbd\xce\xac.\0"
+    "Usuario o contrase\xc3\xb1\x61 incorrectos\0"
+    "Nom d'utilisateur ou mot de passe incorrect\0"
+    "Benutzername oder Passwort falsch\0"
+    "\xe3\x83\xa6\xe3\x83\xbc\xe3\x82\xb6\xe3\x83\xbc\xe5\x90\x8d\xe3\x81\xbe\xe3\x81\x9f\xe3\x81\xaf\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe9\x81\x95\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\0"
+    "Nome utente o password errati\0"
+    "Usu\xc3\xa1rio ou senha incorretos\0"
+    "Nieprawid\xc5\x82owa nazwa u\xc5\xbcytkownika lub has\xc5\x82o\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb5 \xd1\x96\xd0\xbc'\xd1\x8f \xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd0\xb0 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c\0"
+    "\xce\x9b\xce\xac\xce\xb8\xce\xbf\xcf\x82 \xcf\x8c\xce\xbd\xce\xbf\xce\xbc\xce\xb1 \xcf\x87\xcf\x81\xce\xae\xcf\x83\xcf\x84\xce\xb7 \xce\xae \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82\0"
+    "Usuario o contrase\xc3\xb1\x61 incorrectos (puede que necesites una contrase\xc3\xb1\x61 de aplicaci\xc3\xb3n)\0"
+    "Nom d'utilisateur ou mot de passe incorrect (un mot de passe d'app est peut-\xc3\xaatre n\xc3\xa9\x63\x65ssaire)\0"
+    "Benutzername oder Passwort falsch (evtl. ist ein App-Passwort n\xc3\xb6tig)\0"
+    "\xe3\x83\xa6\xe3\x83\xbc\xe3\x82\xb6\xe3\x83\xbc\xe5\x90\x8d\xe3\x81\xbe\xe3\x81\x9f\xe3\x81\xaf\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe9\x81\x95\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xef\xbc\x88\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe5\xbf\x85\xe8\xa6\x81\xe3\x81\xaa\xe5\xa0\xb4\xe5\x90\x88\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xef\xbc\x89\0"
+    "Nome utente o password errati (potrebbe servire una password per le app)\0"
+    "Usu\xc3\xa1rio ou senha incorretos (pode ser necess\xc3\xa1ria uma senha de app)\0"
+    "Nieprawid\xc5\x82owa nazwa u\xc5\xbcytkownika lub has\xc5\x82o (mo\xc5\xbc\x65 by\xc4\x87 potrzebne has\xc5\x82o aplikacji)\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb5 \xd1\x96\xd0\xbc'\xd1\x8f \xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd0\xb0 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c (\xd0\xbc\xd0\xbe\xd0\xb6\xd0\xb5 \xd0\xb7\xd0\xbd\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb1\xd0\xb8\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8)\0"
+    "\xce\x9b\xce\xac\xce\xb8\xce\xbf\xcf\x82 \xcf\x8c\xce\xbd\xce\xbf\xce\xbc\xce\xb1 \xcf\x87\xcf\x81\xce\xae\xcf\x83\xcf\x84\xce\xb7 \xce\xae \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 (\xce\xaf\xcf\x83\xcf\x89\xcf\x82 \xcf\x87\xcf\x81\xce\xb5\xce\xb9\xce\xac\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82)\0"
     "Infos\0"
     "\xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\0"
     "\xce\xa0\xce\xbb\xce\xb7\xcf\x81\xce\xbf\xcf\x86\xce\xbf\xcf\x81\xce\xaf\xce\xb5\xcf\x82\0"
@@ -7376,6 +7689,22 @@ const char tr_text[] =
     "Informa\xc3\xa7\xc3\xa3o\0"
     "\xd0\x86\xd0\xbd\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x86\xd1\x96\xd1\x8f\0"
     "\xce\x95\xce\xbd\xce\xb7\xce\xbc\xce\xad\xcf\x81\xcf\x89\xcf\x83\xce\xb7\0"
+    "Env\xc3\xado por infrarrojos\0"
+    "Envoi infrarouge\0"
+    "Infrarot-\xc3\x9c\x62\x65rtragung\0"
+    "\xe8\xb5\xa4\xe5\xa4\x96\xe7\xb7\x9a\xe9\x80\x81\xe4\xbf\xa1\0"
+    "Invio a infrarossi\0"
+    "Envio por infravermelho\0"
+    "Przesy\xc5\x82\x61nie podczerwieni\xc4\x85\0"
+    "\xd0\x86\xd0\xa7-\xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f\0"
+    "\xce\x91\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae \xce\xbc\xce\xb5 \xcf\x85\xcf\x80\xce\xad\xcf\x81\xcf\x85\xce\xb8\xcf\x81\xce\xb5\xcf\x82\0"
+    "Mando infrarrojo\0"
+    "T\xc3\xa9l\xc3\xa9\x63ommande infrarouge\0"
+    "Infrarot-Fernbedienung\0"
+    "Telecomando a infrarossi\0"
+    "Controle infravermelho\0"
+    "Pilot podczerwieni\0"
+    "\xce\xa5\xcf\x80\xce\xad\xcf\x81\xcf\x85\xce\xb8\xcf\x81\xce\xbf \xcf\x84\xce\xb7\xce\xbb\xce\xb5\xcf\x87\xce\xb5\xce\xb9\xcf\x81\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x81\xce\xb9\xce\xbf\0"
     "Insertar enlace\0"
     "Ins\xc3\xa9rer un lien\0"
     "Link einf\xc3\xbcgen\0"
@@ -7506,6 +7835,24 @@ const char tr_text[] =
     "Wewn\xc4\x99trzna\t%s\0"
     "\xd0\x92\xd0\xbd\xd1\x83\xd1\x82\xd1\x80\xd1\x96\xd1\x88\xd0\xbd\xd1\x8f\t%s\0"
     "\xce\x95\xcf\x83\xcf\x89\xcf\x84\xce\xb5\xcf\x81\xce\xb9\xce\xba\xce\xae\t%s\0"
+    "Clave de OpenWeatherMap no v\xc3\xa1lida\0"
+    "Cl\xc3\xa9 OpenWeatherMap non valide\0"
+    "Ung\xc3\xbcltiger OpenWeatherMap-Schl\xc3\xbcssel\0"
+    "OpenWeatherMap\xe3\x81\xae\xe3\x82\xad\xe3\x83\xbc\xe3\x81\x8c\xe7\x84\xa1\xe5\x8a\xb9\xe3\x81\xa7\xe3\x81\x99\0"
+    "Chiave OpenWeatherMap non valida\0"
+    "Chave do OpenWeatherMap inv\xc3\xa1lida\0"
+    "Nieprawid\xc5\x82owy klucz OpenWeatherMap\0"
+    "\xd0\x9d\xd0\xb5\xd0\xb4\xd1\x96\xd0\xb9\xd1\x81\xd0\xbd\xd0\xb8\xd0\xb9 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87 OpenWeatherMap\0"
+    "\xce\x9c\xce\xb7 \xce\xad\xce\xb3\xce\xba\xcf\x85\xcf\x81\xce\xbf \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf OpenWeatherMap\0"
+    "Clave de Pirate Weather no v\xc3\xa1lida\0"
+    "Cl\xc3\xa9 Pirate Weather non valide\0"
+    "Ung\xc3\xbcltiger Pirate-Weather-Schl\xc3\xbcssel\0"
+    "Pirate Weather\xe3\x81\xae\xe3\x82\xad\xe3\x83\xbc\xe3\x81\x8c\xe7\x84\xa1\xe5\x8a\xb9\xe3\x81\xa7\xe3\x81\x99\0"
+    "Chiave Pirate Weather non valida\0"
+    "Chave do Pirate Weather inv\xc3\xa1lida\0"
+    "Nieprawid\xc5\x82owy klucz Pirate Weather\0"
+    "\xd0\x9d\xd0\xb5\xd0\xb4\xd1\x96\xd0\xb9\xd1\x81\xd0\xbd\xd0\xb8\xd0\xb9 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87 Pirate Weather\0"
+    "\xce\x9c\xce\xb7 \xce\xad\xce\xb3\xce\xba\xcf\x85\xcf\x81\xce\xbf \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf Pirate Weather\0"
     "Ya no existe.\0"
     "Il n'existe plus.\0"
     "Existiert nicht mehr.\0"
@@ -8089,6 +8436,24 @@ const char tr_text[] =
     "Niski\0"
     "\xd0\x9d\xd0\xb8\xd0\xb7\xd1\x8c\xd0\xba\xd0\xb8\xd0\xb9\0"
     "\xce\xa7\xce\xb1\xce\xbc\xce\xb7\xce\xbb\xce\xae\0"
+    "Macro detenida\0"
+    "Macro arr\xc3\xaat\xc3\xa9\x65\0"
+    "Makro beendet\0"
+    "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe5\x81\x9c\xe6\xad\xa2\0"
+    "Macro interrotta\0"
+    "Macro interrompida\0"
+    "Makro zatrzymane\0"
+    "\xd0\x9c\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81 \xd0\xb7\xd1\x83\xd0\xbf\xd0\xb8\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe\0"
+    "\xce\x97 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae \xcf\x83\xcf\x84\xce\xb1\xce\xbc\xce\xac\xcf\x84\xce\xb7\xcf\x83\xce\xb5\0"
+    "La macro se detuvo porque se toc\xc3\xb3 la pantalla o se puls\xc3\xb3 un bot\xc3\xb3n.\0"
+    "La macro s'est arr\xc3\xaat\xc3\xa9\x65 car l'\xc3\xa9\x63ran a \xc3\xa9t\xc3\xa9 touch\xc3\xa9 ou un bouton press\xc3\xa9.\0"
+    "Das Makro wurde beendet, weil der Bildschirm ber\xc3\xbchrt oder eine Taste gedr\xc3\xbc\x63kt wurde.\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\x8c\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x95\xe3\x82\x8c\xe3\x81\x9f\xe3\x81\x8b\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x81\x8c\xe6\x8a\xbc\xe3\x81\x95\xe3\x82\x8c\xe3\x81\x9f\xe3\x81\x9f\xe3\x82\x81\xe3\x80\x81\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe3\x82\x92\xe5\x81\x9c\xe6\xad\xa2\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "La macro si \xc3\xa8 fermata perch\xc3\xa9 \xc3\xa8 stato toccato lo schermo o premuto un pulsante.\0"
+    "A macro parou porque a tela foi tocada ou um bot\xc3\xa3o foi pressionado.\0"
+    "Makro zatrzyma\xc5\x82o si\xc4\x99, bo dotkni\xc4\x99to ekranu lub naci\xc5\x9bni\xc4\x99to przycisk.\0"
+    "\xd0\x9c\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81 \xd0\xb7\xd1\x83\xd0\xbf\xd0\xb8\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe, \xd0\xb1\xd0\xbe \xd1\x82\xd0\xbe\xd1\x80\xd0\xba\xd0\xbd\xd1\x83\xd0\xbb\xd0\xb8\xd1\x81\xd1\x8f \xd0\xb5\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb0 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbd\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd0\xbd\xd1\x83\xd0\xbb\xd0\xb8 \xd0\xba\xd0\xbd\xd0\xbe\xd0\xbf\xd0\xba\xd1\x83.\0"
+    "\xce\x97 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae \xcf\x83\xcf\x84\xce\xb1\xce\xbc\xce\xac\xcf\x84\xce\xb7\xcf\x83\xce\xb5 \xce\xb5\xcf\x80\xce\xb5\xce\xb9\xce\xb4\xce\xae \xce\xb1\xce\xb3\xce\xb3\xce\xaf\xcf\x87\xcf\x84\xce\xb7\xce\xba\xce\xb5 \xce\xb7 \xce\xbf\xce\xb8\xcf\x8c\xce\xbd\xce\xb7 \xce\xae \xcf\x80\xce\xb1\xcf\x84\xce\xae\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xce\xba\xce\xbf\xcf\x85\xce\xbc\xcf\x80\xce\xaf.\0"
     "Macros\0"
     "Makros\0"
     "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\0"
@@ -8492,6 +8857,15 @@ const char tr_text[] =
     "Modu\xc5\x82\0"
     "\xd0\x9c\xd0\xbe\xd0\xb4\xd1\x83\xd0\xbb\xd1\x8c\0"
     "\xce\x9c\xce\xbf\xce\xbd\xce\xac\xce\xb4\xce\xb1\0"
+    "Ranura de m\xc3\xb3\x64ulos\0"
+    "Emplacement de module\0"
+    "Modulsteckplatz\0"
+    "\xe3\x83\xa2\xe3\x82\xb8\xe3\x83\xa5\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xb9\xe3\x83\xad\xe3\x83\x83\xe3\x83\x88\0"
+    "Slot per moduli\0"
+    "Encaixe de m\xc3\xb3\x64ulos\0"
+    "Gniazdo modu\xc5\x82\xc3\xb3w\0"
+    "\xd0\xa1\xd0\xbb\xd0\xbe\xd1\x82 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbc\xd0\xbe\xd0\xb4\xd1\x83\xd0\xbb\xd1\x96\xd0\xb2\0"
+    "\xce\xa5\xcf\x80\xce\xbf\xce\xb4\xce\xbf\xcf\x87\xce\xae \xce\xbc\xce\xbf\xce\xbd\xce\xac\xce\xb4\xcf\x89\xce\xbd\0"
     "M\xc3\xb3\x64ulo, si est\xc3\xa1 conectado\0"
     "Module, s'il est branch\xc3\xa9\0"
     "Modul, falls angeschlossen\0"
@@ -8543,6 +8917,15 @@ const char tr_text[] =
     "Miesi\xc4\x85\x63\x65\0"
     "\xd0\x9c\xd1\x96\xd1\x81\xd1\x8f\xd1\x86\xd1\x96\0"
     "\xce\x9c\xce\xae\xce\xbd\xce\xb5\xcf\x82\0"
+    "Hay m\xc3\xa1s elementos. Escribe parte del nombre.\0"
+    "D'autres \xc3\xa9l\xc3\xa9ments existent. Tapez une partie du nom.\0"
+    "Weitere Eintr\xc3\xa4ge vorhanden. Geben Sie einen Teil des Namens ein.\0"
+    "\xe3\x81\xbb\xe3\x81\x8b\xe3\x81\xab\xe3\x82\x82\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\x90\x8d\xe5\x89\x8d\xe3\x81\xae\xe4\xb8\x80\xe9\x83\xa8\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Ci sono altri elementi. Digita parte del nome.\0"
+    "H\xc3\xa1 mais itens. Digite parte do nome.\0"
+    "Jest wi\xc4\x99\x63\x65j element\xc3\xb3w. Wpisz cz\xc4\x99\xc5\x9b\xc4\x87 nazwy.\0"
+    "\xd0\x84 \xd1\x89\xd0\xb5 \xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82\xd0\xb8. \xd0\x92\xd0\xb2\xd0\xb5\xd0\xb4\xd1\x96\xd1\x82\xd1\x8c \xd1\x87\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd0\xbd\xd1\x83 \xd0\xbd\xd0\xb0\xd0\xb7\xd0\xb2\xd0\xb8.\0"
+    "\xce\xa5\xcf\x80\xce\xac\xcf\x81\xcf\x87\xce\xbf\xcf\x85\xce\xbd \xce\xba\xce\xb9 \xce\xac\xce\xbb\xce\xbb\xce\xb1. \xce\xa0\xce\xbb\xce\xb7\xce\xba\xcf\x84\xcf\x81\xce\xbf\xce\xbb\xce\xbf\xce\xb3\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xbc\xce\xad\xcf\x81\xce\xbf\xcf\x82 \xcf\x84\xce\xbf\xcf\x85 \xce\xbf\xce\xbd\xcf\x8c\xce\xbc\xce\xb1\xcf\x84\xce\xbf\xcf\x82.\0"
     "M\xc3\xa1s...\0"
     "Plus...\0"
     "Mehr...\0"
@@ -8618,6 +9001,15 @@ const char tr_text[] =
     "Gra muzyka\0"
     "\xd0\x93\xd1\x80\xd0\xb0\xd1\x94 \xd0\xbc\xd1\x83\xd0\xb7\xd0\xb8\xd0\xba\xd0\xb0\0"
     "\xce\xa0\xce\xb1\xce\xaf\xce\xb6\xce\xb5\xce\xb9 \xce\xbc\xce\xbf\xcf\x85\xcf\x83\xce\xb9\xce\xba\xce\xae\0"
+    "La m\xc3\xbasica suena por el altavoz integrado, los auriculares o auriculares Bluetooth.\0"
+    "La musique est lue sur le haut-parleur int\xc3\xa9gr\xc3\xa9, un casque ou un casque Bluetooth.\0"
+    "Musik wird \xc3\xbc\x62\x65r den integrierten Lautsprecher, Kopfh\xc3\xb6rer oder Bluetooth-Kopfh\xc3\xb6rer abgespielt.\0"
+    "\xe9\x9f\xb3\xe6\xa5\xbd\xe3\x81\xaf\xe5\x86\x85\xe8\x94\xb5\xe3\x82\xb9\xe3\x83\x94\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x80\x81\xe3\x83\x98\xe3\x83\x83\xe3\x83\x89\xe3\x83\x9b\xe3\x83\xb3\xe3\x80\x81\x42luetooth\xe3\x83\x98\xe3\x83\x83\xe3\x83\x89\xe3\x83\x9b\xe3\x83\xb3\xe3\x81\xa7\xe5\x86\x8d\xe7\x94\x9f\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "La musica viene riprodotta dall'altoparlante integrato, dalle cuffie o dalle cuffie Bluetooth.\0"
+    "A m\xc3\xbasica toca no alto-falante integrado, em fones ou em fones Bluetooth.\0"
+    "Muzyka gra przez wbudowany g\xc5\x82o\xc5\x9bnik, s\xc5\x82uchawki lub s\xc5\x82uchawki Bluetooth.\0"
+    "\xd0\x9c\xd1\x83\xd0\xb7\xd0\xb8\xd0\xba\xd0\xb0 \xd0\xb3\xd1\x80\xd0\xb0\xd1\x94 \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 \xd0\xb2\xd0\xb1\xd1\x83\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb9 \xd0\xb4\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbc\xd1\x96\xd0\xba, \xd0\xbd\xd0\xb0\xd0\xb2\xd1\x83\xd1\x88\xd0\xbd\xd0\xb8\xd0\xba\xd0\xb8 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbd\xd0\xb0\xd0\xb2\xd1\x83\xd1\x88\xd0\xbd\xd0\xb8\xd0\xba\xd0\xb8 Bluetooth.\0"
+    "\xce\x97 \xce\xbc\xce\xbf\xcf\x85\xcf\x83\xce\xb9\xce\xba\xce\xae \xcf\x80\xce\xb1\xce\xaf\xce\xb6\xce\xb5\xce\xb9 \xce\xb1\xcf\x80\xcf\x8c \xcf\x84\xce\xbf \xce\xb5\xce\xbd\xcf\x83\xcf\x89\xce\xbc\xce\xb1\xcf\x84\xcf\x89\xce\xbc\xce\xad\xce\xbd\xce\xbf \xce\xb7\xcf\x87\xce\xb5\xce\xaf\xce\xbf, \xce\xb1\xce\xba\xce\xbf\xcf\x85\xcf\x83\xcf\x84\xce\xb9\xce\xba\xce\xac \xce\xae \xce\xb1\xce\xba\xce\xbf\xcf\x85\xcf\x83\xcf\x84\xce\xb9\xce\xba\xce\xac Bluetooth.\0"
     "Sin micro\0"
     "Micro coup\xc3\xa9\0"
     "Mikro aus\0"
@@ -8722,6 +9114,15 @@ const char tr_text[] =
     "Sie\xc4\x87\0"
     "\xd0\x9c\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd0\xb0\0"
     "\xce\x94\xce\xaf\xce\xba\xcf\x84\xcf\x85\xce\xbf\0"
+    "Error de red\0"
+    "Erreur r\xc3\xa9seau\0"
+    "Netzwerkfehler\0"
+    "\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc\0"
+    "Errore di rete\0"
+    "Erro de rede\0"
+    "B\xc5\x82\xc4\x85\x64 sieci\0"
+    "\xd0\x9f\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbb\xd0\xba\xd0\xb0 \xd0\xbc\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd1\x96\0"
+    "\xce\xa3\xcf\x86\xce\xac\xce\xbb\xce\xbc\xce\xb1 \xce\xb4\xce\xb9\xce\xba\xcf\x84\xcf\x8d\xce\xbf\xcf\x85\0"
     "Red:\0"
     "R\xc3\xa9seau :\0"
     "Netz:\0"
@@ -9055,6 +9456,24 @@ const char tr_text[] =
     "Brak modu\xc5\x82u GPS\0"
     "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbc\xd0\xbe\xd0\xb4\xd1\x83\xd0\xbb\xd1\x8f GPS\0"
     "\xce\x94\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xac\xcf\x81\xcf\x87\xce\xb5\xce\xb9 \xce\xbc\xce\xbf\xce\xbd\xce\xac\xce\xb4\xce\xb1 GPS\0"
+    "Sin clave de OpenWeatherMap\0"
+    "Aucune cl\xc3\xa9 OpenWeatherMap\0"
+    "Kein OpenWeatherMap-Schl\xc3\xbcssel\0"
+    "OpenWeatherMap\xe3\x81\xae\xe3\x82\xad\xe3\x83\xbc\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Nessuna chiave OpenWeatherMap\0"
+    "Sem chave do OpenWeatherMap\0"
+    "Brak klucza OpenWeatherMap\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb0 OpenWeatherMap\0"
+    "\xce\x94\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xac\xcf\x81\xcf\x87\xce\xb5\xce\xb9 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf OpenWeatherMap\0"
+    "Sin clave de Pirate Weather\0"
+    "Aucune cl\xc3\xa9 Pirate Weather\0"
+    "Kein Pirate-Weather-Schl\xc3\xbcssel\0"
+    "Pirate Weather\xe3\x81\xae\xe3\x82\xad\xe3\x83\xbc\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Nessuna chiave Pirate Weather\0"
+    "Sem chave do Pirate Weather\0"
+    "Brak klucza Pirate Weather\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb0 Pirate Weather\0"
+    "\xce\x94\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xac\xcf\x81\xcf\x87\xce\xb5\xce\xb9 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf Pirate Weather\0"
     "Sin tarjeta SD\0"
     "Pas de carte SD\0"
     "Keine SD-Karte\0"
@@ -9687,6 +10106,15 @@ const char tr_text[] =
     "Nie ma takiego ustawienia.\0"
     "\xd0\xa2\xd0\xb0\xd0\xba\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbd\xd0\xb0\xd0\xbb\xd0\xb0\xd1\x88\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xbd\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94.\0"
     "\xce\x94\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xac\xcf\x81\xcf\x87\xce\xb5\xce\xb9 \xcf\x84\xce\xad\xcf\x84\xce\xbf\xce\xb9\xce\xb1 \xcf\x81\xcf\x8d\xce\xb8\xce\xbc\xce\xb9\xcf\x83\xce\xb7.\0"
+    "No se encontr\xc3\xb3 ninguna etiqueta.\0"
+    "Aucun tag trouv\xc3\xa9.\0"
+    "Kein Tag gefunden.\0"
+    "\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\x8c\xe8\xa6\x8b\xe3\x81\xa4\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Nessun tag trovato.\0"
+    "Nenhuma tag encontrada.\0"
+    "Nie znaleziono tagu.\0"
+    "\xd0\x9c\xd1\x96\xd1\x82\xd0\xba\xd1\x83 \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xbd\xd0\xb0\xd0\xb9\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xbe.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xb2\xcf\x81\xce\xad\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1.\0"
     "A\xc3\xban no hay plantillas. Abre una nota y elige Guardar como plantilla... en el men\xc3\xba Registro.\0"
     "Aucun mod\xc3\xa8le. Ouvrez un m\xc3\xa9mo et choisissez Enregistrer comme mod\xc3\xa8le... dans le menu Fiche.\0"
     "Noch keine Vorlagen. \xc3\x96\x66\x66nen Sie eine Notiz und w\xc3\xa4hlen Sie Als Vorlage speichern... im Men\xc3\xbc Eintrag.\0"
@@ -9804,6 +10232,15 @@ const char tr_text[] =
     "Brak nazwy u\xc5\xbcytkownika.\0"
     "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd1\x96\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x96 \xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd0\xb0.\0"
     "\xce\xa7\xcf\x89\xcf\x81\xce\xaf\xcf\x82 \xcf\x8c\xce\xbd\xce\xbf\xce\xbc\xce\xb1 \xcf\x87\xcf\x81\xce\xae\xcf\x83\xcf\x84\xce\xb7.\0"
+    "Ning\xc3\xban servicio meteorol\xc3\xb3gico seleccionado\0"
+    "Aucun service m\xc3\xa9t\xc3\xa9o s\xc3\xa9lectionn\xc3\xa9\0"
+    "Kein Wetterdienst ausgew\xc3\xa4hlt\0"
+    "\xe5\xa4\xa9\xe6\xb0\x97\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\xe3\x81\x8c\xe9\x81\xb8\xe6\x8a\x9e\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Nessun servizio meteo selezionato\0"
+    "Nenhum servi\xc3\xa7o de clima selecionado\0"
+    "Nie wybrano serwisu pogodowego\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb8\xd0\xb1\xd1\x80\xd0\xb0\xd0\xbd\xd0\xbe \xd0\xbc\xd0\xb5\xd1\x82\xd0\xb5\xd0\xbe\xd1\x81\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd1\x83\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xb5\xcf\x80\xce\xb9\xce\xbb\xce\xad\xcf\x87\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xcf\x85\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\xba\xce\xb1\xce\xb9\xcf\x81\xce\xbf\xcf\x8d\0"
     "Nadie\0"
     "Personne\0"
     "Niemand\0"
@@ -9954,6 +10391,24 @@ const char tr_text[] =
     "Nie po\xc5\x82\xc4\x85\x63zono\0"
     "\xd0\x9d\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbe\0"
     "\xce\xa7\xcf\x89\xcf\x81\xce\xaf\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7\0"
+    "Sin conexi\xc3\xb3n Wi-Fi\0"
+    "Pas de connexion Wi-Fi\0"
+    "Kein WLAN\0"
+    "Wi-Fi\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Non connesso al Wi-Fi\0"
+    "Sem conex\xc3\xa3o Wi-Fi\0"
+    "Brak po\xc5\x82\xc4\x85\x63zenia z Wi-Fi\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbf\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb4\xd0\xbe Wi-Fi\0"
+    "\xce\xa7\xcf\x89\xcf\x81\xce\xaf\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 Wi-Fi\0"
+    "Sin conexi\xc3\xb3n Wi-Fi.\0"
+    "Pas de connexion Wi-Fi.\0"
+    "Kein WLAN.\0"
+    "Wi-Fi\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Non connesso al Wi-Fi.\0"
+    "Sem conex\xc3\xa3o Wi-Fi.\0"
+    "Brak po\xc5\x82\xc4\x85\x63zenia z Wi-Fi.\0"
+    "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbf\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb4\xd0\xbe Wi-Fi.\0"
+    "\xce\xa7\xcf\x89\xcf\x81\xce\xaf\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 Wi-Fi.\0"
     "Sin conexi\xc3\xb3n Wi-Fi. Con\xc3\xa9\x63tate en Ajustes > Wi-Fi.\0"
     "Pas de connexion Wi-Fi. Connectez-vous dans R\xc3\xa9glages > Wi-Fi.\0"
     "Kein WLAN. Verbinden unter Einstellungen > WLAN.\0"
@@ -9963,6 +10418,15 @@ const char tr_text[] =
     "Brak po\xc5\x82\xc4\x85\x63zenia z Wi-Fi. Po\xc5\x82\xc4\x85\x63z si\xc4\x99 w Ustawienia > Wi-Fi.\0"
     "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbf\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb4\xd0\xbe Wi-Fi. \xd0\x9f\xd1\x96\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd1\x96\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb2 \xd0\x9d\xd0\xb0\xd0\xbb\xd0\xb0\xd1\x88\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f\xd1\x85 > Wi-Fi.\0"
     "\xce\xa7\xcf\x89\xcf\x81\xce\xaf\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 Wi-Fi. \xce\xa3\xcf\x85\xce\xbd\xce\xb4\xce\xb5\xce\xb8\xce\xb5\xce\xaf\xcf\x84\xce\xb5 \xcf\x83\xcf\x84\xce\xb9\xcf\x82 \xce\xa1\xcf\x85\xce\xb8\xce\xbc\xce\xaf\xcf\x83\xce\xb5\xce\xb9\xcf\x82 > Wi-Fi.\0"
+    "No hay memoria suficiente para este c\xc3\xb3\x64igo.\0"
+    "M\xc3\xa9moire insuffisante pour ce code.\0"
+    "Nicht genug Speicher f\xc3\xbcr diesen Code.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x87\xa6\xe7\x90\x86\xe3\x81\x99\xe3\x82\x8b\xe3\x81\x9f\xe3\x82\x81\xe3\x81\xae\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x81\x8c\xe8\xb6\xb3\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Memoria insufficiente per questo codice.\0"
+    "Mem\xc3\xb3ria insuficiente para este c\xc3\xb3\x64igo.\0"
+    "Za ma\xc5\x82o pami\xc4\x99\x63i na ten kod.\0"
+    "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8c\xd0\xbe \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x86\xd1\x8c\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd0\xbe\xd0\xb4\xd1\x83.\0"
+    "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x85\xcf\x84\xcf\x8c\xce\xbd \xcf\x84\xce\xbf\xce\xbd \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c.\0"
     "No hay memoria suficiente para mostrar las apps.\0"
     "M\xc3\xa9moire insuffisante pour lister les apps.\0"
     "Nicht genug Speicher, um Apps aufzulisten.\0"
@@ -9990,6 +10454,15 @@ const char tr_text[] =
     "Za ma\xc5\x82o pami\xc4\x99\x63i, aby otworzy\xc4\x87 t\xc4\x99 ksi\xc4\x85\xc5\xbck\xc4\x99.\0"
     "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8c\xd0\xbe \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xba\xd1\x80\xd0\xb8\xd1\x82\xd0\xb8 \xd1\x86\xd1\x8e \xd0\xba\xd0\xbd\xd0\xb8\xd0\xb3\xd1\x83.\0"
     "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xac\xce\xbd\xce\xbf\xce\xb9\xce\xb3\xce\xbc\xce\xb1 \xce\xb1\xcf\x85\xcf\x84\xce\xbf\xcf\x8d \xcf\x84\xce\xbf\xcf\x85 \xce\xb2\xce\xb9\xce\xb2\xce\xbb\xce\xaf\xce\xbf\xcf\x85.\0"
+    "No hay memoria suficiente para reproducir.\0"
+    "M\xc3\xa9moire insuffisante pour la lecture.\0"
+    "Nicht genug Speicher zum Abspielen.\0"
+    "\xe5\x86\x8d\xe7\x94\x9f\xe3\x81\x99\xe3\x82\x8b\xe3\x81\x9f\xe3\x82\x81\xe3\x81\xae\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x81\x8c\xe8\xb6\xb3\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Memoria insufficiente per la riproduzione.\0"
+    "Mem\xc3\xb3ria insuficiente para reproduzir.\0"
+    "Za ma\xc5\x82o pami\xc4\x99\x63i, aby odtworzy\xc4\x87.\0"
+    "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8c\xd0\xbe \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xb2\xd1\x96\xd0\xb4\xd1\x82\xd0\xb2\xd0\xbe\xd1\x80\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xce\xbd\xce\xb1\xcf\x80\xce\xb1\xcf\x81\xce\xb1\xce\xb3\xcf\x89\xce\xb3\xce\xae.\0"
     "No hay memoria suficiente para leer un c\xc3\xb3\x64igo de varias partes.\0"
     "M\xc3\xa9moire insuffisante pour lire un code en plusieurs parties.\0"
     "Nicht genug Speicher f\xc3\xbcr einen mehrteiligen Code.\0"
@@ -10026,6 +10499,15 @@ const char tr_text[] =
     "Za ma\xc5\x82o pami\xc4\x99\x63i, aby wy\xc5\x9bwietli\xc4\x87 ten obraz.\0"
     "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8c\xd0\xbe \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd0\xb5 \xd0\xb7\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f.\0"
     "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb5\xce\xbc\xcf\x86\xce\xac\xce\xbd\xce\xb9\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xce\xb5\xce\xb9\xce\xba\xcf\x8c\xce\xbd\xce\xb1\xcf\x82.\0"
+    "No hay memoria suficiente para mostrar esta foto.\0"
+    "M\xc3\xa9moire insuffisante pour afficher cette photo.\0"
+    "Nicht genug Speicher, um dieses Foto anzuzeigen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe5\x86\x99\xe7\x9c\x9f\xe3\x82\x92\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x99\xe3\x82\x8b\xe3\x81\x9f\xe3\x82\x81\xe3\x81\xae\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x81\x8c\xe8\xb6\xb3\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Memoria insufficiente per mostrare questa foto.\0"
+    "Mem\xc3\xb3ria insuficiente para mostrar esta foto.\0"
+    "Za ma\xc5\x82o pami\xc4\x99\x63i, aby wy\xc5\x9bwietli\xc4\x87 to zdj\xc4\x99\x63ie.\0"
+    "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8c\xd0\xbe \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x86\xd0\xb5 \xd1\x84\xd0\xbe\xd1\x82\xd0\xbe.\0"
+    "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb5\xce\xbc\xcf\x86\xce\xac\xce\xbd\xce\xb9\xcf\x83\xce\xb7 \xcf\x84\xce\xb7\xcf\x82 \xcf\x86\xcf\x89\xcf\x84\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82.\0"
     "No hay memoria suficiente.\0"
     "Pas assez de m\xc3\xa9moire.\0"
     "Nicht genug Speicher.\0"
@@ -10149,6 +10631,15 @@ const char tr_text[] =
     "Brak wiadomo\xc5\x9b\x63i do wys\xc5\x82\x61nia.\0"
     "\xd0\x9d\xd0\xb5\xd0\xbc\xd0\xb0\xd1\x94 \xd1\x89\xd0\xbe \xd0\xbd\xd0\xb0\xd0\xb4\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb0\xd1\x82\xd0\xb8.\0"
     "\xce\xa4\xce\xaf\xcf\x80\xce\xbf\xcf\x84\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae.\0"
+    "No se grab\xc3\xb3 nada.\0"
+    "Rien n'a \xc3\xa9t\xc3\xa9 enregistr\xc3\xa9.\0"
+    "Es wurde nichts aufgenommen.\0"
+    "\xe4\xbd\x95\xe3\x82\x82\xe8\xa8\x98\xe9\x8c\xb2\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Non \xc3\xa8 stato registrato nulla.\0"
+    "Nada foi gravado.\0"
+    "Nic nie nagrano.\0"
+    "\xd0\x9d\xd1\x96\xd1\x87\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb0\xd0\xbd\xd0\xbe.\0"
+    "\xce\x94\xce\xb5\xce\xbd \xce\xba\xce\xb1\xcf\x84\xce\xb1\xce\xb3\xcf\x81\xce\xac\xcf\x86\xce\xb7\xce\xba\xce\xb5 \xcf\x84\xce\xaf\xcf\x80\xce\xbf\xcf\x84\xce\xb1.\0"
     "Ajustes de avisos\0"
     "R\xc3\xa9glages notifications\0"
     "Mitteilungen einstellen\0"
@@ -10161,12 +10652,9 @@ const char tr_text[] =
     "Sonidos de avisos\0"
     "Sons des notifications\0"
     "Mitteilungst\xc3\xb6ne\0"
-    "\xe9\x80\x9a\xe7\x9f\xa5\xe9\x9f\xb3\0"
     "Suoni notifiche\0"
     "Sons de notifica\xc3\xa7\xc3\xa3o\0"
     "D\xc5\xbawi\xc4\x99ki powiadomie\xc5\x84\0"
-    "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xb8 \xd1\x81\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd1\x89\xd0\xb5\xd0\xbd\xd1\x8c\0"
-    "\xce\x89\xcf\x87\xce\xbf\xce\xb9 \xce\xb5\xce\xb9\xce\xb4\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xce\xb5\xcf\x89\xce\xbd\0"
     "Notifications\0"
     "Mitteilungen\0"
     "\xe9\x80\x9a\xe7\x9f\xa5\0"
@@ -10556,6 +11044,15 @@ const char tr_text[] =
     "Opcje\0"
     "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd0\xb8\0"
     "\xce\x95\xcf\x80\xce\xb9\xce\xbb\xce\xbf\xce\xb3\xce\xad\xcf\x82\0"
+    "O toca el lector de huellas.\0"
+    "Ou touchez le lecteur d'empreintes.\0"
+    "Oder ber\xc3\xbchren Sie den Fingerabdruckleser.\0"
+    "\xe3\x81\xbe\xe3\x81\x9f\xe3\x81\xaf\xe6\x8c\x87\xe7\xb4\x8b\xe3\x83\xaa\xe3\x83\xbc\xe3\x83\x80\xe3\x83\xbc\xe3\x81\xab\xe8\xa7\xa6\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Oppure tocca il lettore di impronte.\0"
+    "Ou toque no leitor de digitais.\0"
+    "Lub dotknij czytnika linii papilarnych.\0"
+    "\xd0\x90\xd0\xb1\xd0\xbe \xd1\x82\xd0\xbe\xd1\x80\xd0\xba\xd0\xbd\xd1\x96\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb7\xd1\x87\xd0\xb8\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xb1\xd0\xb8\xd1\x82\xd0\xba\xd1\x96\xd0\xb2.\0"
+    "\xce\x89 \xce\xb1\xce\xb3\xce\xb3\xce\xaf\xce\xbe\xcf\x84\xce\xb5 \xcf\x84\xce\xbf\xce\xbd \xce\xb1\xce\xbd\xce\xb1\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xcf\x84\xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xcf\x84\xcf\x85\xcf\x80\xcf\x89\xce\xbc\xce\xac\xcf\x84\xcf\x89\xce\xbd.\0"
     "O, con el tel\xc3\xa9\x66ono cerrado, mant\xc3\xa9n pulsada una tecla lateral 1 segundo.\0"
     "Ou, t\xc3\xa9l\xc3\xa9phone ferm\xc3\xa9, maintenez une touche lat\xc3\xa9rale 1 seconde.\0"
     "Oder bei geschlossenem Telefon eine Seitentaste 1 Sekunde halten.\0"
@@ -10607,6 +11104,15 @@ const char tr_text[] =
     "Inne:\0"
     "\xd0\x86\xd0\xbd\xd1\x88\xd0\xb5:\0"
     "\xce\x86\xce\xbb\xce\xbb\xce\xbf:\0"
+    "Sin memoria\0"
+    "M\xc3\xa9moire insuffisante\0"
+    "Kein Speicher\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe4\xb8\x8d\xe8\xb6\xb3\0"
+    "Memoria esaurita\0"
+    "Sem mem\xc3\xb3ria\0"
+    "Brak pami\xc4\x99\x63i\0"
+    "\xd0\x91\xd1\x80\xd0\xb0\xd0\xba\xd1\x83\xd1\x94 \xd0\xbf\xd0\xb0\xd0\xbc'\xd1\x8f\xd1\x82\xd1\x96\0"
+    "\xce\x91\xce\xbd\xce\xb5\xcf\x80\xce\xb1\xcf\x81\xce\xba\xce\xae\xcf\x82 \xce\xbc\xce\xbd\xce\xae\xce\xbc\xce\xb7\0"
     "Salida\0"
     "\xc3\x80 envoyer\0"
     "Ausgang\0"
@@ -10624,6 +11130,15 @@ const char tr_text[] =
     "Wychodz\xc4\x85\x63\x65\0"
     "\xd0\x92\xd0\xb8\xd1\x85\xd1\x96\xd0\xb4\xd0\xbd\xd0\xb8\xd0\xb9\0"
     "\xce\x95\xce\xbe\xce\xb5\xcf\x81\xcf\x87\xcf\x8c\xce\xbc\xce\xb5\xce\xbd\xce\xb7\0"
+    "Fuera de EE. UU.: previsi\xc3\xb3n de MET Norway\0"
+    "Hors des \xc3\x89tats-Unis : pr\xc3\xa9visions de MET Norway\0"
+    "Au\xc3\x9f\x65rhalb der USA: Vorhersage von MET Norway\0"
+    "\xe7\xb1\xb3\xe5\x9b\xbd\xe5\xa4\x96\xef\xbc\x9aMET Norway\xe3\x81\xae\xe4\xba\x88\xe5\xa0\xb1\0"
+    "Fuori dagli USA: previsioni di MET Norway\0"
+    "Fora dos EUA: previs\xc3\xa3o do MET Norway\0"
+    "Poza USA: prognoza z MET Norway\0"
+    "\xd0\x9f\xd0\xbe\xd0\xb7\xd0\xb0 \xd0\xa1\xd0\xa8\xd0\x90: \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd0\xbd\xd0\xbe\xd0\xb7 \xd0\xb2\xd1\x96\xd0\xb4 MET Norway\0"
+    "\xce\x95\xce\xba\xcf\x84\xcf\x8c\xcf\x82 \xce\x97\xce\xa0\xce\x91: \xcf\x80\xcf\x81\xcf\x8c\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7 \xce\xb1\xcf\x80\xcf\x8c MET Norway\0"
     "El PIN debe tener de 4 a 8 d\xc3\xadgitos.\0"
     "Le PIN doit comporter 4 \xc3\xa0 8 chiffres.\0"
     "Die PIN muss 4 bis 8 Ziffern haben.\0"
@@ -12535,6 +13050,15 @@ const char tr_text[] =
     "Ekran i d\xc5\xbawi\xc4\x99k\0"
     "\xd0\x95\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd \xd1\x96 \xd0\xb7\xd0\xb2\xd1\x83\xd0\xba\0"
     "\xce\x9f\xce\xb8\xcf\x8c\xce\xbd\xce\xb7 \xce\xba\xce\xb1\xce\xb9 \xce\xae\xcf\x87\xce\xbf\xcf\x82\0"
+    "Luz de pantalla\0"
+    "\xc3\x89\x63lairage de l'\xc3\xa9\x63ran\0"
+    "Bildschirmlicht\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x83\xa9\xe3\x82\xa4\xe3\x83\x88\0"
+    "Luce dello schermo\0"
+    "Luz da tela\0"
+    "Pod\xc5\x9bwietlenie ekranu\0"
+    "\xd0\x9f\xd1\x96\xd0\xb4\xd1\x81\xd0\xb2\xd1\x96\xd1\x87\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb5\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb0\0"
+    "\xce\xa6\xcf\x89\xcf\x84\xce\xb9\xcf\x83\xce\xbc\xcf\x8c\xcf\x82 \xce\xbf\xce\xb8\xcf\x8c\xce\xbd\xce\xb7\xcf\x82\0"
     "Captura de pantalla\0"
     "Capture d'\xc3\xa9\x63ran\0"
     "Bildschirmfoto\0"
@@ -12611,6 +13135,15 @@ const char tr_text[] =
     "Sekundy\0"
     "\xd0\xa1\xd0\xb5\xd0\xba\xd1\x83\xd0\xbd\xd0\xb4\xd0\xb8\0"
     "\xce\x94\xce\xb5\xcf\x85\xcf\x84\xce\xb5\xcf\x81\xcf\x8c\xce\xbb\xce\xb5\xcf\x80\xcf\x84\xce\xb1\0"
+    "Error en la conexi\xc3\xb3n segura\0"
+    "\xc3\x89\x63hec de la connexion s\xc3\xa9\x63uris\xc3\xa9\x65\0"
+    "Sichere Verbindung fehlgeschlagen\0"
+    "\xe5\xae\x89\xe5\x85\xa8\xe3\x81\xaa\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\xab\xe5\xa4\xb1\xe6\x95\x97\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
+    "Connessione sicura non riuscita\0"
+    "Falha na conex\xc3\xa3o segura\0"
+    "Bezpieczne po\xc5\x82\xc4\x85\x63zenie nie powiod\xc5\x82o si\xc4\x99\0"
+    "\xd0\x9d\xd0\xb5 \xd0\xb2\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f \xd0\xb2\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xb7\xd0\xb0\xd1\x85\xd0\xb8\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb5 \xd0\xb7'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f\0"
+    "\xce\x97 \xce\xb1\xcf\x83\xcf\x86\xce\xb1\xce\xbb\xce\xae\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 \xce\xb1\xcf\x80\xce\xad\xcf\x84\xcf\x85\xcf\x87\xce\xb5\0"
     "Seguridad\0"
     "S\xc3\xa9\x63urit\xc3\xa9\0"
     "Sicherheit\0"
@@ -12731,6 +13264,14 @@ const char tr_text[] =
     "\xe9\x80\x81\xe4\xbf\xa1\xe4\xb8\xad\0"
     "Wysy\xc5\x82\x61nie\0"
     "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb4\xd0\xb0\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f\0"
+    "Enviando %d de %d...\0"
+    "Envoi de %d sur %d...\0"
+    "%d von %d wird gesendet...\0"
+    "%d/%d\xe4\xbb\xb6\xe3\x82\x92\xe9\x80\x81\xe4\xbf\xa1\xe4\xb8\xad...\0"
+    "Invio %d di %d...\0"
+    "Wysy\xc5\x82\x61nie %d z %d...\0"
+    "\xd0\x9d\xd0\xb0\xd0\xb4\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f %d \xd0\xb7 %d...\0"
+    "\xce\x91\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae %d \xce\xb1\xcf\x80\xcf\x8c %d...\0"
     "Enviados\0"
     "Envoy\xc3\xa9s\0"
     "Gesendet\0"
@@ -12784,6 +13325,15 @@ const char tr_text[] =
     "B\xc5\x82\xc4\x85\x64 serwera %d.\0"
     "\xd0\x9f\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbb\xd0\xba\xd0\xb0 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb0 %d.\0"
     "\xce\xa3\xcf\x86\xce\xac\xce\xbb\xce\xbc\xce\xb1 \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae %d.\0"
+    "No se encontr\xc3\xb3 el servidor\0"
+    "Serveur introuvable\0"
+    "Server nicht gefunden\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe8\xa6\x8b\xe3\x81\xa4\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Server non trovato\0"
+    "Servidor n\xc3\xa3o encontrado\0"
+    "Nie znaleziono serwera\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xbd\xd0\xb0\xd0\xb9\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xbe\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb2\xcf\x81\xce\xad\xce\xb8\xce\xb7\xce\xba\xce\xb5\0"
     "Servicio:\0"
     "Service :\0"
     "Dienst:\0"
@@ -12936,6 +13486,15 @@ const char tr_text[] =
     "Skr\xc3\xb3ty mog\xc4\x85 zawiera\xc4\x87 tylko litery i cyfry.\0"
     "\xd0\xa1\xd0\xba\xd0\xbe\xd1\x80\xd0\xbe\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xbc\xd0\xbe\xd0\xb6\xd1\x83\xd1\x82\xd1\x8c \xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbb\xd0\xb8\xd1\x88\xd0\xb5 \xd0\xbb\xd1\x96\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8 \xd0\xb9 \xd1\x86\xd0\xb8\xd1\x84\xd1\x80\xd0\xb8.\0"
     "\xce\x9f\xce\xb9 \xcf\x83\xcf\x85\xce\xbd\xcf\x84\xce\xbf\xce\xbc\xce\xb5\xcf\x8d\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xce\xad\xcf\x87\xce\xbf\xcf\x85\xce\xbd \xce\xbc\xcf\x8c\xce\xbd\xce\xbf \xce\xb3\xcf\x81\xce\xac\xce\xbc\xce\xbc\xce\xb1\xcf\x84\xce\xb1 \xce\xba\xce\xb1\xce\xb9 \xce\xb1\xcf\x81\xce\xb9\xce\xb8\xce\xbc\xce\xbf\xcf\x8d\xcf\x82.\0"
+    "Los atajos necesitan al menos 2 letras.\0"
+    "Les raccourcis doivent comporter au moins 2 lettres.\0"
+    "K\xc3\xbcrzel brauchen mindestens 2 Buchstaben.\0"
+    "\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xbc\xe3\x83\x88\xe3\x82\xab\xe3\x83\x83\xe3\x83\x88\xe3\x81\xaf\x32\xe6\x96\x87\xe5\xad\x97\xe4\xbb\xa5\xe4\xb8\x8a\xe5\xbf\x85\xe8\xa6\x81\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
+    "Le scorciatoie richiedono almeno 2 lettere.\0"
+    "Atalhos precisam de pelo menos 2 letras.\0"
+    "Skr\xc3\xb3t musi mie\xc4\x87 co najmniej 2 litery.\0"
+    "\xd0\xa1\xd0\xba\xd0\xbe\xd1\x80\xd0\xbe\xd1\x87\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd0\xb8 \xd1\x89\xd0\xbe\xd0\xbd\xd0\xb0\xd0\xb9\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x88\xd0\xb5 2 \xd0\xbb\xd1\x96\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8.\0"
+    "\xce\x9f\xce\xb9 \xcf\x83\xcf\x85\xce\xbd\xcf\x84\xce\xbf\xce\xbc\xce\xb5\xcf\x8d\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xcf\x87\xcf\x81\xce\xb5\xce\xb9\xce\xac\xce\xb6\xce\xbf\xce\xbd\xcf\x84\xce\xb1\xce\xb9 \xcf\x84\xce\xbf\xcf\x85\xce\xbb\xce\xac\xcf\x87\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xce\xbd 2 \xce\xb3\xcf\x81\xce\xac\xce\xbc\xce\xbc\xce\xb1\xcf\x84\xce\xb1.\0"
     "Atajos...\0"
     "Raccourcis...\0"
     "K\xc3\xbcrzel...\0"
@@ -14470,6 +15029,15 @@ const char tr_text[] =
     "Karta chroni swoje dane.\0"
     "\xd0\x9a\xd0\xb0\xd1\x80\xd1\x82\xd0\xba\xd0\xb0 \xd0\xb7\xd0\xb0\xd1\x85\xd0\xb8\xd1\x89\xd0\xb0\xd1\x94 \xd1\x81\xd0\xb2\xd0\xbe\xd1\x97 \xd0\xb4\xd0\xb0\xd0\xbd\xd1\x96.\0"
     "\xce\x97 \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1 \xce\xba\xcf\x81\xce\xb1\xcf\x84\xce\xac \xcf\x84\xce\xb1 \xce\xb4\xce\xb5\xce\xb4\xce\xbf\xce\xbc\xce\xad\xce\xbd\xce\xb1 \xcf\x84\xce\xb7\xcf\x82 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xcf\x89\xce\xbc\xce\xad\xce\xbd\xce\xb1.\0"
+    "El certificado es de otro servidor\0"
+    "Le certificat concerne un autre serveur\0"
+    "Das Zertifikat geh\xc3\xb6rt zu einem anderen Server\0"
+    "\xe8\xa8\xbc\xe6\x98\x8e\xe6\x9b\xb8\xe3\x81\xaf\xe5\x88\xa5\xe3\x81\xae\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xae\xe3\x82\x82\xe3\x81\xae\xe3\x81\xa7\xe3\x81\x99\0"
+    "Il certificato \xc3\xa8 di un altro server\0"
+    "O certificado \xc3\xa9 de outro servidor\0"
+    "Certyfikat jest dla innego serwera\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd1\x82\xd0\xb8\xd1\x84\xd1\x96\xd0\xba\xd0\xb0\xd1\x82 \xd0\xbd\xd0\xb0\xd0\xbb\xd0\xb5\xd0\xb6\xd0\xb8\xd1\x82\xd1\x8c \xd1\x96\xd0\xbd\xd1\x88\xd0\xbe\xd0\xbc\xd1\x83 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd1\x83\0"
+    "\xce\xa4\xce\xbf \xcf\x80\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xb7\xcf\x84\xce\xb9\xce\xba\xcf\x8c \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb3\xce\xb9\xce\xb1 \xce\xac\xce\xbb\xce\xbb\xce\xbf\xce\xbd \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\0"
     "El ordenador se desconect\xc3\xb3 antes de terminar la sincronizaci\xc3\xb3n. Lo ya enviado est\xc3\xa1 guardado.\0"
     "L'ordinateur s'est d\xc3\xa9\x63onnect\xc3\xa9 avant la fin de la synchronisation. Ce qui a \xc3\xa9t\xc3\xa9 envoy\xc3\xa9 est enregistr\xc3\xa9.\0"
     "Der Computer hat die Verbindung vor Ende der Synchronisierung getrennt. Bereits Gesendetes ist gespeichert.\0"
@@ -14533,6 +15101,15 @@ const char tr_text[] =
     "Po\xc5\x82\xc4\x85\x63zenie zosta\xc5\x82o zamkni\xc4\x99te.\0"
     "\xd0\x97'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb7\xd0\xb0\xd0\xba\xd1\x80\xd0\xb8\xd1\x82\xd0\xbe.\0"
     "\xce\x97 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7 \xce\xad\xce\xba\xce\xbb\xce\xb5\xce\xb9\xcf\x83\xce\xb5.\0"
+    "Los datos no caben en esta etiqueta.\0"
+    "Les donn\xc3\xa9\x65s ne tiennent pas sur ce tag.\0"
+    "Die Daten passen nicht auf diesen Tag.\0"
+    "\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x81\x8c\xe3\x81\x93\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xab\xe5\x8f\x8e\xe3\x81\xbe\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "I dati non entrano in questo tag.\0"
+    "Os dados n\xc3\xa3o cabem nesta tag.\0"
+    "Dane nie mieszcz\xc4\x85 si\xc4\x99 na tym tagu.\0"
+    "\xd0\x94\xd0\xb0\xd0\xbd\xd1\x96 \xd0\xbd\xd0\xb5 \xd0\xb2\xd0\xbc\xd1\x96\xd1\x89\xd1\x83\xd1\x8e\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xbd\xd0\xb0 \xd1\x86\xd1\x96\xd0\xb9 \xd0\xbc\xd1\x96\xd1\x82\xd1\x86\xd1\x96.\0"
+    "\xce\xa4\xce\xb1 \xce\xb4\xce\xb5\xce\xb4\xce\xbf\xce\xbc\xce\xad\xce\xbd\xce\xb1 \xce\xb4\xce\xb5\xce\xbd \xcf\x87\xcf\x89\xcf\x81\xce\xbf\xcf\x8d\xce\xbd \xcf\x83\xce\xb5 \xce\xb1\xcf\x85\xcf\x84\xce\xae \xcf\x84\xce\xb7\xce\xbd \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1.\0"
     "La descarga no coincide con la versi\xc3\xb3n esperada.\0"
     "Le t\xc3\xa9l\xc3\xa9\x63hargement ne correspond pas \xc3\xa0 la version attendue.\0"
     "Der Download passt nicht zur erwarteten Version.\0"
@@ -14569,6 +15146,15 @@ const char tr_text[] =
     "Plik ma nieprawid\xc5\x82owy rozmiar.\0"
     "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb \xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbd\xd0\xb5\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb8\xd0\xb9 \xd1\x80\xd0\xbe\xd0\xb7\xd0\xbc\xd1\x96\xd1\x80.\0"
     "\xce\xa4\xce\xbf \xce\xb1\xcf\x81\xcf\x87\xce\xb5\xce\xaf\xce\xbf \xce\xad\xcf\x87\xce\xb5\xce\xb9 \xce\xbb\xce\xac\xce\xb8\xce\xbf\xcf\x82 \xce\xbc\xce\xad\xce\xb3\xce\xb5\xce\xb8\xce\xbf\xcf\x82.\0"
+    "El archivo es demasiado grande.\0"
+    "Le fichier est trop volumineux.\0"
+    "Die Datei ist zu gro\xc3\x9f.\0"
+    "\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x81\x8c\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "Il file \xc3\xa8 troppo grande.\0"
+    "O arquivo \xc3\xa9 grande demais.\0"
+    "Plik jest za du\xc5\xbcy.\0"
+    "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd0\xbb\xd0\xb8\xd0\xba\xd0\xb8\xd0\xb9.\0"
+    "\xce\xa4\xce\xbf \xce\xb1\xcf\x81\xcf\x87\xce\xb5\xce\xaf\xce\xbf \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xbf.\0"
     "La carpeta no est\xc3\xa1 vac\xc3\xad\x61.\0"
     "Le dossier n'est pas vide.\0"
     "Der Ordner ist nicht leer.\0"
@@ -14641,6 +15227,51 @@ const char tr_text[] =
     "Ekran blokady wymaga has\xc5\x82\x61. Najpierw je ustaw.\0"
     "\xd0\x95\xd0\xba\xd1\x80\xd0\xb0\xd0\xbd \xd0\xb1\xd0\xbb\xd0\xbe\xd0\xba\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xbf\xd0\xbe\xd1\x82\xd1\x80\xd0\xb5\xd0\xb1\xd1\x83\xd1\x94 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8f. \xd0\xa1\xd0\xbf\xd0\xb5\xd1\x80\xd1\x88\xd1\x83 \xd0\xb2\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd1\x96\xd1\x82\xd1\x8c \xd0\xb9\xd0\xbe\xd0\xb3\xd0\xbe.\0"
     "\xce\x97 \xce\xbf\xce\xb8\xcf\x8c\xce\xbd\xce\xb7 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xcf\x8e\xce\xbc\xce\xb1\xcf\x84\xce\xbf\xcf\x82 \xcf\x87\xcf\x81\xce\xb5\xce\xb9\xce\xac\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c. \xce\x9f\xcf\x81\xce\xaf\xcf\x83\xcf\x84\xce\xb5 \xcf\x80\xcf\x81\xcf\x8e\xcf\x84\xce\xb1 \xce\xad\xce\xbd\xce\xb1\xce\xbd.\0"
+    "La macro est\xc3\xa1 llena. Los pasos posteriores no se guardaron.\0"
+    "La macro est pleine. Les \xc3\xa9tapes suivantes n'ont pas \xc3\xa9t\xc3\xa9 enregistr\xc3\xa9\x65s.\0"
+    "Das Makro ist voll. Sp\xc3\xa4tere Schritte wurden nicht gespeichert.\0"
+    "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe3\x81\x8c\xe3\x81\x84\xe3\x81\xa3\xe3\x81\xb1\xe3\x81\x84\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe4\xbb\xa5\xe9\x99\x8d\xe3\x81\xae\xe3\x82\xb9\xe3\x83\x86\xe3\x83\x83\xe3\x83\x97\xe3\x81\xaf\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "La macro \xc3\xa8 piena. I passaggi successivi non sono stati salvati.\0"
+    "A macro est\xc3\xa1 cheia. Os passos seguintes n\xc3\xa3o foram salvos.\0"
+    "Makro jest pe\xc5\x82ne. Kolejne kroki nie zosta\xc5\x82y zapisane.\0"
+    "\xd0\x9c\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xbe\xd0\xb2\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb9. \xd0\x9f\xd0\xbe\xd0\xb4\xd0\xb0\xd0\xbb\xd1\x8c\xd1\x88\xd1\x96 \xd0\xba\xd1\x80\xd0\xbe\xd0\xba\xd0\xb8 \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbe.\0"
+    "\xce\x97 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae \xce\xb3\xce\xad\xce\xbc\xce\xb9\xcf\x83\xce\xb5. \xce\xa4\xce\xb1 \xce\xb5\xcf\x80\xcf\x8c\xce\xbc\xce\xb5\xce\xbd\xce\xb1 \xce\xb2\xce\xae\xce\xbc\xce\xb1\xcf\x84\xce\xb1 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x8d\xcf\x84\xce\xb7\xce\xba\xce\xb1\xce\xbd.\0"
+    "El servidor de correo no admite conexiones seguras\0"
+    "Le serveur de messagerie ne prend pas en charge les connexions s\xc3\xa9\x63uris\xc3\xa9\x65s\0"
+    "Der Mailserver unterst\xc3\xbctzt keine sicheren Verbindungen\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xaf\xe5\xae\x89\xe5\x85\xa8\xe3\x81\xaa\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\xab\xe5\xaf\xbe\xe5\xbf\x9c\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Il server di posta non supporta connessioni sicure\0"
+    "O servidor de e-mail n\xc3\xa3o suporta conex\xc3\xb5\x65s seguras\0"
+    "Serwer poczty nie obs\xc5\x82uguje bezpiecznych po\xc5\x82\xc4\x85\x63ze\xc5\x84\0"
+    "\xd0\x9f\xd0\xbe\xd1\x88\xd1\x82\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbd\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4\xd1\x82\xd1\x80\xd0\xb8\xd0\xbc\xd1\x83\xd1\x94 \xd0\xb7\xd0\xb0\xd1\x85\xd0\xb8\xd1\x89\xd0\xb5\xd0\xbd\xd1\x96 \xd0\xb7'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb1\xce\xbb\xce\xbb\xce\xb7\xce\xbb\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xb7\xcf\x81\xce\xaf\xce\xb6\xce\xb5\xce\xb9 \xce\xb1\xcf\x83\xcf\x86\xce\xb1\xce\xbb\xce\xb5\xce\xaf\xcf\x82 \xcf\x83\xcf\x85\xce\xbd\xce\xb4\xce\xad\xcf\x83\xce\xb5\xce\xb9\xcf\x82\0"
+    "El servidor de correo est\xc3\xa1 ocupado (%d %.60s)\0"
+    "Le serveur de messagerie est occup\xc3\xa9 (%d %.60s)\0"
+    "Der Mailserver ist ausgelastet (%d %.60s)\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe6\xb7\xb7\xe9\x9b\x91\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xef\xbc\x88%d %.60s\xef\xbc\x89\0"
+    "Il server di posta \xc3\xa8 occupato (%d %.60s)\0"
+    "O servidor de e-mail est\xc3\xa1 ocupado (%d %.60s)\0"
+    "Serwer poczty jest zaj\xc4\x99ty (%d %.60s)\0"
+    "\xd0\x9f\xd0\xbe\xd1\x88\xd1\x82\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xb7\xd0\xb0\xd0\xb9\xd0\xbd\xd1\x8f\xd1\x82\xd0\xb8\xd0\xb9 (%d %.60s)\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb1\xce\xbb\xce\xbb\xce\xb7\xce\xbb\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb1\xcf\x80\xce\xb1\xcf\x83\xcf\x87\xce\xbf\xce\xbb\xce\xb7\xce\xbc\xce\xad\xce\xbd\xce\xbf\xcf\x82 (%d %.60s)\0"
+    "El servidor de correo lo rechaz\xc3\xb3: %.60s\0"
+    "Le serveur de messagerie a refus\xc3\xa9 : %.60s\0"
+    "Der Mailserver hat abgelehnt: %.60s\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe6\x8b\x92\xe5\x90\xa6\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xef\xbc\x9a%.60s\0"
+    "Il server di posta ha rifiutato: %.60s\0"
+    "O servidor de e-mail recusou: %.60s\0"
+    "Serwer poczty odrzuci\xc5\x82: %.60s\0"
+    "\xd0\x9f\xd0\xbe\xd1\x88\xd1\x82\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xb2\xd1\x96\xd0\xb4\xd1\x85\xd0\xb8\xd0\xbb\xd0\xb8\xd0\xb2: %.60s\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb1\xce\xbb\xce\xbb\xce\xb7\xce\xbb\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82 \xce\xb1\xcf\x80\xce\xad\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb5: %.60s\0"
+    "El servidor de correo lo rechaz\xc3\xb3: %.70s\0"
+    "Le serveur de messagerie a refus\xc3\xa9 : %.70s\0"
+    "Der Mailserver hat abgelehnt: %.70s\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe6\x8b\x92\xe5\x90\xa6\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xef\xbc\x9a%.70s\0"
+    "Il server di posta ha rifiutato: %.70s\0"
+    "O servidor de e-mail recusou: %.70s\0"
+    "Serwer poczty odrzuci\xc5\x82: %.70s\0"
+    "\xd0\x9f\xd0\xbe\xd1\x88\xd1\x82\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xb2\xd1\x96\xd0\xb4\xd1\x85\xd0\xb8\xd0\xbb\xd0\xb8\xd0\xb2: %.70s\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb1\xce\xbb\xce\xbb\xce\xb7\xce\xbb\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1\xcf\x82 \xce\xb1\xcf\x80\xce\xad\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb5: %.70s\0"
     "El m\xc3\xb3\x64ulo rechaz\xc3\xb3 una solicitud.\0"
     "Le module a refus\xc3\xa9 une demande.\0"
     "Das Modul hat eine Anfrage abgelehnt.\0"
@@ -14704,6 +15335,15 @@ const char tr_text[] =
     "Telefon roz\xc5\x82\xc4\x85\x63zy\xc5\x82 si\xc4\x99 przed ko\xc5\x84\x63\x65m synchronizacji. To, co ju\xc5\xbc wys\xc5\x82\x61no, jest zapisane.\0"
     "\xd0\xa2\xd0\xb5\xd0\xbb\xd0\xb5\xd1\x84\xd0\xbe\xd0\xbd \xd0\xb2\xd1\x96\xd0\xb4'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xb2\xd1\x81\xd1\x8f \xd0\xb4\xd0\xbe \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd1\x80\xd1\x88\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd1\x81\xd0\xb8\xd0\xbd\xd1\x85\xd1\x80\xd0\xbe\xd0\xbd\xd1\x96\xd0\xb7\xd0\xb0\xd1\x86\xd1\x96\xd1\x97. \xd0\xa3\xd0\xb6\xd0\xb5 \xd0\xbd\xd0\xb0\xd0\xb4\xd1\x96\xd1\x81\xd0\xbb\xd0\xb0\xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbe.\0"
     "\xce\xa4\xce\xbf \xcf\x84\xce\xb7\xce\xbb\xce\xad\xcf\x86\xcf\x89\xce\xbd\xce\xbf \xce\xb1\xcf\x80\xce\xbf\xcf\x83\xcf\x85\xce\xbd\xce\xb4\xce\xad\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xcf\x80\xcf\x81\xce\xb9\xce\xbd \xcf\x84\xce\xb5\xce\xbb\xce\xb5\xce\xb9\xcf\x8e\xcf\x83\xce\xb5\xce\xb9 \xce\xbf \xcf\x83\xcf\x85\xce\xb3\xcf\x87\xcf\x81\xce\xbf\xce\xbd\xce\xb9\xcf\x83\xce\xbc\xcf\x8c\xcf\x82. \xce\x8c,\xcf\x84\xce\xb9 \xcf\x83\xcf\x84\xce\xac\xce\xbb\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xce\xad\xcf\x87\xce\xb5\xce\xb9 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x85\xcf\x84\xce\xb5\xce\xaf.\0"
+    "La foto est\xc3\xa1 da\xc3\xb1\x61\x64\x61 o no es un JPEG.\0"
+    "La photo est endommag\xc3\xa9\x65 ou n'est pas un JPEG.\0"
+    "Das Foto ist besch\xc3\xa4\x64igt oder kein JPEG.\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x81\x8c\xe7\xa0\xb4\xe6\x90\x8d\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x82\x8b\xe3\x81\x8b\xe3\x80\x81JPEG\xe3\x81\xa7\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "La foto \xc3\xa8 danneggiata o non \xc3\xa8 un JPEG.\0"
+    "A foto est\xc3\xa1 danificada ou n\xc3\xa3o \xc3\xa9 JPEG.\0"
+    "Zdj\xc4\x99\x63ie jest uszkodzone lub nie jest w formacie JPEG.\0"
+    "\xd0\xa4\xd0\xbe\xd1\x82\xd0\xbe \xd0\xbf\xd0\xbe\xd1\x88\xd0\xba\xd0\xbe\xd0\xb4\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbe \xd0\xb0\xd0\xb1\xd0\xbe \xd1\x86\xd0\xb5 \xd0\xbd\xd0\xb5 JPEG.\0"
+    "\xce\x97 \xcf\x86\xcf\x89\xcf\x84\xce\xbf\xce\xb3\xcf\x81\xce\xb1\xcf\x86\xce\xaf\xce\xb1 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xba\xce\xb1\xcf\x84\xce\xb5\xcf\x83\xcf\x84\xcf\x81\xce\xb1\xce\xbc\xce\xbc\xce\xad\xce\xbd\xce\xb7 \xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 JPEG.\0"
     "La foto se da\xc3\xb1\xc3\xb3 en la transferencia.\0"
     "La photo a \xc3\xa9t\xc3\xa9 endommag\xc3\xa9\x65 pendant le transfert.\0"
     "Das Foto wurde bei der \xc3\x9c\x62\x65rtragung besch\xc3\xa4\x64igt.\0"
@@ -14767,6 +15407,24 @@ const char tr_text[] =
     "Odebrana aplikacja jest uszkodzona lub nie jest dla tego urz\xc4\x85\x64zenia.\0"
     "\xd0\x9e\xd1\x82\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb0\xd0\xbd\xd0\xb0 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb0 \xd0\xbf\xd0\xbe\xd1\x88\xd0\xba\xd0\xbe\xd0\xb4\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb0 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbd\xd0\xb5 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x86\xd1\x8c\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x8e.\0"
     "\xce\x97 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae \xcf\x80\xce\xbf\xcf\x85 \xce\xbb\xce\xae\xcf\x86\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xba\xce\xb1\xcf\x84\xce\xb5\xcf\x83\xcf\x84\xcf\x81\xce\xb1\xce\xbc\xce\xbc\xce\xad\xce\xbd\xce\xb7 \xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x85\xcf\x84\xce\xae \xcf\x84\xce\xb7 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xce\xae.\0"
+    "La respuesta era demasiado grande\0"
+    "La r\xc3\xa9ponse \xc3\xa9tait trop volumineuse\0"
+    "Die Antwort war zu gro\xc3\x9f\0"
+    "\xe5\xbf\x9c\xe7\xad\x94\xe3\x81\x8c\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
+    "La risposta era troppo grande\0"
+    "A resposta foi grande demais\0"
+    "Odpowied\xc5\xba by\xc5\x82\x61 za du\xc5\xbc\x61\0"
+    "\xd0\x92\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd1\x8c \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd0\xbb\xd0\xb8\xd0\xba\xd0\xb0\0"
+    "\xce\x97 \xce\xb1\xcf\x80\xce\xac\xce\xbd\xcf\x84\xce\xb7\xcf\x83\xce\xb7 \xce\xae\xcf\x84\xce\xb1\xce\xbd \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xb7\0"
+    "El servidor no pudo mostrar la bandeja de entrada\0"
+    "Le serveur n'a pas pu lister la bo\xc3\xaete de r\xc3\xa9\x63\x65ption\0"
+    "Der Server konnte den Posteingang nicht auflisten\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe5\x8f\x97\xe4\xbf\xa1\xe3\x83\x88\xe3\x83\xac\xe3\x82\xa4\xe3\x82\x92\xe4\xb8\x80\xe8\xa6\xa7\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\0"
+    "Il server non \xc3\xa8 riuscito a elencare la posta in arrivo\0"
+    "O servidor n\xc3\xa3o conseguiu listar a Caixa de entrada\0"
+    "Serwer nie m\xc3\xb3g\xc5\x82 wy\xc5\x9bwietli\xc4\x87 skrzynki odbiorczej\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xbc\xd1\x96\xd0\xb3 \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb8 \xc2\xab\xd0\x92\xd1\x85\xd1\x96\xd0\xb4\xd0\xbd\xd1\x96\xc2\xbb\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xbc\xcf\x80\xcf\x8c\xcf\x81\xce\xb5\xcf\x83\xce\xb5 \xce\xbd\xce\xb1 \xce\xb5\xce\xbc\xcf\x86\xce\xb1\xce\xbd\xce\xaf\xcf\x83\xce\xb5\xce\xb9 \xcf\x84\xce\xb1 \xce\x95\xce\xb9\xcf\x83\xce\xb5\xcf\x81\xcf\x87\xcf\x8c\xce\xbc\xce\xb5\xce\xbd\xce\xb1\0"
     "El servidor no admite ning\xc3\xban m\xc3\xa9todo de inicio de sesi\xc3\xb3n que este Almanac pueda usar\0"
     "Le serveur ne propose aucune m\xc3\xa9thode de connexion compatible avec cet Almanac\0"
     "Der Server unterst\xc3\xbctzt keine Anmeldeart, die dieses Almanac nutzen kann\0"
@@ -14776,6 +15434,24 @@ const char tr_text[] =
     "Serwer nie obs\xc5\x82uguje \xc5\xbc\x61\x64nej metody logowania dost\xc4\x99pnej w tym Almanacu\0"
     "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbd\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4\xd1\x82\xd1\x80\xd0\xb8\xd0\xbc\xd1\x83\xd1\x94 \xd0\xb6\xd0\xbe\xd0\xb4\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x81\xd0\xbf\xd0\xbe\xd1\x81\xd0\xbe\xd0\xb1\xd1\x83 \xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4\xd1\x83, \xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x86\xd1\x8c\xd0\xbe\xd0\xbc\xd1\x83 Almanac\0"
     "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xb7\xcf\x81\xce\xaf\xce\xb6\xce\xb5\xce\xb9 \xce\xba\xce\xb1\xce\xbc\xce\xaf\xce\xb1 \xce\xbc\xce\xad\xce\xb8\xce\xbf\xce\xb4\xce\xbf \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7\xcf\x82 \xcf\x80\xce\xbf\xcf\x85 \xce\xbc\xcf\x80\xce\xbf\xcf\x81\xce\xb5\xce\xaf \xce\xbd\xce\xb1 \xcf\x87\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xce\xb5\xce\xb9 \xce\xb1\xcf\x85\xcf\x84\xcf\x8c \xcf\x84\xce\xbf Almanac\0"
+    "El servidor finaliz\xc3\xb3 la sesi\xc3\xb3n: %.60s\0"
+    "Le serveur a mis fin \xc3\xa0 la session : %.60s\0"
+    "Der Server hat die Sitzung beendet: %.60s\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe3\x82\xbb\xe3\x83\x83\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xb3\xe3\x82\x92\xe7\xb5\x82\xe4\xba\x86\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xef\xbc\x9a%.60s\0"
+    "Il server ha chiuso la sessione: %.60s\0"
+    "O servidor encerrou a sess\xc3\xa3o: %.60s\0"
+    "Serwer zako\xc5\x84\x63zy\xc5\x82 sesj\xc4\x99: %.60s\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd1\x80\xd1\x88\xd0\xb8\xd0\xb2 \xd1\x81\xd0\xb5\xd0\xb0\xd0\xbd\xd1\x81: %.60s\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xcf\x84\xce\xb5\xcf\x81\xce\xbc\xce\xac\xcf\x84\xce\xb9\xcf\x83\xce\xb5 \xcf\x84\xce\xb7 \xcf\x83\xcf\x85\xce\xbd\xce\xb5\xce\xb4\xcf\x81\xce\xaf\xce\xb1: %.60s\0"
+    "El servidor no responde\0"
+    "Le serveur ne r\xc3\xa9pond pas\0"
+    "Der Server antwortet nicht\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\x8c\xe5\xbf\x9c\xe7\xad\x94\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Il server non risponde\0"
+    "O servidor n\xc3\xa3o est\xc3\xa1 respondendo\0"
+    "Serwer nie odpowiada\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbd\xd0\xb5 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd0\xb0\xd1\x94\0"
+    "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xbf\xce\xba\xcf\x81\xce\xaf\xce\xbd\xce\xb5\xcf\x84\xce\xb1\xce\xb9\0"
     "El servidor dej\xc3\xb3 de responder\0"
     "Le serveur ne r\xc3\xa9pond plus\0"
     "Der Server antwortet nicht mehr\0"
@@ -14785,6 +15461,15 @@ const char tr_text[] =
     "Serwer przesta\xc5\x82 odpowiada\xc4\x87\0"
     "\xd0\xa1\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd1\x81\xd1\x82\xd0\xb0\xd0\xb2 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd0\xb0\xd1\x82\xd0\xb8\0"
     "\xce\x9f \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae\xcf\x82 \xcf\x83\xcf\x84\xce\xb1\xce\xbc\xce\xac\xcf\x84\xce\xb7\xcf\x83\xce\xb5 \xce\xbd\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xce\xba\xcf\x81\xce\xaf\xce\xbd\xce\xb5\xcf\x84\xce\xb1\xce\xb9\0"
+    "El certificado del servidor no es de confianza\0"
+    "Le certificat du serveur n'est pas approuv\xc3\xa9\0"
+    "Das Zertifikat des Servers ist nicht vertrauensw\xc3\xbcrdig\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x90\xe3\x83\xbc\xe3\x81\xae\xe8\xa8\xbc\xe6\x98\x8e\xe6\x9b\xb8\xe3\x81\xaf\xe4\xbf\xa1\xe9\xa0\xbc\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Il certificato del server non \xc3\xa8 attendibile\0"
+    "O certificado do servidor n\xc3\xa3o \xc3\xa9 confi\xc3\xa1vel\0"
+    "Certyfikat serwera nie jest zaufany\0"
+    "\xd0\xa1\xd0\xb5\xd1\x80\xd1\x82\xd0\xb8\xd1\x84\xd1\x96\xd0\xba\xd0\xb0\xd1\x82 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb0 \xd0\xbd\xd0\xb5\xd0\xbd\xd0\xb0\xd0\xb4\xd1\x96\xd0\xb9\xd0\xbd\xd0\xb8\xd0\xb9\0"
+    "\xce\xa4\xce\xbf \xcf\x80\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xb7\xcf\x84\xce\xb9\xce\xba\xcf\x8c \xcf\x84\xce\xbf\xcf\x85 \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb1\xce\xbe\xce\xb9\xcf\x8c\xcf\x80\xce\xb9\xcf\x83\xcf\x84\xce\xbf\0"
     "No se confi\xc3\xb3 en la clave del servidor\0"
     "La cl\xc3\xa9 du serveur n'a pas \xc3\xa9t\xc3\xa9 approuv\xc3\xa9\x65\0"
     "Dem Schl\xc3\xbcssel des Servers wurde nicht vertraut\0"
@@ -14794,6 +15479,42 @@ const char tr_text[] =
     "Klucz serwera nie zosta\xc5\x82 zaufany\0"
     "\xd0\x9a\xd0\xbb\xd1\x8e\xd1\x87\xd1\x83 \xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb0 \xd0\xbd\xd0\xb5 \xd0\xb4\xd0\xbe\xd0\xb2\xd1\x96\xd1\x80\xd0\xb5\xd0\xbd\xd0\xbe\0"
     "\xce\xa4\xce\xbf \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf \xcf\x84\xce\xbf\xcf\x85 \xce\xb4\xce\xb9\xce\xb1\xce\xba\xce\xbf\xce\xbc\xce\xb9\xcf\x83\xcf\x84\xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb8\xce\xb5\xcf\x89\xcf\x81\xce\xae\xce\xb8\xce\xb7\xce\xba\xce\xb5 \xce\xb1\xce\xbe\xce\xb9\xcf\x8c\xcf\x80\xce\xb9\xcf\x83\xcf\x84\xce\xbf\0"
+    "El servicio no responde\0"
+    "Le service ne r\xc3\xa9pond pas\0"
+    "Der Dienst antwortet nicht\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\xe3\x81\x8c\xe5\xbf\x9c\xe7\xad\x94\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
+    "Il servizio non risponde\0"
+    "O servi\xc3\xa7o n\xc3\xa3o est\xc3\xa1 respondendo\0"
+    "Serwis nie odpowiada\0"
+    "\xd0\xa1\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb0 \xd0\xbd\xd0\xb5 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd0\xb0\xd1\x94\0"
+    "\xce\x97 \xcf\x85\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xbf\xce\xba\xcf\x81\xce\xaf\xce\xbd\xce\xb5\xcf\x84\xce\xb1\xce\xb9\0"
+    "El servicio rechaz\xc3\xb3 la clave\0"
+    "Le service a refus\xc3\xa9 la cl\xc3\xa9\0"
+    "Der Dienst hat den Schl\xc3\xbcssel abgelehnt\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\xe3\x81\x8c\xe3\x82\xad\xe3\x83\xbc\xe3\x82\x92\xe6\x8b\x92\xe5\x90\xa6\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
+    "Il servizio ha rifiutato la chiave\0"
+    "O servi\xc3\xa7o recusou a chave\0"
+    "Serwis odrzuci\xc5\x82 klucz\0"
+    "\xd0\xa1\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd1\x85\xd0\xb8\xd0\xbb\xd0\xb8\xd0\xbb\xd0\xb0 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\0"
+    "\xce\x97 \xcf\x85\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\xb1\xcf\x80\xce\xad\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb5 \xcf\x84\xce\xbf \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xce\xaf\0"
+    "El servicio rechaz\xc3\xb3 la solicitud\0"
+    "Le service a refus\xc3\xa9 la demande\0"
+    "Der Dienst hat die Anfrage abgelehnt\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\xe3\x81\x8c\xe8\xa6\x81\xe6\xb1\x82\xe3\x82\x92\xe6\x8b\x92\xe5\x90\xa6\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
+    "Il servizio ha rifiutato la richiesta\0"
+    "O servi\xc3\xa7o recusou a solicita\xc3\xa7\xc3\xa3o\0"
+    "Serwis odrzuci\xc5\x82 \xc5\xbc\xc4\x85\x64\x61nie\0"
+    "\xd0\xa1\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd1\x85\xd0\xb8\xd0\xbb\xd0\xb8\xd0\xbb\xd0\xb0 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x82\0"
+    "\xce\x97 \xcf\x85\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\xb1\xcf\x80\xce\xad\xcf\x81\xcf\x81\xce\xb9\xcf\x88\xce\xb5 \xcf\x84\xce\xbf \xce\xb1\xce\xaf\xcf\x84\xce\xb7\xce\xbc\xce\xb1\0"
+    "La fuente no respondi\xc3\xb3.\0"
+    "La source n'a pas r\xc3\xa9pondu.\0"
+    "Die Quelle hat nicht geantwortet.\0"
+    "\xe3\x82\xbd\xe3\x83\xbc\xe3\x82\xb9\xe3\x81\x8c\xe5\xbf\x9c\xe7\xad\x94\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "La fonte non ha risposto.\0"
+    "A fonte n\xc3\xa3o respondeu.\0"
+    "\xc5\xb9r\xc3\xb3\x64\xc5\x82o nie odpowiedzia\xc5\x82o.\0"
+    "\xd0\x94\xd0\xb6\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbb\xd0\xbe \xd0\xbd\xd0\xb5 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xbb\xd0\xbe.\0"
+    "\xce\x97 \xcf\x80\xce\xb7\xce\xb3\xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xac\xce\xbd\xcf\x84\xce\xb7\xcf\x83\xce\xb5.\0"
     "El sistema est\xc3\xa1 disponible en ingl\xc3\xa9s, espa\xc3\xb1ol, franc\xc3\xa9s, alem\xc3\xa1n, italiano, portugu\xc3\xa9s, polaco, ucraniano, griego y japon\xc3\xa9s. El texto sin traducir aparece en ingl\xc3\xa9s.\0"
     "Le syst\xc3\xa8me est disponible en anglais, espagnol, fran\xc3\xa7\x61is, allemand, italien, portugais, polonais, ukrainien, grec et japonais. Le texte non traduit s'affiche en anglais.\0"
     "Das System ist auf Englisch, Spanisch, Franz\xc3\xb6sisch, Deutsch, Italienisch, Portugiesisch, Polnisch, Ukrainisch, Griechisch und Japanisch verf\xc3\xbcgbar. Nicht \xc3\xbc\x62\x65rsetzter Text erscheint auf Englisch.\0"
@@ -14803,6 +15524,24 @@ const char tr_text[] =
     "System jest dost\xc4\x99pny po angielsku, hiszpa\xc5\x84sku, francusku, niemiecku, w\xc5\x82osku, portugalsku, polsku, ukrai\xc5\x84sku, grecku i japo\xc5\x84sku. Nieprzet\xc5\x82umaczony tekst jest po angielsku.\0"
     "\xd0\xa1\xd0\xb8\xd1\x81\xd1\x82\xd0\xb5\xd0\xbc\xd0\xb0 \xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf\xd0\xbd\xd0\xb0 \xd0\xb0\xd0\xbd\xd0\xb3\xd0\xbb\xd1\x96\xd0\xb9\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd1\x96\xd1\x81\xd0\xbf\xd0\xb0\xd0\xbd\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd1\x84\xd1\x80\xd0\xb0\xd0\xbd\xd1\x86\xd1\x83\xd0\xb7\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd0\xbd\xd1\x96\xd0\xbc\xd0\xb5\xd1\x86\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd1\x96\xd1\x82\xd0\xb0\xd0\xbb\xd1\x96\xd0\xb9\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\xd1\x83\xd0\xb3\xd0\xb0\xd0\xbb\xd1\x8c\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd0\xbf\xd0\xbe\xd0\xbb\xd1\x8c\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd1\x83\xd0\xba\xd1\x80\xd0\xb0\xd1\x97\xd0\xbd\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e, \xd0\xb3\xd1\x80\xd0\xb5\xd1\x86\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e \xd1\x82\xd0\xb0 \xd1\x8f\xd0\xbf\xd0\xbe\xd0\xbd\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e. \xd0\x9d\xd0\xb5\xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd0\xba\xd0\xbb\xd0\xb0\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb9 \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82 \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xbd\xd0\xbe \xd0\xb0\xd0\xbd\xd0\xb3\xd0\xbb\xd1\x96\xd0\xb9\xd1\x81\xd1\x8c\xd0\xba\xd0\xbe\xd1\x8e.\0"
     "\xce\xa4\xce\xbf \xcf\x83\xcf\x8d\xcf\x83\xcf\x84\xce\xb7\xce\xbc\xce\xb1 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb4\xce\xb9\xce\xb1\xce\xb8\xce\xad\xcf\x83\xce\xb9\xce\xbc\xce\xbf \xcf\x83\xcf\x84\xce\xb1 \xce\xb1\xce\xb3\xce\xb3\xce\xbb\xce\xb9\xce\xba\xce\xac, \xce\xb9\xcf\x83\xcf\x80\xce\xb1\xce\xbd\xce\xb9\xce\xba\xce\xac, \xce\xb3\xce\xb1\xce\xbb\xce\xbb\xce\xb9\xce\xba\xce\xac, \xce\xb3\xce\xb5\xcf\x81\xce\xbc\xce\xb1\xce\xbd\xce\xb9\xce\xba\xce\xac, \xce\xb9\xcf\x84\xce\xb1\xce\xbb\xce\xb9\xce\xba\xce\xac, \xcf\x80\xce\xbf\xcf\x81\xcf\x84\xce\xbf\xce\xb3\xce\xb1\xce\xbb\xce\xb9\xce\xba\xce\xac, \xcf\x80\xce\xbf\xce\xbb\xcf\x89\xce\xbd\xce\xb9\xce\xba\xce\xac, \xce\xbf\xcf\x85\xce\xba\xcf\x81\xce\xb1\xce\xbd\xce\xb9\xce\xba\xce\xac, \xce\xb5\xce\xbb\xce\xbb\xce\xb7\xce\xbd\xce\xb9\xce\xba\xce\xac \xce\xba\xce\xb1\xce\xb9 \xce\xb9\xce\xb1\xcf\x80\xcf\x89\xce\xbd\xce\xb9\xce\xba\xce\xac. \xce\xa4\xce\xbf \xce\xbc\xce\xb7 \xce\xbc\xce\xb5\xcf\x84\xce\xb1\xcf\x86\xcf\x81\xce\xb1\xcf\x83\xce\xbc\xce\xad\xce\xbd\xce\xbf \xce\xba\xce\xb5\xce\xaf\xce\xbc\xce\xb5\xce\xbd\xce\xbf \xce\xb5\xce\xbc\xcf\x86\xce\xb1\xce\xbd\xce\xaf\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xcf\x84\xce\xb1 \xce\xb1\xce\xb3\xce\xb3\xce\xbb\xce\xb9\xce\xba\xce\xac.\0"
+    "La etiqueta no respondi\xc3\xb3 como se esperaba.\0"
+    "Le tag n'a pas r\xc3\xa9pondu comme pr\xc3\xa9vu.\0"
+    "Der Tag hat nicht wie erwartet geantwortet.\0"
+    "\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\x8c\xe6\x83\xb3\xe5\xae\x9a\xe3\x81\xa9\xe3\x81\x8a\xe3\x82\x8a\xe3\x81\xab\xe5\xbf\x9c\xe7\xad\x94\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "Il tag non ha risposto come previsto.\0"
+    "A tag n\xc3\xa3o respondeu como esperado.\0"
+    "Tag nie odpowiedzia\xc5\x82 zgodnie z oczekiwaniami.\0"
+    "\xd0\x9c\xd1\x96\xd1\x82\xd0\xba\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xbb\xd0\xb0 \xd0\xbd\xd0\xb5 \xd1\x82\xd0\xb0\xd0\xba, \xd1\x8f\xd0\xba \xd0\xbe\xd1\x87\xd1\x96\xd0\xba\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbb\xd0\xbe\xd1\x81\xd1\x8f.\0"
+    "\xce\x97 \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xac\xce\xbd\xcf\x84\xce\xb7\xcf\x83\xce\xb5 \xcf\x8c\xcf\x80\xcf\x89\xcf\x82 \xce\xb1\xce\xbd\xce\xb1\xce\xbc\xce\xb5\xce\xbd\xcf\x8c\xcf\x84\xce\xb1\xce\xbd.\0"
+    "La etiqueta se movi\xc3\xb3. Mantenla quieta e int\xc3\xa9ntalo de nuevo.\0"
+    "Le tag a boug\xc3\xa9. Tenez-le immobile et r\xc3\xa9\x65ssayez.\0"
+    "Der Tag wurde bewegt. Halten Sie ihn ruhig und versuchen Sie es erneut.\0"
+    "\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\x8c\xe5\x8b\x95\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe5\x8b\x95\xe3\x81\x8b\xe3\x81\x95\xe3\x81\x9a\xe3\x81\xab\xe3\x82\x82\xe3\x81\x86\xe4\xb8\x80\xe5\xba\xa6\xe3\x81\x8a\xe8\xa9\xa6\xe3\x81\x97\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Il tag si \xc3\xa8 spostato. Tienilo fermo e riprova.\0"
+    "A tag se moveu. Segure-a parada e tente de novo.\0"
+    "Tag si\xc4\x99 przesun\xc4\x85\xc5\x82. Trzymaj go nieruchomo i spr\xc3\xb3\x62uj ponownie.\0"
+    "\xd0\x9c\xd1\x96\xd1\x82\xd0\xba\xd0\xb0 \xd0\xb7\xd1\x80\xd1\x83\xd1\x88\xd0\xb8\xd0\xbb\xd0\xb0. \xd0\xa2\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb0\xd0\xb9\xd1\x82\xd0\xb5 \xd1\x97\xd1\x97 \xd0\xbd\xd0\xb5\xd1\x80\xd1\x83\xd1\x85\xd0\xbe\xd0\xbc\xd0\xbe \xd0\xb9 \xd1\x81\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb1\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd1\x89\xd0\xb5 \xd1\x80\xd0\xb0\xd0\xb7.\0"
+    "\xce\x97 \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1 \xce\xbc\xce\xb5\xcf\x84\xce\xb1\xce\xba\xce\xb9\xce\xbd\xce\xae\xce\xb8\xce\xb7\xce\xba\xce\xb5. \xce\x9a\xcf\x81\xce\xb1\xcf\x84\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xcf\x84\xce\xb7 \xcf\x83\xcf\x84\xce\xb1\xce\xb8\xce\xb5\xcf\x81\xce\xae \xce\xba\xce\xb1\xce\xb9 \xce\xb4\xce\xbf\xce\xba\xce\xb9\xce\xbc\xce\xac\xcf\x83\xcf\x84\xce\xb5 \xce\xbe\xce\xb1\xce\xbd\xce\xac.\0"
     "Los mensajes est\xc3\xa1n en la Papelera. Rest\xc3\xa1uralos desde all\xc3\xad.\0"
     "Les SMS sont dans la Corbeille. Restaurez-les depuis l\xc3\xa0.\0"
     "Die SMS sind im Papierkorb. Dort wiederherstellen.\0"
@@ -14883,6 +15622,14 @@ const char tr_text[] =
     "Termowizja\0"
     "\xd0\xa2\xd0\xb5\xd0\xbf\xd0\xbb\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb7\xd0\xbe\xd1\x80\0"
     "\xce\x98\xce\xb5\xcf\x81\xce\xbc\xce\xb9\xce\xba\xce\xae\0"
+    "C\xc3\xa1mara t\xc3\xa9rmica\0"
+    "Cam\xc3\xa9ra thermique\0"
+    "W\xc3\xa4rmebildkamera\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x9e\xe3\x83\xab\xe3\x82\xab\xe3\x83\xa1\xe3\x83\xa9\0"
+    "Termocamera\0"
+    "C\xc3\xa2mera t\xc3\xa9rmica\0"
+    "Kamera termowizyjna\0"
+    "\xce\x98\xce\xb5\xcf\x81\xce\xbc\xce\xb9\xce\xba\xce\xae \xce\xba\xce\xac\xce\xbc\xce\xb5\xcf\x81\xce\xb1\0"
     "Estas huellas est\xc3\xa1n en otro lector. Este lector no puede desbloquear nada.\0"
     "Ces empreintes sont enregistr\xc3\xa9\x65s dans un autre lecteur. Ce lecteur ne peut rien d\xc3\xa9verrouiller.\0"
     "Diese Fingerabdr\xc3\xbc\x63ke sind in einem anderen Leser gespeichert. Dieser Leser kann nichts entsperren.\0"
@@ -14910,6 +15657,15 @@ const char tr_text[] =
     "Ten Almanac mo\xc5\xbcna zaktualizowa\xc4\x87 tylko przez USB.\0"
     "\xd0\xa6\xd0\xb5\xd0\xb9 Almanac \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xbe\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbb\xd0\xb8\xd1\x88\xd0\xb5 \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 USB.\0"
     "\xce\x91\xcf\x85\xcf\x84\xcf\x8c \xcf\x84\xce\xbf Almanac \xce\xb5\xce\xbd\xce\xb7\xce\xbc\xce\xb5\xcf\x81\xcf\x8e\xce\xbd\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xce\xbc\xcf\x8c\xce\xbd\xce\xbf \xce\xbc\xce\xad\xcf\x83\xcf\x89 USB.\0"
+    "Este tipo de JPEG no es compatible (progresivo o poco com\xc3\xban).\0"
+    "Ce type de JPEG n'est pas pris en charge (progressif ou inhabituel).\0"
+    "Dieser JPEG-Typ wird nicht unterst\xc3\xbctzt (progressiv oder ungew\xc3\xb6hnlich).\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe7\xa8\xae\xe9\xa1\x9e\xe3\x81\xaeJPEG\xe3\x81\xab\xe3\x81\xaf\xe5\xaf\xbe\xe5\xbf\x9c\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xef\xbc\x88\xe3\x83\x97\xe3\x83\xad\xe3\x82\xb0\xe3\x83\xac\xe3\x83\x83\xe3\x82\xb7\xe3\x83\x96\xe3\x81\xaa\xe3\x81\xa9\xef\xbc\x89\xe3\x80\x82\0"
+    "Questo tipo di JPEG non \xc3\xa8 supportato (progressivo o insolito).\0"
+    "Este tipo de JPEG n\xc3\xa3o \xc3\xa9 suportado (progressivo ou incomum).\0"
+    "Ten typ JPEG nie jest obs\xc5\x82ugiwany (progresywny lub nietypowy).\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd1\x82\xd0\xb8\xd0\xbf JPEG \xd0\xbd\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4\xd1\x82\xd1\x80\xd0\xb8\xd0\xbc\xd1\x83\xd1\x94\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f (\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb5\xd1\x81\xd0\xb8\xd0\xb2\xd0\xbd\xd0\xb8\xd0\xb9 \xd0\xb0\xd0\xb1\xd0\xbe \xd0\xbd\xd0\xb5\xd1\x82\xd0\xb8\xd0\xbf\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9).\0"
+    "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xcf\x84\xcf\x8d\xcf\x80\xce\xbf\xcf\x82 JPEG \xce\xb4\xce\xb5\xce\xbd \xcf\x85\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xb7\xcf\x81\xce\xaf\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 (\xcf\x80\xcf\x81\xce\xbf\xce\xbf\xce\xb4\xce\xb5\xcf\x85\xcf\x84\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xae \xce\xb1\xcf\x83\xcf\x85\xce\xbd\xce\xae\xce\xb8\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xcf\x82).\0"
     "Este mes\0"
     "Ce mois\0"
     "Dieser Monat\0"
@@ -14946,6 +15702,15 @@ const char tr_text[] =
     "Tej aplikacji nie mo\xc5\xbcna przypisa\xc4\x87 do przycisku.\0"
     "\xd0\xa6\xd1\x8e \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd1\x83 \xd0\xbd\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xbf\xd1\x80\xd0\xb8\xd0\xb7\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xba\xd0\xbd\xd0\xbe\xd0\xbf\xd1\x86\xd1\x96.\0"
     "\xce\x91\xcf\x85\xcf\x84\xce\xae \xce\xb7 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xce\xbd\xcf\x84\xce\xb9\xcf\x83\xcf\x84\xce\xbf\xce\xb9\xcf\x87\xce\xaf\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xce\xb5 \xce\xba\xce\xbf\xcf\x85\xce\xbc\xcf\x80\xce\xaf.\0"
+    "Esta app no se cre\xc3\xb3 para el procesador de este dispositivo (%s). No incluye %s.\0"
+    "Cette app n'a pas \xc3\xa9t\xc3\xa9 con\xc3\xa7ue pour le processeur de cet appareil (%s). Elle ne contient pas %s.\0"
+    "Diese App wurde nicht f\xc3\xbcr den Prozessor dieses Ger\xc3\xa4ts (%s) erstellt. Sie enth\xc3\xa4lt kein %s.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x81\x93\xe3\x81\xae\xe3\x83\x87\xe3\x83\x90\xe3\x82\xa4\xe3\x82\xb9\xe3\x81\xae\xe3\x83\x97\xe3\x83\xad\xe3\x82\xbb\xe3\x83\x83\xe3\x82\xb5\xef\xbc\x88%s\xef\xbc\x89\xe5\x90\x91\xe3\x81\x91\xe3\x81\xa7\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82%s\xe3\x81\x8c\xe5\x90\xab\xe3\x81\xbe\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questa app non \xc3\xa8 stata creata per il processore di questo dispositivo (%s). Non include %s.\0"
+    "Este app n\xc3\xa3o foi feito para o processador deste aparelho (%s). Ele n\xc3\xa3o inclui %s.\0"
+    "Ta aplikacja nie zosta\xc5\x82\x61 zbudowana dla procesora tego urz\xc4\x85\x64zenia (%s). Nie zawiera %s.\0"
+    "\xd0\xa6\xd1\x8e \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd1\x83 \xd0\xbd\xd0\xb5 \xd1\x81\xd1\x82\xd0\xb2\xd0\xbe\xd1\x80\xd0\xb5\xd0\xbd\xd0\xbe \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd1\x86\xd0\xb5\xd1\x81\xd0\xbe\xd1\x80\xd0\xb0 \xd1\x86\xd1\x8c\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x8e (%s). \xd0\x92\xd0\xbe\xd0\xbd\xd0\xb0 \xd0\xbd\xd0\xb5 \xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c %s.\0"
+    "\xce\x97 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae \xce\xb4\xce\xb5\xce\xbd \xcf\x86\xcf\x84\xce\xb9\xce\xac\xcf\x87\xcf\x84\xce\xb7\xce\xba\xce\xb5 \xce\xb3\xce\xb9\xce\xb1 \xcf\x84\xce\xbf\xce\xbd \xce\xb5\xcf\x80\xce\xb5\xce\xbe\xce\xb5\xcf\x81\xce\xb3\xce\xb1\xcf\x83\xcf\x84\xce\xae \xcf\x84\xce\xb7\xcf\x82 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xce\xae\xcf\x82 (%s). \xce\x94\xce\xb5\xce\xbd \xcf\x80\xce\xb5\xcf\x81\xce\xb9\xce\xad\xcf\x87\xce\xb5\xce\xb9 %s.\0"
     "El nombre de esta app no se admite en este dispositivo.\0"
     "Le nom de cette app n'est pas autoris\xc3\xa9 sur cet appareil.\0"
     "Der Name dieser App ist auf diesem Ger\xc3\xa4t nicht zul\xc3\xa4ssig.\0"
@@ -15000,6 +15765,42 @@ const char tr_text[] =
     "Dane tej karty s\xc4\x85 zablokowane. Mo\xc5\xbcna odczyta\xc4\x87 tylko jej typ, wi\xc4\x99\x63 nie da si\xc4\x99 jej skopiowa\xc4\x87 ani emulowa\xc4\x87.\0"
     "\xd0\x94\xd0\xb0\xd0\xbd\xd1\x96 \xd1\x86\xd1\x96\xd1\x94\xd1\x97 \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd0\xba\xd0\xb8 \xd0\xb7\xd0\xb0\xd0\xb1\xd0\xbb\xd0\xbe\xd0\xba\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbe. \xd0\x9c\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xbf\xd1\x80\xd0\xbe\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8 \xd0\xbb\xd0\xb8\xd1\x88\xd0\xb5 \xd1\x97\xd1\x97 \xd1\x82\xd0\xb8\xd0\xbf, \xd1\x82\xd0\xbe\xd0\xb6 \xd1\x97\xd1\x97 \xd0\xbd\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd1\x81\xd0\xba\xd0\xbe\xd0\xbf\xd1\x96\xd1\x8e\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8 \xd1\x87\xd0\xb8 \xd0\xb5\xd0\xbc\xd1\x83\xd0\xbb\xd1\x8e\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8.\0"
     "\xce\xa4\xce\xb1 \xce\xb4\xce\xb5\xce\xb4\xce\xbf\xce\xbc\xce\xad\xce\xbd\xce\xb1 \xcf\x84\xce\xb7\xcf\x82 \xce\xba\xce\xac\xcf\x81\xcf\x84\xce\xb1\xcf\x82 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xba\xce\xbb\xce\xb5\xce\xb9\xce\xb4\xcf\x89\xce\xbc\xce\xad\xce\xbd\xce\xb1. \xce\x94\xce\xb9\xce\xb1\xce\xb2\xce\xac\xce\xb6\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xce\xbc\xcf\x8c\xce\xbd\xce\xbf \xce\xbf \xcf\x84\xcf\x8d\xcf\x80\xce\xbf\xcf\x82 \xcf\x84\xce\xb7\xcf\x82, \xce\xbf\xcf\x80\xcf\x8c\xcf\x84\xce\xb5 \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xce\xbd\xcf\x84\xce\xb9\xce\xb3\xcf\x81\xce\xac\xcf\x86\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xce\xbf\xcf\x8d\xcf\x84\xce\xb5 \xcf\x80\xcf\x81\xce\xbf\xcf\x83\xce\xbf\xce\xbc\xce\xbf\xce\xb9\xcf\x8e\xce\xbd\xce\xb5\xcf\x84\xce\xb1\xce\xb9.\0"
+    "Este c\xc3\xb3\x64igo tiene demasiados datos para leerlo.\0"
+    "Ce code contient trop de donn\xc3\xa9\x65s pour \xc3\xaatre lu.\0"
+    "Dieser Code enth\xc3\xa4lt zu viele Daten zum Lesen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x81\x8c\xe5\xa4\x9a\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xa6\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo codice ha troppi dati da leggere.\0"
+    "Este c\xc3\xb3\x64igo tem dados demais para ler.\0"
+    "Ten kod zawiera za du\xc5\xbco danych, by go odczyta\xc4\x87.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb0\xd0\xb1\xd0\xb0\xd0\xb3\xd0\xb0\xd1\x82\xd0\xbe \xd0\xb4\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x85 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\x9f \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xad\xcf\x87\xce\xb5\xce\xb9 \xcf\x80\xce\xac\xcf\x81\xce\xb1 \xcf\x80\xce\xbf\xce\xbb\xce\xbb\xce\xac \xce\xb4\xce\xb5\xce\xb4\xce\xbf\xce\xbc\xce\xad\xce\xbd\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7.\0"
+    "Este c\xc3\xb3\x64igo tiene demasiados datos para guardarlo.\0"
+    "Ce code contient trop de donn\xc3\xa9\x65s pour \xc3\xaatre enregistr\xc3\xa9.\0"
+    "Dieser Code enth\xc3\xa4lt zu viele Daten zum Speichern.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x81\x8c\xe5\xa4\x9a\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xa6\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo codice ha troppi dati da salvare.\0"
+    "Este c\xc3\xb3\x64igo tem dados demais para salvar.\0"
+    "Ten kod zawiera za du\xc5\xbco danych, by go zapisa\xc4\x87.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xbc\xd1\x96\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb0\xd0\xb1\xd0\xb0\xd0\xb3\xd0\xb0\xd1\x82\xd0\xbe \xd0\xb4\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x85 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\x9f \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xad\xcf\x87\xce\xb5\xce\xb9 \xcf\x80\xce\xac\xcf\x81\xce\xb1 \xcf\x80\xce\xbf\xce\xbb\xce\xbb\xce\xac \xce\xb4\xce\xb5\xce\xb4\xce\xbf\xce\xbc\xce\xad\xce\xbd\xce\xb1 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xae\xce\xba\xce\xb5\xcf\x85\xcf\x83\xce\xb7.\0"
+    "Este c\xc3\xb3\x64igo es para una versi\xc3\xb3n m\xc3\xa1s reciente de Almanac.\0"
+    "Ce code est destin\xc3\xa9 \xc3\xa0 une version plus r\xc3\xa9\x63\x65nte d'Almanac.\0"
+    "Dieser Code ist f\xc3\xbcr eine neuere Version von Almanac.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\x90\xe3\x83\xbc\xe3\x82\xb8\xe3\x83\xa7\xe3\x83\xb3\xe3\x81\xae\x41lmanac\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
+    "Questo codice \xc3\xa8 per una versione pi\xc3\xb9 recente di Almanac.\0"
+    "Este c\xc3\xb3\x64igo \xc3\xa9 para uma vers\xc3\xa3o mais nova do Almanac.\0"
+    "Ten kod jest dla nowszej wersji Almanaca.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbd\xd0\xbe\xd0\xb2\xd1\x96\xd1\x88\xd0\xbe\xd1\x97 \xd0\xb2\xd0\xb5\xd1\x80\xd1\x81\xd1\x96\xd1\x97 Almanac.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb3\xce\xb9\xce\xb1 \xce\xbd\xce\xb5\xcf\x8c\xcf\x84\xce\xb5\xcf\x81\xce\xb7 \xce\xad\xce\xba\xce\xb4\xce\xbf\xcf\x83\xce\xb7 \xcf\x84\xce\xbf\xcf\x85 Almanac.\0"
+    "Este c\xc3\xb3\x64igo es para la verificaci\xc3\xb3n en dos pasos. Instala una app de autenticaci\xc3\xb3n para usarlo.\0"
+    "Ce code sert \xc3\xa0 la validation en deux \xc3\xa9tapes. Installez une app d'authentification pour l'utiliser.\0"
+    "Dieser Code ist f\xc3\xbcr die Best\xc3\xa4tigung in zwei Schritten. Installieren Sie eine Authenticator-App, um ihn zu nutzen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\x32\xe6\xae\xb5\xe9\x9a\x8e\xe8\xaa\x8d\xe8\xa8\xbc\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe4\xbd\xbf\xe3\x81\x86\xe3\x81\xab\xe3\x81\xaf\xe8\xaa\x8d\xe8\xa8\xbc\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe3\x82\xa4\xe3\x83\xb3\xe3\x82\xb9\xe3\x83\x88\xe3\x83\xbc\xe3\x83\xab\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Questo codice serve per la verifica in due passaggi. Installa un'app di autenticazione per usarlo.\0"
+    "Este c\xc3\xb3\x64igo \xc3\xa9 para verifica\xc3\xa7\xc3\xa3o em duas etapas. Instale um app autenticador para us\xc3\xa1-lo.\0"
+    "Ten kod s\xc5\x82u\xc5\xbcy do weryfikacji dwuetapowej. Zainstaluj aplikacj\xc4\x99 uwierzytelniaj\xc4\x85\x63\xc4\x85, aby go u\xc5\xbcy\xc4\x87.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xba\xd0\xbe\xd0\xb4 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xb4\xd0\xb2\xd0\xbe\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbf\xd0\xbd\xd0\xbe\xd1\x97 \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd1\x96\xd1\x80\xd0\xba\xd0\xb8. \xd0\xa3\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd1\x96\xd1\x82\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd1\x83-\xd0\xb0\xd0\xb2\xd1\x82\xd0\xb5\xd0\xbd\xd1\x82\xd0\xb8\xd1\x84\xd1\x96\xd0\xba\xd0\xb0\xd1\x82\xd0\xbe\xd1\x80, \xd1\x89\xd0\xbe\xd0\xb1 \xd0\xbd\xd0\xb8\xd0\xbc \xd1\x81\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x8f.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb3\xce\xb9\xce\xb1 \xce\xb5\xcf\x80\xce\xb1\xce\xbb\xce\xae\xce\xb8\xce\xb5\xcf\x85\xcf\x83\xce\xb7 \xcf\x83\xce\xb5 \xce\xb4\xcf\x8d\xce\xbf \xce\xb2\xce\xae\xce\xbc\xce\xb1\xcf\x84\xce\xb1. \xce\x95\xce\xb3\xce\xba\xce\xb1\xcf\x84\xce\xb1\xcf\x83\xcf\x84\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae \xce\xb5\xce\xbb\xce\xad\xce\xb3\xcf\x87\xce\xbf\xcf\x85 \xcf\x84\xce\xb1\xcf\x85\xcf\x84\xcf\x8c\xcf\x84\xce\xb7\xcf\x84\xce\xb1\xcf\x82.\0"
     "Este contacto tiene un campo que no se puede editar aqu\xc3\xad (demasiado largo o en un formato antiguo). No se modificar\xc3\xa1.\0"
     "Ce contact a un champ non modifiable ici (trop long ou dans un ancien format). Il ne sera pas modifi\xc3\xa9.\0"
     "Dieser Kontakt hat ein Feld, das hier nicht bearbeitet werden kann (zu lang oder altes Format). Es bleibt unver\xc3\xa4ndert.\0"
@@ -15099,6 +15900,15 @@ const char tr_text[] =
     "To nie jest ksi\xc4\x85\xc5\xbcka EPUB albo jest uszkodzona.\0"
     "\xd0\xa6\xd0\xb5 \xd0\xbd\xd0\xb5 \xd0\xba\xd0\xbd\xd0\xb8\xd0\xb3\xd0\xb0 EPUB \xd0\xb0\xd0\xb1\xd0\xbe \xd1\x97\xd1\x97 \xd0\xbf\xd0\xbe\xd1\x88\xd0\xba\xd0\xbe\xd0\xb4\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xbe.\0"
     "\xce\x94\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xb2\xce\xb9\xce\xb2\xce\xbb\xce\xaf\xce\xbf EPUB \xce\xae \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xba\xce\xb1\xcf\x84\xce\xb5\xcf\x83\xcf\x84\xcf\x81\xce\xb1\xce\xbc\xce\xbc\xce\xad\xce\xbd\xce\xbf.\0"
+    "Esta macro es demasiado larga para reproducirla.\0"
+    "Cette macro est trop longue pour \xc3\xaatre lue.\0"
+    "Dieses Makro ist zu lang zum Abspielen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\xe3\x81\xaf\xe9\x95\xb7\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xa6\xe5\x86\x8d\xe7\x94\x9f\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questa macro \xc3\xa8 troppo lunga da riprodurre.\0"
+    "Esta macro \xc3\xa9 longa demais para reproduzir.\0"
+    "To makro jest za d\xc5\x82ugie, by je odtworzy\xc4\x87.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81 \xd0\xb7\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb3\xd0\xb8\xd0\xb9 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xb2\xd1\x96\xd0\xb4\xd1\x82\xd0\xb2\xd0\xbe\xd1\x80\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xce\xae \xce\xb7 \xce\xbc\xce\xb1\xce\xba\xcf\x81\xce\xbf\xce\xb5\xce\xbd\xcf\x84\xce\xbf\xce\xbb\xce\xae \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xce\xbd\xce\xb1\xcf\x80\xce\xb1\xcf\x81\xce\xb1\xce\xb3\xcf\x89\xce\xb3\xce\xae.\0"
     "Esta nota no tiene t\xc3\xadtulo al que enlazar.\0"
     "Ce m\xc3\xa9mo n'a pas de titre auquel lier.\0"
     "Dieses Memo hat keinen Titel zum Verlinken.\0"
@@ -15153,6 +15963,24 @@ const char tr_text[] =
     "Ta notatka jest za d\xc5\x82uga do wys\xc5\x82\x61nia.\0"
     "\xd0\xa6\xd1\x8f \xd0\xbd\xd0\xbe\xd1\x82\xd0\xb0\xd1\x82\xd0\xba\xd0\xb0 \xd0\xb7\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb3\xd0\xb0 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbd\xd0\xb0\xd0\xb4\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
     "\xce\x97 \xcf\x83\xce\xb7\xce\xbc\xce\xb5\xce\xaf\xcf\x89\xcf\x83\xce\xb7 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xb7 \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae.\0"
+    "Este mensaje no tiene destinatarios.\0"
+    "Ce message n'a aucun destinataire.\0"
+    "Diese Nachricht hat keine Empf\xc3\xa4nger.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x81\xab\xe3\x81\xaf\xe5\xae\x9b\xe5\x85\x88\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo messaggio non ha destinatari.\0"
+    "Esta mensagem n\xc3\xa3o tem destinat\xc3\xa1rios.\0"
+    "Ta wiadomo\xc5\x9b\xc4\x87 nie ma odbiorc\xc3\xb3w.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xbb\xd0\xb8\xd1\x81\xd1\x82 \xd0\xbd\xd0\xb5 \xd0\xbc\xd0\xb0\xd1\x94 \xd0\xbe\xd0\xb4\xd0\xb5\xd1\x80\xd0\xb6\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd1\x96\xd0\xb2.\0"
+    "\xce\xa4\xce\xbf \xce\xbc\xce\xae\xce\xbd\xcf\x85\xce\xbc\xce\xb1 \xce\xb4\xce\xb5\xce\xbd \xce\xad\xcf\x87\xce\xb5\xce\xb9 \xcf\x80\xce\xb1\xcf\x81\xce\xb1\xce\xbb\xce\xae\xcf\x80\xcf\x84\xce\xb5\xcf\x82.\0"
+    "Este mensaje es demasiado grande para enviarlo.\0"
+    "Ce message est trop volumineux pour \xc3\xaatre envoy\xc3\xa9.\0"
+    "Diese Nachricht ist zu gro\xc3\x9f zum Senden.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x81\xaf\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xa6\xe9\x80\x81\xe4\xbf\xa1\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo messaggio \xc3\xa8 troppo grande da inviare.\0"
+    "Esta mensagem \xc3\xa9 grande demais para enviar.\0"
+    "Ta wiadomo\xc5\x9b\xc4\x87 jest za du\xc5\xbc\x61, by j\xc4\x85 wys\xc5\x82\x61\xc4\x87.\0"
+    "\xd0\xa6\xd0\xb5\xd0\xb9 \xd0\xbb\xd0\xb8\xd1\x81\xd1\x82 \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb5\xd0\xbb\xd0\xb8\xd0\xba\xd0\xb8\xd0\xb9 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbd\xd0\xb0\xd0\xb4\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\xa4\xce\xbf \xce\xbc\xce\xae\xce\xbd\xcf\x85\xce\xbc\xce\xb1 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xbf \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae.\0"
     "Este m\xc3\xb3\x64ulo no tiene altavoz.\0"
     "Ce module n'a pas de haut-parleur.\0"
     "Dieses Modul hat keinen Lautsprecher.\0"
@@ -15279,6 +16107,15 @@ const char tr_text[] =
     "Ta stacja nie jest ulubiona.\0"
     "\xd0\xa6\xd1\x8f \xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd1\x86\xd1\x96\xd1\x8f \xd0\xbd\xd0\xb5 \xd1\x94 \xd0\xbf\xd1\x80\xd0\xb5\xd1\x81\xd0\xb5\xd1\x82\xd0\xbe\xd0\xbc.\0"
     "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xcf\x83\xcf\x84\xce\xb1\xce\xb8\xce\xbc\xcf\x8c\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xcf\x81\xce\xbf\xce\xb5\xcf\x80\xce\xb9\xce\xbb\xce\xbf\xce\xb3\xce\xae.\0"
+    "Esta etiqueta es de solo lectura.\0"
+    "Ce tag est en lecture seule.\0"
+    "Dieser Tag ist schreibgesch\xc3\xbctzt.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xaf\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
+    "Questo tag \xc3\xa8 di sola lettura.\0"
+    "Esta tag \xc3\xa9 somente leitura.\0"
+    "Ten tag jest tylko do odczytu.\0"
+    "\xd0\xa6\xd1\x8f \xd0\xbc\xd1\x96\xd1\x82\xd0\xba\xd0\xb0 \xd0\xbb\xd0\xb8\xd1\x88\xd0\xb5 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xce\xae \xce\xb7 \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xce\xbc\xcf\x8c\xce\xbd\xce\xbf \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7.\0"
     "Esta etiqueta no est\xc3\xa1 guardada.\0"
     "Ce tag n'est pas enregistr\xc3\xa9.\0"
     "Dieser Tag ist nicht gespeichert.\0"
@@ -15296,7 +16133,24 @@ const char tr_text[] =
     "Esta mensagem \xc3\xa9 longa demais para enviar.\0"
     "Ta wiadomo\xc5\x9b\xc4\x87 jest za d\xc5\x82uga, by j\xc4\x85 wys\xc5\x82\x61\xc4\x87.\0"
     "\xd0\xa6\xd0\xb5 \xd0\xbf\xd0\xbe\xd0\xb2\xd1\x96\xd0\xb4\xd0\xbe\xd0\xbc\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8f \xd0\xb7\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb3\xd0\xb5 \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbd\xd0\xb0\xd0\xb4\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
-    "\xce\xa4\xce\xbf \xce\xbc\xce\xae\xce\xbd\xcf\x85\xce\xbc\xce\xb1 \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x80\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xbf \xce\xb3\xce\xb9\xce\xb1 \xce\xb1\xcf\x80\xce\xbf\xcf\x83\xcf\x84\xce\xbf\xce\xbb\xce\xae.\0"
+    "Este tipo de c\xc3\xb3\x64igo no se puede guardar en este dispositivo.\0"
+    "Ce type de code ne peut pas \xc3\xaatre enregistr\xc3\xa9 sur cet appareil.\0"
+    "Dieser Codetyp kann auf diesem Ger\xc3\xa4t nicht gespeichert werden.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe7\xa8\xae\xe9\xa1\x9e\xe3\x81\xae\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe3\x81\x93\xe3\x81\xae\xe3\x83\x87\xe3\x83\x90\xe3\x82\xa4\xe3\x82\xb9\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo tipo di codice non pu\xc3\xb2 essere salvato su questo dispositivo.\0"
+    "Este tipo de c\xc3\xb3\x64igo n\xc3\xa3o pode ser salvo neste aparelho.\0"
+    "Tego typu kodu nie mo\xc5\xbcna zapisa\xc4\x87 na tym urz\xc4\x85\x64zeniu.\0"
+    "\xd0\x9a\xd0\xbe\xd0\xb4 \xd1\x86\xd1\x8c\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x82\xd0\xb8\xd0\xbf\xd1\x83 \xd0\xbd\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb3\xd1\x82\xd0\xb8 \xd0\xbd\xd0\xb0 \xd1\x86\xd1\x8c\xd0\xbe\xd0\xbc\xd1\x83 \xd0\xbf\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd1\x97.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xcf\x84\xcf\x8d\xcf\x80\xce\xbf\xcf\x82 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d \xce\xb4\xce\xb5\xce\xbd \xce\xb1\xcf\x80\xce\xbf\xce\xb8\xce\xb7\xce\xba\xce\xb5\xcf\x8d\xce\xb5\xcf\x84\xce\xb1\xce\xb9 \xcf\x83\xce\xb5 \xce\xb1\xcf\x85\xcf\x84\xce\xae \xcf\x84\xce\xb7 \xcf\x83\xcf\x85\xcf\x83\xce\xba\xce\xb5\xcf\x85\xce\xae.\0"
+    "Este tipo de etiqueta no se puede escribir.\0"
+    "Ce type de tag ne peut pas \xc3\xaatre \xc3\xa9\x63rit.\0"
+    "Dieser Tag-Typ kann nicht beschrieben werden.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe7\xa8\xae\xe9\xa1\x9e\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xab\xe3\x81\xaf\xe6\x9b\xb8\xe3\x81\x8d\xe8\xbe\xbc\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
+    "Questo tipo di tag non pu\xc3\xb2 essere scritto.\0"
+    "Este tipo de tag n\xc3\xa3o pode ser gravado.\0"
+    "Tego typu tagu nie mo\xc5\xbcna zapisa\xc4\x87.\0"
+    "\xd0\x9c\xd1\x96\xd1\x82\xd0\xba\xd1\x83 \xd1\x86\xd1\x8c\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x82\xd0\xb8\xd0\xbf\xd1\x83 \xd0\xbd\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb0\xd1\x82\xd0\xb8.\0"
+    "\xce\x91\xcf\x85\xcf\x84\xcf\x8c\xcf\x82 \xce\xbf \xcf\x84\xcf\x8d\xcf\x80\xce\xbf\xcf\x82 \xce\xb5\xcf\x84\xce\xb9\xce\xba\xce\xad\xcf\x84\xce\xb1\xcf\x82 \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xb3\xce\xb3\xcf\x81\xce\xac\xcf\x86\xce\xb5\xcf\x84\xce\xb1\xce\xb9.\0"
     "Esta actualizaci\xc3\xb3n es para otro modelo.\0"
     "Cette mise \xc3\xa0 jour est destin\xc3\xa9\x65 \xc3\xa0 un autre mod\xc3\xa8le.\0"
     "Dieses Update ist f\xc3\xbcr ein anderes Modell.\0"
@@ -15539,6 +16393,15 @@ const char tr_text[] =
     "Za d\xc5\x82ugie. Tylko do odczytu.\0"
     "\xd0\x97\xd0\xb0\xd0\xb4\xd0\xbe\xd0\xb2\xd0\xb3\xd0\xb5. \xd0\x9b\xd0\xb8\xd1\x88\xd0\xb5 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f.\0"
     "\xce\xa0\xce\xbf\xce\xbb\xcf\x8d \xce\xbc\xce\xb5\xce\xb3\xce\xac\xce\xbb\xce\xbf. \xce\x9c\xcf\x8c\xce\xbd\xce\xbf \xce\xb1\xce\xbd\xce\xac\xce\xb3\xce\xbd\xcf\x89\xcf\x83\xce\xb7.\0"
+    "Demasiadas conexiones\0"
+    "Trop de connexions\0"
+    "Zu viele Verbindungen\0"
+    "\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x8c\xe5\xa4\x9a\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xbe\xe3\x81\x99\0"
+    "Troppe connessioni\0"
+    "Conex\xc3\xb5\x65s demais\0"
+    "Za du\xc5\xbco po\xc5\x82\xc4\x85\x63ze\xc5\x84\0"
+    "\xd0\x97\xd0\xb0\xd0\xb1\xd0\xb0\xd0\xb3\xd0\xb0\xd1\x82\xd0\xbe \xd0\xb7'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd1\x8c\0"
+    "\xce\xa0\xce\xac\xcf\x81\xce\xb1 \xcf\x80\xce\xbf\xce\xbb\xce\xbb\xce\xad\xcf\x82 \xcf\x83\xcf\x85\xce\xbd\xce\xb4\xce\xad\xcf\x83\xce\xb5\xce\xb9\xcf\x82\0"
     "Demasiados archivos a la vez.\0"
     "Trop de fichiers \xc3\xa0 la fois.\0"
     "Zu viele Dateien auf einmal.\0"
@@ -15584,6 +16447,15 @@ const char tr_text[] =
     "D\xc5\xbawi\xc4\x99ki dotyku\0"
     "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xb8 \xd0\xb4\xd0\xbe\xd1\x82\xd0\xb8\xd0\xba\xd1\x83\0"
     "\xce\x89\xcf\x87\xce\xbf\xce\xb9 \xce\xb1\xcf\x86\xce\xae\xcf\x82\0"
+    "Toca el lector de huellas, o toca Desbloquear e introduce tu contrase\xc3\xb1\x61.\0"
+    "Touchez le lecteur d'empreintes, ou touchez D\xc3\xa9verrouiller et saisissez votre mot de passe.\0"
+    "Ber\xc3\xbchren Sie den Fingerabdruckleser oder tippen Sie auf Entsperren und geben Sie Ihr Passwort ein.\0"
+    "\xe6\x8c\x87\xe7\xb4\x8b\xe3\x83\xaa\xe3\x83\xbc\xe3\x83\x80\xe3\x83\xbc\xe3\x81\xab\xe8\xa7\xa6\xe3\x82\x8c\xe3\x82\x8b\xe3\x81\x8b\xe3\x80\x81\xef\xbc\xbb\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\xe8\xa7\xa3\xe9\x99\xa4\xef\xbc\xbd\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x81\xa6\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Tocca il lettore di impronte, oppure tocca Sblocca e inserisci la password.\0"
+    "Toque no leitor de digitais ou toque em Desbloquear e digite sua senha.\0"
+    "Dotknij czytnika linii papilarnych lub dotknij Odblokuj i wpisz has\xc5\x82o.\0"
+    "\xd0\xa2\xd0\xbe\xd1\x80\xd0\xba\xd0\xbd\xd1\x96\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xb7\xd1\x87\xd0\xb8\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd1\x87\xd0\xb0 \xd0\xb2\xd1\x96\xd0\xb4\xd0\xb1\xd0\xb8\xd1\x82\xd0\xba\xd1\x96\xd0\xb2 \xd0\xb0\xd0\xb1\xd0\xbe \xd1\x82\xd0\xbe\xd1\x80\xd0\xba\xd0\xbd\xd1\x96\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xc2\xab\xd0\xa0\xd0\xbe\xd0\xb7\xd0\xb1\xd0\xbb\xd0\xbe\xd0\xba\xd1\x83\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8\xc2\xbb \xd0\xb9 \xd0\xb2\xd0\xb2\xd0\xb5\xd0\xb4\xd1\x96\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c.\0"
+    "\xce\x91\xce\xb3\xce\xb3\xce\xaf\xce\xbe\xcf\x84\xce\xb5 \xcf\x84\xce\xbf\xce\xbd \xce\xb1\xce\xbd\xce\xb1\xce\xb3\xce\xbd\xcf\x8e\xcf\x83\xcf\x84\xce\xb7 \xce\xb1\xcf\x80\xce\xbf\xcf\x84\xcf\x85\xcf\x80\xcf\x89\xce\xbc\xce\xac\xcf\x84\xcf\x89\xce\xbd \xce\xae \xcf\x80\xce\xb1\xcf\x84\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\x9e\xce\xb5\xce\xba\xce\xbb\xce\xb5\xce\xaf\xce\xb4\xcf\x89\xce\xbc\xce\xb1 \xce\xba\xce\xb1\xce\xb9 \xce\xb5\xce\xb9\xcf\x83\xce\xb1\xce\xb3\xce\xac\xce\xb3\xce\xb5\xcf\x84\xce\xb5 \xcf\x84\xce\xbf\xce\xbd \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c \xcf\x83\xce\xb1\xcf\x82.\0"
     "Transferencia\0"
     "Virement\0"
     "\xc3\x9c\x62\x65rweisung\0"
@@ -16086,6 +16958,42 @@ const char tr_text[] =
     "U\xc5\xbcyj kodu|Anuluj\0"
     "\xd0\x92\xd0\xb2\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8 \xd0\xba\xd0\xbe\xd0\xb4|\xd0\xa1\xd0\xba\xd0\xb0\xd1\x81\xd1\x83\xd0\xb2\xd0\xb0\xd1\x82\xd0\xb8\0"
     "\xce\xa7\xcf\x81\xce\xae\xcf\x83\xce\xb7 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d|\xce\x86\xce\xba\xcf\x85\xcf\x81\xce\xbf\0"
+    "Usa una contrase\xc3\xb1\x61 de aplicaci\xc3\xb3n (Seguridad de la cuenta > Generar contrase\xc3\xb1\x61 de aplicaci\xc3\xb3n).\0"
+    "Utilisez un mot de passe d'app (S\xc3\xa9\x63urit\xc3\xa9 du compte > G\xc3\xa9n\xc3\xa9rer un mot de passe d'app).\0"
+    "Verwenden Sie ein App-Passwort (Kontosicherheit > App-Passwort generieren).\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe4\xbd\xbf\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xef\xbc\x88\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\xe3\x81\xae\xe3\x82\xbb\xe3\x82\xad\xe3\x83\xa5\xe3\x83\xaa\xe3\x83\x86\xe3\x82\xa3 > \xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe7\x94\x9f\xe6\x88\x90\xef\xbc\x89\xe3\x80\x82\0"
+    "Usa una password per le app (Sicurezza account > Genera password per app).\0"
+    "Use uma senha de app (Seguran\xc3\xa7\x61 da conta > Gerar senha de app).\0"
+    "U\xc5\xbcyj has\xc5\x82\x61 aplikacji (Zabezpieczenia konta > Wygeneruj has\xc5\x82o aplikacji).\0"
+    "\xd0\x92\xd0\xb8\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xbe\xd0\xb2\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8 (\xd0\x91\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xb5\xd0\xba\xd0\xb0 \xd0\xbe\xd0\xb1\xd0\xbb\xd1\x96\xd0\xba\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd1\x83 > \xd0\xa1\xd1\x82\xd0\xb2\xd0\xbe\xd1\x80\xd0\xb8\xd1\x82\xd0\xb8 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8).\0"
+    "\xce\xa7\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82 (\xce\x91\xcf\x83\xcf\x86\xce\xac\xce\xbb\xce\xb5\xce\xb9\xce\xb1 \xce\xbb\xce\xbf\xce\xb3\xce\xb1\xcf\x81\xce\xb9\xce\xb1\xcf\x83\xce\xbc\xce\xbf\xcf\x8d > \xce\x94\xce\xb7\xce\xbc\xce\xb9\xce\xbf\xcf\x85\xcf\x81\xce\xb3\xce\xaf\xce\xb1 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xcf\x8d \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82).\0"
+    "Usa una contrase\xc3\xb1\x61 de aplicaci\xc3\xb3n (Cuenta de Google > Seguridad > Verificaci\xc3\xb3n en dos pasos > Contrase\xc3\xb1\x61s de aplicaciones).\0"
+    "Utilisez un mot de passe d'app (Compte Google > S\xc3\xa9\x63urit\xc3\xa9 > Validation en deux \xc3\xa9tapes > Mots de passe des applications).\0"
+    "Verwenden Sie ein App-Passwort (Google-Konto > Sicherheit > Best\xc3\xa4tigung in zwei Schritten > App-Passw\xc3\xb6rter).\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe4\xbd\xbf\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xef\xbc\x88Google\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88 > \xe3\x82\xbb\xe3\x82\xad\xe3\x83\xa5\xe3\x83\xaa\xe3\x83\x86\xe3\x82\xa3 > 2\xe6\xae\xb5\xe9\x9a\x8e\xe8\xaa\x8d\xe8\xa8\xbc\xe3\x83\x97\xe3\x83\xad\xe3\x82\xbb\xe3\x82\xb9 > \xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xef\xbc\x89\xe3\x80\x82\0"
+    "Usa una password per le app (Account Google > Sicurezza > Verifica in due passaggi > Password per le app).\0"
+    "Use uma senha de app (Conta do Google > Seguran\xc3\xa7\x61 > Verifica\xc3\xa7\xc3\xa3o em duas etapas > Senhas de app).\0"
+    "U\xc5\xbcyj has\xc5\x82\x61 aplikacji (Konto Google > Bezpiecze\xc5\x84stwo > Weryfikacja dwuetapowa > Has\xc5\x82\x61 do aplikacji).\0"
+    "\xd0\x92\xd0\xb8\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xbe\xd0\xb2\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8 (\xd0\x9e\xd0\xb1\xd0\xbb\xd1\x96\xd0\xba\xd0\xbe\xd0\xb2\xd0\xb8\xd0\xb9 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81 Google > \xd0\x91\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xb5\xd0\xba\xd0\xb0 > \xd0\x94\xd0\xb2\xd0\xbe\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbf\xd0\xbd\xd0\xb0 \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd1\x96\xd1\x80\xd0\xba\xd0\xb0 > \xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x96 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc).\0"
+    "\xce\xa7\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82 (\xce\x9b\xce\xbf\xce\xb3\xce\xb1\xcf\x81\xce\xb9\xce\xb1\xcf\x83\xce\xbc\xcf\x8c\xcf\x82 Google > \xce\x91\xcf\x83\xcf\x86\xce\xac\xce\xbb\xce\xb5\xce\xb9\xce\xb1 > \xce\x95\xcf\x80\xce\xb1\xce\xbb\xce\xae\xce\xb8\xce\xb5\xcf\x85\xcf\x83\xce\xb7 \xcf\x83\xce\xb5 2 \xce\xb2\xce\xae\xce\xbc\xce\xb1\xcf\x84\xce\xb1 > \xce\x9a\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xce\xaf \xcf\x80\xcf\x81\xcf\x8c\xcf\x83\xce\xb2\xce\xb1\xcf\x83\xce\xb7\xcf\x82 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xcf\x8e\xce\xbd).\0"
+    "Usa una contrase\xc3\xb1\x61 de aplicaci\xc3\xb3n (Ajustes > Privacidad y seguridad > Contrase\xc3\xb1\x61s de aplicaciones).\0"
+    "Utilisez un mot de passe d'app (Param\xc3\xa8tres > Confidentialit\xc3\xa9 et s\xc3\xa9\x63urit\xc3\xa9 > Mots de passe d'application).\0"
+    "Verwenden Sie ein App-Passwort (Einstellungen > Datenschutz und Sicherheit > App-Passw\xc3\xb6rter).\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe4\xbd\xbf\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xef\xbc\x88\xe8\xa8\xad\xe5\xae\x9a > \xe3\x83\x97\xe3\x83\xa9\xe3\x82\xa4\xe3\x83\x90\xe3\x82\xb7\xe3\x83\xbc\xe3\x81\xa8\xe3\x82\xbb\xe3\x82\xad\xe3\x83\xa5\xe3\x83\xaa\xe3\x83\x86\xe3\x82\xa3 > \xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xef\xbc\x89\xe3\x80\x82\0"
+    "Usa una password per le app (Impostazioni > Privacy e sicurezza > Password per le app).\0"
+    "Use uma senha de app (Configura\xc3\xa7\xc3\xb5\x65s > Privacidade e seguran\xc3\xa7\x61 > Senhas de app).\0"
+    "U\xc5\xbcyj has\xc5\x82\x61 aplikacji (Ustawienia > Prywatno\xc5\x9b\xc4\x87 i bezpiecze\xc5\x84stwo > Has\xc5\x82\x61 aplikacji).\0"
+    "\xd0\x92\xd0\xb8\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xbe\xd0\xb2\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb8 (\xd0\x9d\xd0\xb0\xd0\xbb\xd0\xb0\xd1\x88\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8f > \xd0\x9a\xd0\xbe\xd0\xbd\xd1\x84\xd1\x96\xd0\xb4\xd0\xb5\xd0\xbd\xd1\x86\xd1\x96\xd0\xb9\xd0\xbd\xd1\x96\xd1\x81\xd1\x82\xd1\x8c \xd1\x96 \xd0\xb1\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xb5\xd0\xba\xd0\xb0 > \xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x96 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc).\0"
+    "\xce\xa7\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae\xcf\x82 (\xce\xa1\xcf\x85\xce\xb8\xce\xbc\xce\xaf\xcf\x83\xce\xb5\xce\xb9\xcf\x82 > \xce\x91\xcf\x80\xcf\x8c\xcf\x81\xcf\x81\xce\xb7\xcf\x84\xce\xbf \xce\xba\xce\xb1\xce\xb9 \xce\xb1\xcf\x83\xcf\x86\xce\xac\xce\xbb\xce\xb5\xce\xb9\xce\xb1 > \xce\x9a\xcf\x89\xce\xb4\xce\xb9\xce\xba\xce\xbf\xce\xaf \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xcf\x8e\xce\xbd).\0"
+    "Usa una contrase\xc3\xb1\x61 espec\xc3\xad\x66ica de app de los ajustes de inicio de sesi\xc3\xb3n de tu cuenta de Apple.\0"
+    "Utilisez un mot de passe pour app des r\xc3\xa9glages de connexion de votre compte Apple.\0"
+    "Verwenden Sie ein app-spezifisches Passwort aus den Anmeldeeinstellungen Ihres Apple Accounts.\0"
+    "Apple\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\xe3\x81\xae\xe3\x82\xb5\xe3\x82\xa4\xe3\x83\xb3\xe3\x82\xa4\xe3\x83\xb3\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\xa7\x41pp\xe7\x94\xa8\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe4\xbd\x9c\xe6\x88\x90\xe3\x81\x97\xe3\x81\xa6\xe4\xbd\xbf\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
+    "Usa una password specifica per app dalle impostazioni di accesso del tuo Account Apple.\0"
+    "Use uma senha de app das configura\xc3\xa7\xc3\xb5\x65s de in\xc3\xad\x63io de sess\xc3\xa3o da sua Conta Apple.\0"
+    "U\xc5\xbcyj has\xc5\x82\x61 dla aplikacji z ustawie\xc5\x84 logowania konta Apple.\0"
+    "\xd0\x92\xd0\xb8\xd0\xba\xd0\xbe\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xbe\xd0\xb2\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c \xd0\xb4\xd0\xbb\xd1\x8f \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc \xd1\x96\xd0\xb7 \xd0\xbd\xd0\xb0\xd0\xbb\xd0\xb0\xd1\x88\xd1\x82\xd1\x83\xd0\xb2\xd0\xb0\xd0\xbd\xd1\x8c \xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4\xd1\x83 \xd0\xbe\xd0\xb1\xd0\xbb\xd1\x96\xd0\xba\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd1\x83 Apple.\0"
+    "\xce\xa7\xcf\x81\xce\xb7\xcf\x83\xce\xb9\xce\xbc\xce\xbf\xcf\x80\xce\xbf\xce\xb9\xce\xae\xcf\x83\xcf\x84\xce\xb5 \xce\xba\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c \xce\xb3\xce\xb9\xce\xb1 \xcf\x83\xcf\x85\xce\xb3\xce\xba\xce\xb5\xce\xba\xcf\x81\xce\xb9\xce\xbc\xce\xad\xce\xbd\xce\xb7 \xce\xb5\xcf\x86\xce\xb1\xcf\x81\xce\xbc\xce\xbf\xce\xb3\xce\xae \xce\xb1\xcf\x80\xcf\x8c \xcf\x84\xce\xb9\xcf\x82 \xcf\x81\xcf\x85\xce\xb8\xce\xbc\xce\xaf\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xcf\x83\xcf\x8d\xce\xbd\xce\xb4\xce\xb5\xcf\x83\xce\xb7\xcf\x82 \xcf\x84\xce\xbf\xcf\x85 \xce\x9b\xce\xbf\xce\xb3\xce\xb1\xcf\x81\xce\xb9\xce\xb1\xcf\x83\xce\xbc\xce\xbf\xcf\x8d Apple.\0"
     "Usa letras, n\xc3\xbameros, espacios, - o _.\0"
     "Utilisez des lettres, chiffres, espaces, - ou _.\0"
     "Buchstaben, Ziffern, Leerzeichen, - oder _ verwenden.\0"
@@ -16473,6 +17381,15 @@ const char tr_text[] =
     "Preferencje Pogody\0"
     "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd0\xb8 \xd0\x9f\xd0\xbe\xd0\xb3\xd0\xbe\xd0\xb4\xd0\xb8\0"
     "\xce\xa0\xcf\x81\xce\xbf\xcf\x84\xce\xb9\xce\xbc\xce\xae\xcf\x83\xce\xb5\xce\xb9\xcf\x82 \xce\x9a\xce\xb1\xce\xb9\xcf\x81\xce\xbf\xcf\x8d\0"
+    "Servicio meteorol\xc3\xb3gico\0"
+    "Service m\xc3\xa9t\xc3\xa9o\0"
+    "Wetterdienst\0"
+    "\xe5\xa4\xa9\xe6\xb0\x97\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9\0"
+    "Servizio meteo\0"
+    "Servi\xc3\xa7o de clima\0"
+    "Serwis pogodowy\0"
+    "\xd0\x9c\xd0\xb5\xd1\x82\xd0\xb5\xd0\xbe\xd1\x81\xd0\xbb\xd1\x83\xd0\xb6\xd0\xb1\xd0\xb0\0"
+    "\xce\xa5\xcf\x80\xce\xb7\xcf\x81\xce\xb5\xcf\x83\xce\xaf\xce\xb1 \xce\xba\xce\xb1\xce\xb9\xcf\x81\xce\xbf\xcf\x8d\0"
     "Avisos meteorol\xc3\xb3gicos\0"
     "Calendarios web junto al tuyo. Elige A\xc3\xb1\x61\x64ir... e introduce la direcci\xc3\xb3n.\0"
     "Calendriers web, affich\xc3\xa9s avec le v\xc3\xb4tre. Choisissez Ajouter... et saisissez l'adresse.\0"
@@ -16681,15 +17598,6 @@ const char tr_text[] =
     "Has\xc5\x82o Wi-Fi\0"
     "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c Wi-Fi\0"
     "\xce\x9a\xcf\x89\xce\xb4\xce\xb9\xce\xba\xcf\x8c\xcf\x82 Wi-Fi\0"
-    "El Wi-Fi no est\xc3\xa1 conectado.\0"
-    "Le Wi-Fi n'est pas connect\xc3\xa9.\0"
-    "WLAN ist nicht verbunden.\0"
-    "Wi-Fi \xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
-    "Il Wi-Fi non \xc3\xa8 connesso.\0"
-    "O Wi-Fi n\xc3\xa3o est\xc3\xa1 conectado.\0"
-    "Wi-Fi nie jest po\xc5\x82\xc4\x85\x63zone.\0"
-    "Wi-Fi \xd0\xbd\xd0\xb5 \xd0\xbf\xd1\x96\xd0\xb4'\xd1\x94\xd0\xb4\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xbe.\0"
-    "\xce\xa4\xce\xbf Wi-Fi \xce\xb4\xce\xb5\xce\xbd \xce\xb5\xce\xaf\xce\xbd\xce\xb1\xce\xb9 \xcf\x83\xcf\x85\xce\xbd\xce\xb4\xce\xb5\xce\xb4\xce\xb5\xce\xbc\xce\xad\xce\xbd\xce\xbf.\0"
     "El Wi-Fi est\xc3\xa1 apagado.\0"
     "Le Wi-Fi est \xc3\xa9teint.\0"
     "Wi-Fi ist aus.\0"
@@ -17258,7 +18166,7 @@ const char tr_text[] =
 const uint32_t tr_text_len = sizeof(tr_text);
 const int tr_lang_count = 9;
 const char *const tr_langs[] = {"es", "fr", "de", "ja", "it", "pt", "pl", "uk", "el"};
-const int tr_count = 2053;
+const int tr_count = 2155;
 const char *const tr_keys[] = {
     " (connected)",
     " (showing first results)",
@@ -17438,12 +18346,19 @@ const char *const tr_keys[] = {
     "Alarm deleted",
     "Alarm:",
     "Alarms",
+    "Alert sounds",
     "Alert:",
     "Alerts",
     "Alerts:",
     "All",
     "All of the above",
     "Allow",
+    "Allow %s to connect to nearby Bluetooth devices, such as sensors? You can change this later in the app's Info.",
+    "Allow %s to read and change your calendar, contacts, to-dos and expenses? It could share them. You can change this later in the app's Info.",
+    "Allow %s to read your GPS tracks? They show where you've been. You can change this later in the app's Info.",
+    "Allow %s to run briefly in the background while Almanac is off? This uses a little battery. You can change this later in the app's Info.",
+    "Allow %s to show icons next to the battery and Wi-Fi on the home screen? You can change this later in the app's Info and in Quick Buttons.",
+    "Allow %s to use the microphone while it's open? You can change this later in the app's Info.",
     "Allow %s to use the network? It will be able to send and receive data over the internet. You can change this later in the app's Info.",
     "Almanac Desktop finds this Almanac on the same Wi-Fi network. Pair a computer once, and it syncs whenever both are on. Everything is encrypted.",
     "Already saved as a preset.",
@@ -17510,6 +18425,7 @@ const char *const tr_keys[] = {
     "Battery empty. Your Almanac will turn off %s. Your data is saved.",
     "Battery history appears after a day.",
     "Battery in the Title Row",
+    "Battery life",
     "Battery low",
     "Battery low. Connect the charger soon.",
     "Battery:",
@@ -17529,6 +18445,7 @@ const char *const tr_keys[] = {
     "Bluetooth devices",
     "Bluetooth headphones",
     "Bluetooth is off.",
+    "Bluetooth is off. Turn it on to scan for devices?",
     "Bluetooth is off. Turn it on to send?",
     "Bold",
     "Bold Text",
@@ -17570,8 +18487,11 @@ const char *const tr_keys[] = {
     "Calls",
     "Camera",
     "Can't move a folder into itself.",
+    "Can't open the Inbox on the server",
+    "Can't reach the server",
     "Can't read the file.",
     "Can't record.",
+    "Can't write to the SD card",
     "Can't write to the SD card.",
     "Can't write to the SD card. It may be full.",
     "Cancel",
@@ -17591,10 +18511,12 @@ const char *const tr_keys[] = {
     "Cellular",
     "Cellular is off",
     "Center Spot",
+    "Certificate expired, or the device's clock is wrong",
     "Change",
     "Change Password...",
     "Change or remove the password? Without a password, private records are visible and the device won't lock.",
     "Change...",
+    "Changes Not Saved",
     "Chapters",
     "Charged, %s",
     "Charging %s%s",
@@ -17607,6 +18529,7 @@ const char *const tr_keys[] = {
     "Check for weather alerts",
     "Check in the background",
     "Check the calendars to show. Hold one for more options.",
+    "Checking %s...",
     "Checking for updates...",
     "Checking...",
     "Children's",
@@ -17660,6 +18583,7 @@ const char *const tr_keys[] = {
     "Codes with * and # aren't supported yet.",
     "College",
     "Color",
+    "Color screen",
     "Colors",
     "Colors...",
     "Colors:",
@@ -17687,9 +18611,11 @@ const char *const tr_keys[] = {
     "Connected",
     "Connected to %s.",
     "Connected to a computer",
+    "Connecting to %s...",
     "Connecting...",
     "Connection",
     "Connection closed",
+    "Connection lost",
     "Connections",
     "Connects automatically when in range:",
     "Contact",
@@ -17732,6 +18658,7 @@ const char *const tr_keys[] = {
     "Couldn't open this message.",
     "Couldn't pair the phone. If it asked for a code, check that it was entered correctly.",
     "Couldn't pair the phone. Try again.",
+    "Couldn't reach the source.",
     "Couldn't read PDA/launcher.json on the SD card, so categories can't be changed. Fix or delete that file on a computer.",
     "Couldn't read all of contacts.vcf. Contacts are read-only until the file is fixed.",
     "Couldn't read all of datebook.ics. The calendar is read-only until the file is fixed.",
@@ -17748,9 +18675,15 @@ const char *const tr_keys[] = {
     "Couldn't read the expense.",
     "Couldn't read the item.",
     "Couldn't read the macro.",
+    "Couldn't read the message file.",
+    "Couldn't read the photo from the SD card.",
     "Couldn't read the sensor's calibration.",
+    "Couldn't read the service's response",
     "Couldn't read the source, or its list isn't signed with its key.",
+    "Couldn't read this Almanac code.",
+    "Couldn't read this Wi-Fi code.",
     "Couldn't read this backup.",
+    "Couldn't read this contact code.",
     "Couldn't read this memo.",
     "Couldn't read this remote's file.",
     "Couldn't read this saved tag from the SD card.",
@@ -17779,6 +18712,7 @@ const char *const tr_keys[] = {
     "Couldn't save the item. The list may be full.",
     "Couldn't save the items. The list may be full.",
     "Couldn't save the key to the SD card.",
+    "Couldn't save the macro to the SD card.",
     "Couldn't save the macro.",
     "Couldn't save the memo.",
     "Couldn't save the memo. The SD card may be full.",
@@ -17904,6 +18838,8 @@ const char *const tr_keys[] = {
     "Different Reader",
     "Disabled",
     "Discard",
+    "Discard Macro",
+    "Discard the recording?",
     "Disconnect",
     "Disconnect first.",
     "Display",
@@ -17924,6 +18860,7 @@ const char *const tr_keys[] = {
     "Download",
     "Download and Install",
     "Download incomplete.",
+    "Downloading %d of %d...",
     "Downloading %s.",
     "Downloading %s...",
     "Downloading...",
@@ -17975,6 +18912,7 @@ const char *const tr_keys[] = {
     "Enter the amount as a number, like 12.50.",
     "Enter the computer's name (like desk.local) or its address.",
     "Enter the text it expands to.",
+    "Enter your mail provider's IMAP and SMTP servers.",
     "Erase",
     "Erase the whole sketch?",
     "Error",
@@ -18024,6 +18962,7 @@ const char *const tr_keys[] = {
     "Find button",
     "Find:",
     "Fine",
+    "Fingerprint reader",
     "Fingerprints",
     "Fingers:",
     "First Day of Week",
@@ -18050,6 +18989,8 @@ const char *const tr_keys[] = {
     "For what you read and write: memos, lists, mail, books.",
     "Forecast",
     "Forecasts",
+    "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather Service, OpenWeatherMap or Pirate Weather. Choose a day to see it by hour. The last forecast is saved on the SD card.",
+    "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather Service, OpenWeatherMap or Pirate Weather. Tap a day to see it by hour. The last forecast is saved on the SD card.",
     "Foreign Language",
     "Forget",
     "Forget %s? You'll need to pair it again to sync.",
@@ -18127,8 +19068,12 @@ const char *const tr_keys[] = {
     "Incorrect PIN. After 3 incorrect tries, the SIM locks.",
     "Incorrect password. Try again.",
     "Incorrect recovery code. Try again.",
+    "Incorrect user name or password",
+    "Incorrect user name or password (you may need an app password)",
     "Info",
     "Information",
+    "Infrared beaming",
+    "Infrared remote",
     "Insert Link",
     "Insert Link...",
     "Insert an SD card first.",
@@ -18144,6 +19089,8 @@ const char *const tr_keys[] = {
     "Installing %s. Keep your Almanac on.",
     "Installing...",
     "Internal\t%s",
+    "Invalid OpenWeatherMap key",
+    "Invalid Pirate Weather key",
     "It no longer exists.",
     "Italic",
     "Item deleted",
@@ -18219,6 +19166,8 @@ const char *const tr_keys[] = {
     "Lookup",
     "Low",
     "Low Battery",
+    "Macro Stopped",
+    "Macro stopped because the screen was tapped or a button was pressed.",
     "Macros",
     "Magenta",
     "Mail",
@@ -18270,6 +19219,7 @@ const char *const tr_keys[] = {
     "Mobile:",
     "Modem not responding",
     "Module",
+    "Module slot",
     "Module, if connected",
     "Mon",
     "Monday",
@@ -18277,6 +19227,7 @@ const char *const tr_keys[] = {
     "Month",
     "Monthly",
     "Months",
+    "More items available. Type part of the name.",
     "More...",
     "Move",
     "Move Down",
@@ -18286,6 +19237,7 @@ const char *const tr_keys[] = {
     "Music and podcast apps show here.",
     "Music paused",
     "Music playing",
+    "Music plays through the built-in speaker, headphones or Bluetooth headphones.",
     "Mute",
     "Muted",
     "My Words",
@@ -18299,6 +19251,7 @@ const char *const tr_keys[] = {
     "National Music",
     "Nearby:",
     "Network",
+    "Network error",
     "Network:",
     "Networks:",
     "Never",
@@ -18339,6 +19292,8 @@ const char *const tr_keys[] = {
     "No Date",
     "No GPS fix yet. Go outside with a clear view of the sky and try again.",
     "No GPS module",
+    "No OpenWeatherMap key",
+    "No Pirate Weather key",
     "No SD Card",
     "No SD card.",
     "No SIM card",
@@ -18410,6 +19365,7 @@ const char *const tr_keys[] = {
     "No sources. Tap Add...",
     "No station here",
     "No such setting.",
+    "No tag found.",
     "No templates yet. Open a memo and choose Save as Template... from the Record menu.",
     "No templates yet. Open an event and choose Save as Template... in the Record menu.",
     "No text found.",
@@ -18423,6 +19379,7 @@ const char *const tr_keys[] = {
     "No updates available.",
     "No user name",
     "No user name.",
+    "No weather service selected",
     "Nobody",
     "Nodes...",
     "None",
@@ -18441,14 +19398,19 @@ const char *const tr_keys[] = {
     "Not available while private records may be visible. Close this app or hide them in Security.",
     "Not charging: charger problem",
     "Not connected",
+    "Not connected to Wi-Fi",
+    "Not connected to Wi-Fi.",
     "Not connected to Wi-Fi. Connect in Settings > Wi-Fi.",
+    "Not enough memory for this code.",
     "Not enough memory to list apps.",
     "Not enough memory to open Store.",
     "Not enough memory to open this book.",
+    "Not enough memory to play.",
     "Not enough memory to read a multi-part code.",
     "Not enough memory to save the memo.",
     "Not enough memory to save this change.",
     "Not enough memory to show this image.",
+    "Not enough memory to show this photo.",
     "Not enough memory.",
     "Not found on the SD card.",
     "Not found.",
@@ -18464,6 +19426,7 @@ const char *const tr_keys[] = {
     "Nothing is playing.",
     "Nothing to do.",
     "Nothing to send.",
+    "Nothing was recorded.",
     "Notification Settings",
     "Notification Sounds",
     "Notifications",
@@ -18513,14 +19476,17 @@ const char *const tr_keys[] = {
     "Opening an app clears its notifications. Turn this off to choose which apps do.",
     "Opening book...",
     "Options",
+    "Or touch the fingerprint reader.",
     "Or, with the phone closed, hold a side key for 1 second.",
     "Organizer",
     "Other",
     "Other Music",
     "Other...",
     "Other:",
+    "Out of memory",
     "Outbox",
     "Outgoing",
+    "Outside the US: forecast from MET Norway",
     "PIN must be 4 to 8 digits.",
     "Paid by:",
     "Pair",
@@ -18747,6 +19713,7 @@ const char *const tr_keys[] = {
     "Scanning...",
     "Science",
     "Screen and Sound",
+    "Screen light",
     "Screenshot",
     "Scroll Down",
     "Scroll Up",
@@ -18756,6 +19723,7 @@ const char *const tr_keys[] = {
     "Searching for network...",
     "Searching for satellites",
     "Seconds",
+    "Secure connection failed",
     "Security",
     "Seek >>",
     "Seeking...",
@@ -18771,6 +19739,7 @@ const char *const tr_keys[] = {
     "Send To",
     "Send To...",
     "Sending",
+    "Sending %d of %d...",
     "Sent",
     "Sep",
     "September",
@@ -18778,6 +19747,7 @@ const char *const tr_keys[] = {
     "Serial Settings...",
     "Serious Classical",
     "Server error %d.",
+    "Server not found",
     "Service:",
     "Session ended",
     "Set Clock",
@@ -18796,6 +19766,7 @@ const char *const tr_keys[] = {
     "Shortcut:",
     "Shortcuts",
     "Shortcuts can only use letters and numbers.",
+    "Shortcuts need at least 2 letters.",
     "Shortcuts...",
     "Show",
     "Show Hidden Files",
@@ -18980,6 +19951,7 @@ const char *const tr_keys[] = {
     "The calendar's address (https:// or webcal://):",
     "The camera is off",
     "The card keeps its data locked.",
+    "The certificate is for a different server",
     "The computer disconnected before the sync finished. Anything already sent is saved.",
     "The computer doesn't support any sign-in method this Almanac can use.",
     "The computer refused the request.",
@@ -18987,10 +19959,12 @@ const char *const tr_keys[] = {
     "The computer's SSH server, usually on port 22. Without a key, the password is asked for each time and never saved. Keys: Terminal > SSH Keys. Folder: where to start (leave empty for your home folder).",
     "The computer's disk is full.",
     "The connection was closed.",
+    "The data doesn't fit on this tag.",
     "The download doesn't match the expected version.",
     "The download doesn't match the source's signed list. Nothing was installed.",
     "The file is damaged.",
     "The file is the wrong size.",
+    "The file is too large.",
     "The folder isn't empty.",
     "The host key wasn't trusted.",
     "The image is damaged or isn't a PNG or JPEG.",
@@ -18999,6 +19973,11 @@ const char *const tr_keys[] = {
     "The list is full.",
     "The list is full. Export and delete old expenses.",
     "The lock screen needs a password. Set one first.",
+    "The macro is full. Later steps weren't saved.",
+    "The mail server doesn't support secure connections",
+    "The mail server is busy (%d %.60s)",
+    "The mail server rejected it: %.60s",
+    "The mail server rejected it: %.70s",
     "The module rejected a request.",
     "The module's sensor isn't responding.",
     "The name is too long.",
@@ -19006,6 +19985,7 @@ const char *const tr_keys[] = {
     "The other Almanac",
     "The password doesn't match the key on this SD card.",
     "The phone disconnected before the sync finished. Anything already sent is saved.",
+    "The photo is damaged or isn't a JPEG.",
     "The photo was damaged in transfer.",
     "The port is a number from 1 to 65535.",
     "The radio isn't playing.",
@@ -19013,10 +19993,21 @@ const char *const tr_keys[] = {
     "The radio stopped.",
     "The reader is still starting.",
     "The received app is damaged or isn't for this device.",
+    "The response was too large",
+    "The server couldn't list the Inbox",
     "The server doesn't support any sign-in method this Almanac can use",
+    "The server ended the session: %.60s",
+    "The server isn't responding",
     "The server stopped responding",
+    "The server's certificate isn't trusted",
     "The server's key wasn't trusted",
+    "The service isn't responding",
+    "The service rejected the key",
+    "The service rejected the request",
+    "The source didn't respond.",
     "The system is available in English, Spanish, French, German, Italian, Portuguese, Polish, Ukrainian, Greek and Japanese. Untranslated text appears in English.",
+    "The tag didn't respond as expected.",
+    "The tag moved. Hold it still and try again.",
     "The texts are in Trash. Restore them from there.",
     "The time server didn't respond. Try again later.",
     "The two scans didn't match. Tap Add to try again.",
@@ -19026,19 +20017,26 @@ const char *const tr_keys[] = {
     "The update server isn't responding.",
     "There is no memo called \xe2\x80\x9c%s\xe2\x80\x9d. Make one?",
     "Thermal",
+    "Thermal camera",
     "These fingerprints are stored in another reader. This reader can't unlock anything.",
     "Thicker letters that are easier to read.",
     "This Almanac can only be updated over USB.",
+    "This JPEG type isn't supported (progressive or uncommon).",
     "This Month",
     "This One",
     "This Year",
     "This app can't be assigned to a button.",
+    "This app wasn't built for this device's processor (%s). It doesn't include %s.",
     "This app's name isn't allowed on this device.",
     "This book has too many files.",
     "This book is DRM-protected and can't be opened.",
     "This book is empty.",
     "This book uses compression Almanac doesn't support.",
     "This card's data is locked. Only its type can be read, so it can't be copied or emulated.",
+    "This code has too much data to read.",
+    "This code has too much data to save.",
+    "This code is for a newer version of Almanac.",
+    "This code is for two-step verification. Install an authenticator app to use it.",
     "This contact has a field that can't be edited here (too long or in an older format). It won't be changed.",
     "This device can't make calls.",
     "This device can't play alert sounds or vibrate.",
@@ -19050,12 +20048,15 @@ const char *const tr_keys[] = {
     "This is a repeating event. Delete only this one, or all of them?",
     "This is too long for one text. Send it as %d numbered texts (1/%d, 2/%d, ...)?",
     "This isn't an EPUB book, or it's damaged.",
+    "This macro is too long to play.",
     "This memo has no title to link to.",
     "This memo has no voice note. Use Record Voice Note to add one.",
     "This memo is empty.",
     "This memo is too large to edit.",
     "This memo is too large to send.",
     "This memo is too long to send.",
+    "This message has no recipients.",
+    "This message is too large to send.",
     "This module has no speaker.",
     "This module has no speaker. Connect the audio module to play.",
     "This module isn't recognized, or it isn't fully inserted. Remove it and insert it again.",
@@ -19070,8 +20071,11 @@ const char *const tr_keys[] = {
     "This remote is full. Delete a button or create a new remote.",
     "This replaces your current data, which is backed up first so you can undo it. Memos created since then are kept.",
     "This station isn't a preset.",
+    "This tag is read-only.",
     "This tag isn't saved.",
     "This text is too long to send.",
+    "This type of code can't be saved on this device.",
+    "This type of tag can't be written.",
     "This update is for a different model.",
     "This update is too large for this device.",
     "This update isn't signed by the maker.",
@@ -19106,12 +20110,14 @@ const char *const tr_keys[] = {
     "Too long to save as a template.",
     "Too long to send",
     "Too long. Read-only.",
+    "Too many connections",
     "Too many files at once.",
     "Too many recordings. Delete some first.",
     "Top 40",
     "Total:",
     "Touch Screen",
     "Touch sounds",
+    "Touch the fingerprint reader, or tap Unlock and enter your password.",
     "Transfer",
     "Transfers",
     "Transfers are still in progress. Disconnect?",
@@ -19173,6 +20179,10 @@ const char *const tr_keys[] = {
     "Upload / Download",
     "Uploading %s.",
     "Use Code|Cancel",
+    "Use an app password (Account security > Generate app password).",
+    "Use an app password (Google Account > Security > 2-Step Verification > App passwords).",
+    "Use an app password (Settings > Privacy & Security > App passwords).",
+    "Use an app-specific password from your Apple Account's sign-in settings.",
     "Use letters, numbers, spaces, - or _.",
     "Use the GPS module",
     "Use up to 15 letters, numbers, spaces, - or _.",
@@ -19218,6 +20228,7 @@ const char *const tr_keys[] = {
     "Weather Alert",
     "Weather Alerts",
     "Weather Preferences",
+    "Weather Service",
     "Weather alerts",
     "Web calendars, shown alongside yours. Choose Add... and enter the address.",
     "Web calendars, shown alongside yours. Tap Add... and enter the address.",
@@ -19244,7 +20255,6 @@ const char *const tr_keys[] = {
     "White",
     "Wi-Fi",
     "Wi-Fi Password",
-    "Wi-Fi is not connected.",
     "Wi-Fi is off.",
     "Wide",
     "Wireless Keyboard",
@@ -19493,1879 +20503,1981 @@ const uint32_t tr_at[] = {
     38992, 39009, 39027, 39044, 39078, 39096, 39113, 39129, 39165,
     39210, 39218, 39227, 39234, 39248, 39257, 39227, 39265, 39285,
     39305, 39313, 39321, 38250, 39328, 39313, 39336, 39343, 39364,
-    39385, 39392, 39401, 39410, 39418, 39385, 39426, 39433, 39455,
-    39477, 39484, 39492, 39501, 39508, 39477, 39515, 39522, 39543,
-    39568, 39576, 39586, 39597, 39605, 39568, 39613, 39433, 39621,
-    39647, 39652, 39657, 39662, 39672, 39678, 39683, 39692, 39699,
-    39706, 39723, 39745, 39756, 39772, 39791, 39806, 39826, 39860,
-    39889, 39898, 39908, 39917, 39924, 39889, 39933, 39941, 39960,
-    39975, 40107, 40247, 40399, 40591, 40717, 40850, 41011, 41275,
-    41562, 41722, 41889, 42048, 42241, 42400, 42566, 42728, 42998,
-    43264, 43301, 43335, 43367, 43422, 43454, 43485, 43515, 43560,
-    43626, 43634, 43643, 43649, 43656, 43634, 43667, 43678, 43691,
-    43708, 43716, 43725, 43731, 43738, 43738, 43745, 43752, 43765,
-    43776, 43797, 43818, 43835, 43848, 43865, 43884, 43901, 43935,
-    43976, 43985, 43995, 44003, 44011, 44020, 44027, 44034, 44044,
-    44054, 44111, 44158, 44215, 44297, 44342, 44392, 44435, 44515,
-    44611, 44621, 44632, 44645, 44652, 44665, 44676, 44684, 44701,
-    44723, 44740, 44758, 44777, 44796, 44817, 44832, 44849, 44877,
-    44901, 44968, 45031, 45099, 45202, 45263, 45327, 45383, 45477,
-    45568, 45578, 45588, 45597, 45604, 45613, 45621, 45629, 45650,
-    45667, 45750, 45845, 45949, 46055, 46147, 46238, 46323, 46489,
-    46678, 46722, 46770, 46808, 46856, 46899, 46937, 46976, 47045,
-    47131, 47131, 47131, 47135, 47131, 47131, 47145, 47155, 47172,
-    47189, 47202, 47215, 47226, 47248, 47264, 47276, 47293, 47325,
-    47357, 47373, 47392, 47410, 47429, 47446, 47463, 47484, 47524,
-    47562, 47618, 47676, 47732, 47811, 47866, 47927, 47980, 48059,
-    48156, 48166, 48176, 48191, 48207, 48216, 48223, 48241, 48271,
-    48297, 48315, 48335, 48356, 48377, 48398, 48412, 48435, 48476,
-    48507, 48520, 48533, 47135, 48545, 48558, 48570, 48580, 48597,
-    48616, 48631, 48648, 48664, 48689, 48703, 48718, 48737, 48772,
-    48813, 48883, 48964, 49035, 49123, 49195, 49263, 49336, 49454,
-    49582, 49640, 49723, 49784, 49863, 49925, 49982, 50049, 50168,
-    50300, 50300, 50300, 50308, 50321, 50300, 50328, 50341, 50361,
-    50383, 50392, 50383, 50402, 50416, 50383, 50424, 50438, 50459,
-    50482, 50517, 50557, 50596, 50642, 50674, 50709, 50751, 50812,
-    50883, 50887, 50892, 50897, 50902, 50883, 50906, 50910, 50919,
-    50926, 50932, 50938, 50897, 50944, 50926, 50951, 50961, 50976,
-    50993, 51013, 51039, 51070, 51101, 51125, 51140, 51163, 51212,
-    51247, 51280, 51319, 51361, 51413, 51448, 51471, 51501, 51565,
-    51629, 51646, 51664, 51685, 51707, 51730, 51748, 51769, 51794,
-    51824, 51836, 51851, 51865, 51882, 51901, 51914, 51927, 51938,
-    51956, 51965, 51973, 51980, 51987, 51996, 52005, 52012, 52023,
-    52039, 52049, 52060, 52074, 52087, 52104, 52123, 52145, 52170,
-    52199, 52208, 52216, 52226, 52233, 52240, 52247, 52256, 52271,
-    52290, 52312, 52332, 52354, 52379, 52399, 52418, 52444, 52486,
-    52534, 52551, 52564, 52575, 52606, 52619, 52637, 52650, 52673,
-    52695, 52699, 52705, 52710, 52695, 52695, 52715, 52719, 52728,
-    52735, 52699, 52742, 52710, 52735, 52735, 52749, 52759, 52774,
-    52793, 52806, 52820, 52830, 52844, 52857, 52867, 52881, 52901,
-    52917, 52933, 52956, 52970, 52983, 53005, 53028, 53040, 53071,
-    53105, 53142, 53180, 53212, 53246, 53275, 53308, 53343, 53401,
-    53450, 53503, 53567, 53618, 53675, 53728, 53779, 53833, 53918,
-    54021, 54028, 54035, 54043, 54050, 54059, 54066, 54073, 54084,
-    54093, 54106, 54118, 54132, 54148, 54159, 54178, 54190, 54212,
-    54240, 54106, 54247, 54255, 54268, 54282, 54295, 54308, 54334,
-    54372, 54383, 54394, 54416, 54432, 54448, 54469, 54485, 54514,
-    54545, 54562, 54586, 54605, 54630, 54648, 54666, 54679, 54703,
-    54742, 54749, 54756, 54769, 54795, 54803, 54810, 54816, 54824,
-    54836, 54848, 54862, 54873, 54898, 54917, 54935, 54954, 54987,
-    55032, 55038, 55049, 55059, 55078, 55078, 55085, 55100, 55128,
-    55147, 55179, 55204, 55230, 55273, 55294, 55311, 55346, 55412,
-    55473, 55491, 55503, 55514, 55530, 55473, 55545, 55558, 55575,
-    55609, 55617, 55624, 55632, 55639, 55609, 55644, 55655, 55670,
-    55683, 55692, 55701, 55706, 55713, 55722, 55722, 55730, 55745,
-    55762, 55776, 55790, 55800, 55812, 55826, 55826, 55839, 55859,
-    55881, 55902, 55920, 55935, 55958, 55979, 56000, 56017, 56049,
-    56081, 56098, 56112, 56122, 56141, 56158, 56172, 56186, 56222,
-    56250, 56272, 56298, 56310, 56332, 56352, 56374, 56391, 56421,
-    56457, 56471, 56487, 56500, 56519, 56542, 56556, 56571, 56597,
-    56627, 56646, 56673, 56685, 56716, 56735, 56750, 56767, 56807,
-    56837, 56859, 56889, 56904, 56938, 56960, 56978, 56998, 57041,
-    57074, 57147, 57225, 57299, 57405, 57471, 57541, 57609, 57708,
-    57838, 57895, 57949, 57991, 58050, 58102, 58148, 58186, 58255,
-    58354, 58386, 58418, 58441, 58466, 58498, 58526, 58551, 58599,
-    56457, 56471, 56487, 56500, 56519, 56542, 56556, 56571, 56597,
-    58649, 58692, 58740, 58788, 58891, 58939, 58985, 59033, 59115,
-    59203, 59213, 59224, 59230, 59238, 59248, 59248, 59257, 59273,
-    59291, 59298, 59310, 59317, 59327, 59337, 59348, 59358, 59375,
-    59392, 59408, 59428, 59443, 59465, 59484, 59503, 59521, 59553,
-    59583, 59595, 59619, 59633, 59652, 59669, 59687, 59708, 59736,
-    59772, 59785, 59804, 59819, 59838, 59858, 59876, 59894, 59928,
-    59962, 59974, 59991, 60004, 60023, 60038, 60054, 60073, 60105,
-    60141, 60151, 60166, 60176, 60189, 60202, 60216, 60229, 60249,
-    60269, 60346, 60418, 60490, 60596, 60669, 60734, 60805, 60913,
-    61047, 61056, 61065, 61076, 61089, 61098, 61105, 61114, 61129,
-    61152, 61164, 61177, 61188, 61198, 61209, 61222, 61231, 61261,
-    61278, 61291, 61303, 61315, 61326, 61338, 61352, 61362, 61384,
-    61402, 61408, 61413, 61421, 61425, 61430, 61436, 61443, 61456,
-    61467, 61472, 61477, 61482, 61486, 61467, 61490, 61500, 61511,
-    61520, 61542, 61559, 61580, 61605, 61622, 61638, 61659, 61688,
-    61717, 61740, 61760, 61778, 61800, 61717, 61822, 61844, 61871,
-    61520, 61542, 61559, 61580, 61605, 61622, 61638, 61659, 61688,
-    61898, 61923, 61946, 61965, 61993, 62017, 62046, 62074, 62102,
-    62144, 62201, 62256, 62299, 62372, 62424, 62472, 62526, 62602,
-    62696, 62703, 62710, 62715, 62722, 62732, 62740, 62752, 62765,
-    62778, 62795, 62809, 62823, 62830, 62849, 62866, 62883, 62907,
-    62778, 62795, 62809, 62823, 62830, 62849, 62866, 62883, 62907,
-    62935, 62987, 63029, 63074, 63135, 63184, 63227, 63273, 63350,
-    63451, 63462, 63470, 63482, 63492, 63451, 63503, 63513, 63530,
-    63557, 61291, 63565, 63574, 63588, 63594, 63606, 61362, 63616,
-    63632, 63638, 63647, 63654, 63661, 63632, 63670, 63674, 63687,
-    63706, 63713, 63720, 63728, 63741, 63750, 63756, 63764, 63779,
-    63798, 63847, 63895, 63946, 64007, 64054, 64108, 64167, 64254,
-    64342, 64348, 64348, 64354, 64342, 64342, 64361, 64369, 64384,
-    64403, 64410, 64418, 64425, 64403, 64403, 64433, 64442, 64458,
-    64478, 64486, 64500, 64512, 64523, 64536, 64544, 64555, 64577,
-    64601, 64609, 64617, 64627, 64634, 64641, 64650, 64656, 64669,
-    64684, 64692, 64700, 64708, 64718, 64684, 64727, 64735, 64750,
-    64775, 64782, 64789, 64795, 64805, 64814, 64821, 64830, 64843,
-    64856, 64866, 64876, 64885, 64897, 64909, 64919, 64931, 64947,
-    64963, 64973, 64984, 64993, 65005, 65017, 65027, 65039, 65055,
-    65071, 65081, 65092, 65101, 65113, 65125, 65135, 65147, 65163,
-    65179, 65189, 65200, 65209, 65221, 65233, 65243, 65255, 65271,
-    65287, 65297, 65308, 65317, 65329, 65341, 65351, 65363, 65379,
-    65395, 65403, 65411, 64795, 65418, 65427, 65435, 65445, 65458,
-    65473, 65552, 65641, 65715, 65803, 65889, 65969, 66037, 66151,
-    66299, 66308, 66317, 66324, 66334, 66343, 66350, 66360, 66371,
-    66388, 66403, 66418, 66433, 66443, 66457, 66471, 66489, 66515,
-    66541, 66541, 66546, 66554, 66541, 66541, 66561, 66566, 66577,
-    66541, 66541, 66541, 66554, 66589, 66600, 66612, 66626, 66650,
-    66675, 66687, 66546, 66554, 66700, 66675, 66713, 66724, 66747,
-    66772, 66795, 66815, 66838, 66872, 66891, 66913, 66936, 66975,
-    67026, 67056, 67087, 67123, 67163, 67192, 67221, 67254, 67303,
-    67374, 67413, 67452, 67494, 67532, 67572, 67609, 67648, 67715,
-    67786, 67793, 67801, 67809, 67828, 67835, 67841, 67850, 67871,
-    67882, 67899, 67921, 67937, 67959, 67977, 68005, 68024, 68061,
-    68093, 68111, 68126, 68140, 68153, 68172, 68190, 68210, 68244,
-    68275, 68295, 68313, 68334, 68362, 68384, 68401, 68423, 68472,
-    68501, 68518, 68533, 68546, 68556, 68574, 68595, 68613, 68641,
-    68672, 68714, 68754, 68793, 68842, 68885, 68929, 68976, 69058,
-    69130, 69142, 69160, 69170, 69183, 69195, 69206, 69220, 69236,
-    69250, 69259, 69266, 69273, 69280, 69289, 69298, 69311, 69326,
-    69341, 69349, 69357, 69364, 69374, 69385, 69393, 69400, 69413,
-    69426, 69477, 69528, 69584, 69660, 69708, 69766, 69814, 69884,
-    69984, 70013, 70044, 70077, 70117, 70146, 70179, 70207, 70258,
-    70332, 70352, 70378, 70403, 70428, 70452, 70478, 70500, 70537,
-    70572, 70611, 70649, 70697, 70736, 70774, 70814, 70848, 70907,
-    70980, 71038, 71104, 71167, 71248, 71309, 71371, 71424, 71528,
-    71619, 71628, 71636, 71646, 71653, 71619, 71661, 71668, 71687,
-    71698, 71712, 71725, 71740, 71762, 71776, 71790, 71806, 71832,
-    71856, 71866, 71874, 71646, 71886, 71856, 71896, 71906, 71925,
-    71944, 71955, 71964, 71977, 72002, 71944, 72013, 72024, 72044,
-    72064, 72072, 72078, 72084, 72094, 72101, 72109, 72115, 72128,
-    72139, 72156, 72172, 72185, 72207, 72227, 72243, 72256, 72284,
-    72064, 72072, 72078, 72310, 72326, 72346, 72368, 72387, 72415,
-    72446, 72455, 72464, 72468, 72475, 72484, 72493, 72502, 72517,
-    72532, 72544, 72556, 72567, 72574, 72584, 72595, 72605, 72624,
-    72645, 72716, 72803, 72889, 72993, 73064, 73124, 73197, 73326,
-    73484, 73495, 72595, 72567, 73506, 73506, 73516, 73526, 73545,
-    73564, 73603, 73635, 73661, 73704, 73735, 73766, 73796, 73848,
-    73909, 73923, 73937, 73950, 73960, 73960, 73973, 73986, 74008,
-    74030, 74042, 74055, 74066, 74074, 74074, 74085, 74096, 74116,
-    74136, 74147, 74162, 74172, 74191, 74203, 74215, 74232, 74262,
-    74290, 74318, 74352, 74370, 74398, 74423, 74453, 74482, 74529,
-    74588, 74602, 74616, 74628, 74647, 74662, 74676, 74692, 74724,
-    74754, 74762, 74770, 74778, 74785, 74792, 74800, 74807, 74822,
-    74835, 74858, 74869, 74889, 74917, 74936, 74953, 74970, 75001,
-    75032, 75155, 75284, 75392, 75543, 75655, 75763, 75865, 76025,
-    76217, 74858, 76228, 76239, 76249, 76259, 76270, 76280, 76298,
-    76314, 76325, 76335, 76343, 76347, 76314, 76356, 76367, 76382,
-    76399, 76411, 76424, 76436, 76454, 76465, 76479, 76495, 76518,
-    76543, 76557, 76572, 76583, 76598, 76613, 76629, 76645, 76671,
-    76691, 76698, 76706, 76713, 76723, 76733, 76743, 76752, 76773,
-    76788, 76796, 76811, 76829, 76854, 76862, 76881, 76893, 76912,
-    76944, 76957, 76968, 76981, 76997, 77011, 77027, 77042, 77074,
-    77098, 77115, 77135, 77151, 77170, 77186, 77203, 77221, 77253,
-    77295, 77115, 77309, 77322, 77347, 77366, 77384, 77401, 77253,
-    77433, 77468, 77512, 77545, 77579, 77614, 77652, 77687, 77742,
-    77813, 77844, 77874, 77902, 77924, 77948, 77975, 78001, 78062,
-    78122, 78146, 78173, 78196, 78230, 78254, 78281, 78297, 78330,
-    78373, 78452, 78525, 78601, 78692, 78766, 78826, 78905, 79016,
-    79141, 79169, 79199, 79221, 79267, 79292, 79322, 79350, 79389,
-    79437, 79452, 79469, 79480, 79493, 79506, 79521, 79536, 79558,
-    79576, 79585, 79593, 79600, 79610, 79576, 79618, 79629, 79642,
-    79657, 79668, 79677, 79690, 79703, 79712, 79723, 79730, 79749,
-    79770, 79777, 79788, 79799, 79812, 79823, 79831, 79839, 79850,
-    79869, 79887, 79898, 79916, 79938, 79957, 79977, 79998, 80029,
-    80064, 80112, 80168, 80222, 80295, 80343, 80395, 80448, 80531,
-    80603, 80616, 80632, 80646, 80662, 80674, 80688, 80702, 80726,
-    80755, 80771, 80791, 80808, 80827, 80842, 80859, 80876, 80903,
-    80935, 80965, 81004, 81036, 81079, 81121, 81161, 81195, 81262,
-    81328, 81358, 81393, 81036, 81421, 81455, 81484, 81510, 81560,
-    81609, 81636, 81668, 81698, 81738, 81770, 81798, 81824, 81878,
-    81925, 81971, 82030, 82085, 82164, 82204, 82244, 82277, 82355,
-    82449, 82465, 80632, 80646, 82482, 82498, 80688, 82515, 82541,
-    82579, 82599, 82618, 82632, 82648, 82666, 82688, 82709, 82747,
-    82781, 82796, 82814, 82830, 82846, 82860, 82880, 82897, 82921,
-    82945, 83020, 83090, 83175, 83260, 83322, 83396, 83458, 83568,
-    83691, 83724, 83762, 83801, 83841, 83874, 83909, 83942, 84003,
-    84073, 84215, 84377, 84551, 84749, 84885, 85036, 85181, 85409,
-    85671, 85707, 85752, 85797, 85861, 85898, 85936, 85970, 86026,
-    86084, 86253, 86434, 86584, 86754, 86907, 87073, 87198, 87419,
-    87670, 87701, 87746, 87787, 87854, 87890, 87927, 87972, 88048,
-    88141, 88166, 88196, 88226, 88269, 88293, 88321, 88345, 88389,
-    88441, 88533, 88644, 88742, 88872, 88967, 89069, 89167, 89343,
-    89511, 89534, 89565, 89599, 89645, 89672, 89699, 89722, 89762,
-    89800, 89844, 89897, 89965, 90020, 90069, 90114, 90151, 90227,
-    90319, 90352, 90384, 90410, 90433, 90461, 90490, 90524, 90585,
-    90644, 90669, 90697, 90721, 90764, 90800, 90833, 90869, 90932,
-    90992, 91052, 91117, 91181, 91251, 91309, 91376, 91443, 91554,
-    91683, 79887, 91693, 91704, 91714, 91724, 91736, 91747, 91765,
-    91783, 91791, 91799, 91806, 91820, 91828, 91836, 91844, 91856,
-    91866, 91880, 91895, 91908, 91933, 91947, 91962, 91977, 92003,
-    92025, 92034, 92044, 92052, 92068, 92077, 92087, 92104, 92121,
-    92136, 92143, 92151, 92158, 92165, 92174, 92181, 92191, 92208,
-    92229, 92241, 92254, 92269, 92285, 92300, 92312, 92331, 92355,
-    92385, 92403, 92425, 92443, 92462, 92481, 92500, 92518, 92554,
-    92598, 92617, 92639, 92661, 92680, 92701, 92720, 92742, 92775,
-    92810, 92827, 92844, 92862, 92878, 92895, 92907, 92923, 92951,
-    92985, 92999, 93017, 93031, 93053, 93070, 93085, 93101, 93129,
-    93165, 93182, 93203, 93220, 93245, 93265, 93283, 93302, 93333,
-    93372, 93407, 93441, 93462, 93499, 93534, 93567, 93602, 93652,
-    93704, 93727, 93750, 93773, 93807, 93838, 93860, 93890, 93948,
-    94010, 93727, 94026, 94048, 94067, 94089, 94105, 94123, 94171,
-    94210, 94237, 94266, 94289, 94317, 94336, 94374, 94391, 94419,
-    94455, 94485, 94517, 94543, 94574, 94596, 94637, 94657, 94688,
-    94727, 94733, 94739, 94743, 94750, 94759, 94768, 94774, 94791,
-    94802, 94838, 94872, 94900, 94946, 94979, 95015, 95050, 95111,
-    95174, 95191, 95208, 95220, 95233, 95253, 95269, 95285, 95313,
-    95339, 95346, 95356, 95361, 95369, 95379, 95389, 95396, 95414,
-    95426, 95434, 95434, 95439, 95449, 95426, 95456, 95460, 95467,
-    95482, 95530, 95587, 95637, 95688, 95735, 95782, 95825, 95888,
-    95972, 95986, 96000, 96011, 95972, 96018, 96033, 96045, 96068,
-    96097, 96103, 96111, 96117, 96127, 96134, 96138, 96144, 96155,
-    96166, 96174, 96183, 96190, 96194, 96201, 96207, 96214, 96229,
-    96244, 96255, 96267, 96277, 96284, 96294, 96303, 96313, 96331,
-    96349, 96358, 96369, 96377, 96382, 96390, 96397, 96405, 96421,
-    96437, 96447, 96455, 96463, 96479, 96487, 96496, 96503, 96522,
-    96533, 96547, 96561, 96575, 96582, 96596, 96610, 96622, 96636,
-    96659, 96668, 96680, 96687, 96695, 96659, 96680, 96704, 96722,
-    96740, 96750, 96761, 96770, 96761, 96783, 96794, 96803, 96821,
-    96844, 96854, 96864, 96876, 96883, 96844, 96892, 96903, 96926,
-    96949, 96958, 96968, 96978, 96985, 96949, 96994, 97003, 97023,
-    97038, 97050, 97063, 97080, 97113, 97125, 97137, 97151, 97177,
-    97198, 97229, 97257, 97292, 97347, 97377, 97407, 97433, 97482,
-    97533, 97561, 97597, 97623, 97669, 97699, 97726, 97756, 97812,
-    97882, 97920, 97962, 98011, 98066, 98104, 98143, 98189, 98261,
-    98341, 98427, 98523, 98610, 98731, 98814, 98898, 98967, 99097,
-    99250, 99282, 99314, 99354, 99409, 99438, 99470, 99501, 99554,
-    99605, 99634, 99664, 99703, 99761, 99788, 99816, 99847, 99910,
-    99961, 100006, 100042, 100090, 100169, 100209, 100254, 100294, 100370,
-    100445, 100485, 100527, 100565, 100641, 100680, 100720, 100758, 100823,
-    100889, 100930, 100973, 101023, 101102, 101142, 101183, 101222, 101297,
-    101364, 101418, 101472, 101535, 101632, 101685, 101740, 101791, 101883,
-    101968, 102003, 102042, 102087, 102157, 102192, 102228, 102266, 102334,
-    102417, 102468, 102530, 102606, 102682, 102738, 102792, 102849, 102942,
-    103088, 103165, 103244, 103325, 103430, 103500, 103569, 103639, 103758,
-    103887, 103922, 103963, 104000, 104049, 104081, 104118, 104155, 104216,
-    104275, 104285, 104295, 104305, 104318, 104275, 104327, 104339, 104360,
-    104383, 104399, 104416, 104434, 104452, 104383, 104467, 104485, 104514,
-    104542, 104567, 104591, 104614, 104648, 104672, 104698, 104723, 104768,
-    104817, 104831, 104844, 104857, 104870, 104817, 69206, 104885, 104906,
-    104924, 104934, 104944, 96978, 104955, 104967, 104976, 104989, 97023,
-    105007, 105025, 105043, 105063, 105094, 105113, 105132, 105156, 105189,
-    105222, 105233, 105244, 96978, 105257, 105269, 69298, 104989, 105279,
-    105298, 105342, 105377, 105414, 105439, 105480, 105516, 105550, 105620,
-    105683, 105692, 36080, 36053, 36063, 36072, 36080, 36088, 36103,
-    105700, 105735, 105761, 105785, 105819, 105840, 105867, 105897, 105934,
-    105979, 106026, 106081, 106131, 106185, 106231, 106277, 106322, 106386,
-    106457, 106595, 106762, 106912, 107043, 107182, 107323, 107446, 107663,
-    107888, 108025, 108189, 108337, 108471, 108609, 108751, 108874, 109095,
-    109318, 109453, 109601, 109736, 109867, 109994, 108751, 110121, 109095,
-    110338, 110362, 110386, 110409, 110437, 110461, 110480, 110498, 110530,
-    54240, 110573, 110580, 110589, 55032, 54240, 110599, 110606, 110625,
-    110644, 110662, 110680, 110697, 110723, 110644, 110739, 110753, 110782,
-    110819, 110832, 110848, 110862, 110887, 110819, 110899, 110912, 110942,
-    110978, 111017, 111061, 111095, 111134, 111172, 111211, 111255, 111313,
-    54836, 111373, 111382, 111394, 111410, 54836, 111428, 111442, 111466,
-    111488, 111498, 111508, 111520, 111533, 111488, 111542, 111552, 111574,
-    111596, 111605, 111614, 111626, 111633, 111642, 111651, 111658, 111677,
-    111694, 111728, 111761, 111810, 111862, 111902, 111945, 111983, 112039,
-    112120, 112144, 112170, 112200, 112236, 112264, 112296, 112328, 112377,
-    112415, 112444, 112477, 112514, 112563, 112595, 112629, 112664, 112711,
-    112780, 112815, 112855, 112901, 112957, 112995, 113036, 113077, 113138,
-    113216, 113237, 113265, 113296, 113330, 113354, 113382, 113408, 113446,
-    113496, 113525, 113559, 113596, 113639, 113670, 113705, 113739, 113792,
-    113868, 113900, 113936, 113977, 114029, 114065, 114104, 114142, 114189,
-    114265, 114294, 114328, 114364, 114407, 114438, 114473, 114508, 114555,
-    114635, 114670, 114712, 114752, 114795, 114835, 114876, 114911, 114960,
-    115034, 115064, 115107, 115152, 115201, 115239, 115278, 115311, 115360,
-    115450, 115481, 115517, 115555, 115604, 115638, 115676, 115709, 115758,
-    115830, 115863, 115895, 115930, 115973, 116003, 116037, 116068, 116117,
-    116191, 116229, 116262, 113977, 116298, 116332, 114104, 116373, 116436,
-    116505, 116541, 116584, 116622, 116686, 116723, 116759, 116795, 116856,
-    116928, 116961, 116990, 117031, 117092, 117124, 117160, 117197, 117253,
-    117333, 117363, 117394, 117437, 117489, 117522, 117559, 117597, 117650,
-    117724, 117752, 117782, 117819, 117877, 117907, 117942, 117983, 118042,
-    118124, 118183, 118248, 118312, 118415, 118474, 118538, 118601, 118696,
-    118786, 118881, 118990, 119090, 119222, 119321, 119418, 119501, 119648,
-    119802, 119820, 119848, 119880, 119914, 119937, 119963, 119992, 120036,
-    120090, 120117, 120147, 120183, 120217, 120246, 120280, 120317, 120366,
-    120438, 120468, 120501, 120540, 120576, 120608, 120645, 120685, 120737,
-    120812, 120840, 120869, 120905, 120942, 120973, 121008, 121042, 121101,
-    121173, 121204, 121236, 121283, 121335, 121372, 121412, 121455, 121509,
-    121596, 121685, 121792, 121887, 122029, 122136, 122239, 122338, 122500,
-    122657, 122712, 122762, 122826, 122914, 122958, 123011, 123066, 123154,
-    123243, 123388, 123544, 123710, 123889, 124030, 124182, 124319, 124537,
-    124783, 124884, 125001, 125118, 125251, 125356, 125464, 125581, 125745,
-    125944, 126044, 126161, 126281, 126420, 126526, 126630, 126749, 126913,
-    127102, 127136, 127169, 127211, 127257, 127289, 127325, 127363, 127435,
-    127498, 127529, 127563, 127605, 127648, 127678, 127714, 127751, 127819,
-    127882, 127916, 127951, 127994, 128037, 128071, 128104, 128139, 128207,
-    128276, 128384, 128498, 128640, 128804, 128912, 129035, 129153, 129352,
-    129555, 129592, 129634, 129680, 129731, 129769, 129807, 129845, 129902,
-    129980, 130020, 130065, 130118, 130182, 130225, 130268, 130313, 130383,
-    130470, 130554, 130647, 130751, 130860, 130948, 131043, 131137, 131284,
-    131441, 131472, 131503, 131540, 131601, 131633, 131666, 131702, 131755,
-    131829, 131885, 131935, 132003, 132088, 132137, 132193, 132244, 132347,
-    132447, 132478, 132510, 132548, 132596, 132630, 132667, 132703, 132757,
-    132830, 132856, 132888, 127605, 132925, 132955, 132989, 133024, 133079,
-    133149, 133178, 133210, 127994, 133247, 133279, 128104, 133310, 133361,
-    133437, 133463, 133492, 133527, 133573, 133603, 133635, 133668, 133721,
-    133803, 133847, 133892, 133946, 134013, 134062, 134111, 134158, 134238,
-    134320, 134388, 134462, 134554, 134645, 134725, 134806, 134890, 135020,
-    135187, 135215, 135252, 135297, 135358, 135393, 135429, 135466, 135522,
-    135611, 135638, 135667, 135708, 135757, 135790, 135824, 135863, 135923,
-    136010, 136052, 136107, 136163, 136233, 136284, 136333, 136378, 136451,
-    136563, 136620, 136678, 136748, 136820, 136876, 136929, 136977, 137050,
-    137152, 137181, 137212, 137254, 137309, 137345, 137382, 137421, 137479,
-    137562, 137649, 137745, 137846, 137967, 138059, 138154, 138258, 138398,
-    138559, 138595, 138636, 138683, 138734, 138774, 138816, 138853, 138908,
-    138986, 139028, 139063, 139100, 139152, 139184, 139223, 139261, 139318,
-    139396, 139443, 139484, 139524, 139576, 139617, 139659, 139700, 139759,
-    139839, 139861, 139889, 139928, 139962, 139989, 140019, 140049, 140089,
-    140141, 140261, 140410, 140554, 140704, 140832, 140957, 141075, 141274,
-    141484, 141520, 141558, 141599, 141648, 141680, 141718, 141753, 141812,
-    141896, 141953, 142011, 142073, 142136, 142186, 142241, 142290, 142366,
-    142464, 142533, 142612, 142687, 142786, 142856, 142930, 142990, 143091,
-    143211, 143277, 143361, 143457, 143571, 143644, 143715, 143798, 143926,
-    144046, 144087, 144131, 144179, 144222, 144257, 144301, 144339, 144396,
-    144480, 144539, 144593, 144651, 144717, 144770, 144830, 144880, 144952,
-    145052, 145088, 144131, 144179, 145128, 145165, 145211, 145247, 145310,
-    145390, 145420, 145456, 145495, 145547, 145578, 145613, 145645, 145713,
-    145797, 145841, 145889, 145943, 146003, 146046, 146093, 146142, 146216,
-    146319, 146351, 146388, 146429, 146475, 146508, 146545, 146580, 146633,
-    146707, 146739, 146778, 146819, 146865, 146895, 146933, 146966, 147021,
-    147101, 147131, 147171, 147211, 147254, 147284, 147320, 147357, 147406,
-    147486, 147515, 147553, 147594, 147637, 147667, 147704, 147738, 147791,
-    147865, 147893, 147927, 147965, 148011, 148039, 148073, 148105, 148152,
-    148253, 148283, 148317, 148355, 148398, 148430, 148466, 148499, 148558,
-    148634, 148694, 148764, 148831, 148928, 148992, 149052, 149111, 149213,
-    149341, 149407, 149480, 148831, 149550, 149616, 149052, 149678, 149782,
-    149910, 149956, 150006, 150067, 150124, 150171, 150220, 150266, 150332,
-    150433, 150462, 150497, 150536, 150582, 150612, 150647, 150679, 150730,
-    150816, 150844, 150879, 150918, 150961, 150990, 151024, 151058, 151111,
-    151191, 151252, 151322, 151390, 151489, 151554, 151619, 151681, 151786,
-    151917, 151981, 152053, 152125, 152233, 152303, 152372, 152438, 152537,
-    152668, 152702, 152745, 152787, 152830, 152868, 152908, 152943, 152992,
-    153070, 153116, 153176, 153240, 153303, 153355, 153407, 153453, 153521,
-    153638, 153667, 153711, 153758, 153807, 153843, 153881, 153914, 153963,
-    154057, 154088, 154125, 154173, 154237, 154272, 154309, 154349, 154413,
-    154499, 154528, 154562, 154600, 154646, 154675, 154709, 154743, 154790,
-    154872, 154935, 155007, 155076, 155181, 155249, 155317, 155378, 155479,
-    155606, 155655, 155704, 155758, 155815, 155859, 155906, 155950, 156018,
-    156119, 156152, 156189, 156230, 156285, 156317, 156353, 156388, 156439,
-    156517, 156538, 156562, 156594, 156630, 156653, 156682, 156710, 156752,
-    156791, 156821, 156854, 156894, 156946, 156980, 157018, 157056, 157121,
-    156791, 157197, 157226, 156894, 156946, 156980, 157018, 157056, 157121,
-    157260, 157297, 157349, 157390, 157448, 157491, 157539, 157586, 157658,
-    157743, 157781, 157834, 157876, 157937, 157981, 158030, 158078, 158151,
-    158237, 158274, 158328, 158382, 158434, 158485, 158537, 158579, 158635,
-    158717, 158746, 158779, 158817, 158860, 158889, 158927, 158967, 159022,
-    159087, 159116, 159150, 159178, 159224, 159254, 159291, 159325, 159376,
-    159454, 159480, 159512, 159550, 159587, 159617, 159650, 159684, 159729,
-    159794, 159859, 159927, 159995, 160100, 160166, 160234, 160294, 160393,
-    160514, 160514, 160514, 160522, 160514, 160514, 160514, 160538, 160551,
-    160564, 160580, 160596, 160522, 160609, 160564, 160624, 160639, 160665,
-    160693, 160700, 160707, 160713, 160718, 160693, 160725, 160731, 160745,
-    160755, 160847, 160954, 161077, 161208, 161302, 161400, 161502, 161646,
-    161807, 161973, 162147, 162354, 162542, 162707, 162870, 163036, 163272,
-    163597, 163609, 163619, 163627, 163634, 163646, 163659, 163672, 163691,
-    163712, 163728, 163745, 163765, 163782, 163712, 163800, 163817, 163840,
-    163863, 163871, 163879, 163886, 163863, 163863, 163893, 163901, 163918,
-    163939, 163950, 163961, 163971, 163978, 163989, 164001, 164014, 164033,
-    164058, 164067, 164081, 164088, 164095, 164110, 164124, 164132, 164145,
-    164166, 164173, 164180, 164193, 164206, 164213, 164222, 164229, 164246,
-    164261, 164266, 164266, 164271, 164278, 164278, 164284, 164290, 164309,
-    164320, 164329, 164339, 164348, 164355, 164367, 164379, 164390, 164401,
-    164422, 164436, 164448, 164465, 164487, 164506, 164521, 164537, 164573,
-    164613, 164619, 164624, 164630, 164637, 164637, 164637, 164642, 164651,
-    164672, 164672, 164679, 164688, 164672, 164672, 164698, 164708, 164725,
-    164746, 164759, 164773, 164788, 164804, 164815, 164827, 164842, 164861,
-    164896, 164903, 164910, 164917, 164925, 164925, 164925, 164931, 164941,
-    164954, 164961, 164967, 164630, 164619, 164973, 164979, 164984, 164993,
-    165016, 165024, 164910, 164917, 165032, 165038, 165045, 165051, 165061,
-    165085, 165090, 165095, 165099, 165103, 165110, 22457, 22464, 165114,
-    165125, 165131, 165137, 165099, 165142, 165149, 165154, 165158, 165165,
-    165178, 165284, 165400, 165498, 165601, 165707, 165806, 165914, 166091,
-    166287, 166291, 166297, 166302, 166287, 166308, 166312, 166316, 166325,
-    166332, 166342, 166352, 166302, 166361, 166370, 166379, 166389, 166404,
-    166425, 166434, 166442, 166451, 166458, 166466, 166474, 166482, 166501,
-    166518, 166528, 166536, 166451, 166546, 166556, 166565, 166575, 166596,
-    166619, 166634, 166646, 166655, 166662, 166674, 166682, 166692, 166707,
-    166728, 166735, 166745, 166754, 166761, 166769, 166777, 166783, 166800,
-    166817, 166837, 166861, 166883, 166919, 166938, 166955, 166977, 167005,
-    167033, 167064, 167102, 167131, 167185, 167219, 167248, 167278, 167318,
-    167388, 167439, 167502, 167573, 167648, 167715, 167770, 167821, 167906,
-    167998, 168014, 168032, 168049, 168068, 168085, 168101, 168115, 168147,
-    168177, 168196, 168217, 168237, 168259, 168279, 168298, 168315, 168350,
-    168383, 168398, 168414, 168431, 168450, 168467, 168482, 168500, 168527,
-    168556, 168567, 168583, 168596, 168615, 168627, 168639, 168656, 168690,
-    168726, 168740, 168759, 168775, 168797, 168812, 168827, 168847, 168884,
-    168923, 168943, 168965, 168986, 169014, 169033, 169052, 169068, 169102,
-    169146, 169167, 169188, 169212, 169234, 169256, 169278, 169297, 169334,
-    169381, 169395, 169412, 169427, 169446, 169463, 169478, 169493, 169523,
-    169557, 169574, 169594, 169612, 169634, 169654, 169672, 169690, 169723,
-    169760, 169778, 169799, 169818, 169834, 169852, 169870, 169887, 169923,
-    169961, 169975, 169996, 170015, 170040, 170059, 170079, 170094, 170128,
-    170172, 170189, 170213, 170235, 170263, 170285, 170308, 170326, 170363,
-    170410, 170433, 170459, 170481, 170497, 170519, 170536, 170551, 170583,
-    170621, 166735, 170633, 170649, 170665, 170680, 170695, 170712, 170740,
-    170776, 170791, 170816, 170835, 170854, 170872, 170890, 170910, 170941,
-    170980, 170993, 171012, 171029, 171045, 171059, 171075, 171089, 171121,
-    171151, 171167, 171189, 171209, 171228, 171245, 171264, 171281, 171316,
-    171349, 171365, 171387, 171410, 171426, 171443, 171459, 171472, 171506,
-    171548, 171561, 171578, 171595, 171611, 171629, 171644, 171658, 171692,
-    171726, 171742, 171762, 171782, 171801, 171822, 171840, 171857, 171894,
-    171931, 171946, 171965, 171980, 171999, 172013, 172027, 172039, 172069,
-    172111, 172123, 172138, 172153, 172169, 172182, 172195, 172210, 172242,
-    172278, 172293, 172311, 172329, 172348, 172364, 172380, 172398, 172433,
-    172472, 172487, 172505, 172524, 172549, 172567, 172584, 172602, 172644,
-    172680, 172698, 172719, 172741, 172769, 172790, 172810, 172831, 172876,
-    172915, 172927, 172943, 172957, 172973, 172986, 172999, 173014, 173040,
-    173080, 173095, 173114, 173131, 173150, 173166, 173182, 173200, 173229,
-    173272, 173292, 173312, 173330, 173355, 173376, 173392, 173406, 173438,
-    173470, 173490, 173517, 173535, 173551, 173573, 173592, 173607, 173635,
-    173669, 166735, 166745, 173682, 173704, 173724, 173741, 173754, 173782,
-    173832, 173848, 173861, 173873, 173898, 173921, 173941, 173957, 173988,
-    174041, 174056, 174074, 174094, 174113, 174126, 174139, 174154, 174180,
-    174218, 174232, 174249, 174265, 174287, 174303, 174319, 174331, 174359,
-    174391, 174408, 174428, 174447, 174472, 174491, 174510, 174525, 174556,
-    174591, 174611, 174634, 174654, 174670, 174689, 174708, 174727, 174761,
-    174797, 174818, 174838, 174854, 174873, 174888, 174903, 174916, 174947,
-    174984, 175001, 175019, 175036, 175055, 175071, 175086, 175100, 175130,
-    175164, 175181, 172505, 172524, 172549, 172567, 172584, 172602, 172644,
-    175202, 175222, 175241, 175256, 175278, 175292, 175306, 175321, 175351,
-    175391, 175415, 175439, 175459, 175481, 175503, 175524, 175541, 175574,
-    175611, 175658, 175699, 175741, 175805, 175851, 175892, 175938, 176001,
-    176084, 176118, 176160, 176195, 176244, 176285, 176323, 176360, 176419,
-    176480, 176533, 176586, 176656, 176726, 176777, 176833, 176887, 176966,
-    177048, 177136, 177234, 177327, 177429, 177521, 177613, 177705, 177872,
-    178058, 178078, 178101, 178123, 178160, 178183, 178202, 178225, 178263,
-    178318, 178401, 178486, 178568, 178675, 178757, 178831, 178899, 179014,
-    179151, 179206, 179263, 179337, 179404, 179458, 179515, 179569, 179658,
-    179754, 179778, 179801, 179829, 179863, 179885, 179904, 179926, 179956,
-    180005, 180074, 180154, 180225, 180315, 180388, 180450, 180519, 180626,
-    180759, 180787, 180815, 180842, 180884, 180911, 180934, 180961, 180999,
-    181048, 181072, 181095, 181119, 181159, 181186, 181208, 181230, 181270,
-    181319, 181343, 181371, 181395, 181432, 181457, 181478, 181502, 181536,
-    181591, 181612, 181639, 181663, 181700, 181724, 181746, 181768, 181806,
-    181855, 181897, 181945, 181995, 182055, 182110, 182152, 182196, 182278,
-    182378, 182415, 182458, 182504, 182556, 182608, 182645, 182684, 182761,
-    182858, 182881, 182904, 182930, 182976, 183004, 183027, 183053, 183101,
-    183156, 183178, 183200, 183223, 183266, 183292, 183314, 183334, 183370,
-    183421, 183449, 183473, 183496, 183539, 183563, 183583, 183606, 183644,
-    183703, 183724, 183749, 183773, 183810, 183838, 183859, 183880, 183920,
-    183973, 184070, 184172, 184263, 184398, 184481, 184567, 184648, 184791,
-    184963, 173848, 173861, 184973, 184983, 184994, 185005, 185014, 185034,
-    185054, 185063, 185074, 185084, 185097, 185107, 185118, 185128, 185145,
-    185168, 185220, 185276, 185318, 185378, 185428, 185469, 185523, 185602,
-    185692, 185706, 185720, 185734, 185742, 185755, 185768, 185774, 185784,
-    185804, 185819, 185838, 185856, 185881, 185804, 185896, 185914, 185946,
-    185977, 185986, 185995, 186003, 186010, 186019, 186028, 186040, 186059,
-    186084, 186096, 186108, 186119, 186129, 186141, 186153, 186168, 186190,
-    186218, 186230, 186239, 186246, 186218, 186253, 186262, 186274, 186291,
-    186306, 186318, 186332, 186346, 186365, 186379, 186392, 186405, 186433,
-    186479, 186491, 186503, 186515, 186522, 186534, 186545, 186557, 186574,
-    186591, 186601, 186612, 186622, 186629, 186591, 166474, 186636, 166501,
-    186655, 186667, 186680, 186688, 186695, 186655, 186707, 186717, 186737,
-    186758, 186778, 186805, 186821, 186855, 186874, 186895, 186920, 186960,
-    186999, 187008, 187015, 187023, 187030, 187038, 187043, 187049, 187060,
-    187071, 187083, 187100, 187114, 187136, 187151, 187165, 187183, 187207,
-    187233, 187258, 187291, 187319, 187362, 187393, 187422, 187454, 187504,
-    187560, 187578, 187598, 187615, 187634, 187655, 187674, 187695, 187722,
-    187755, 187773, 187799, 187817, 187836, 187861, 187881, 187902, 187931,
-    187964, 187992, 188022, 188044, 188084, 188110, 188140, 188175, 188219,
-    188275, 188297, 188325, 188346, 188392, 188417, 188441, 188471, 188514,
-    188559, 188596, 188638, 188677, 188734, 188784, 188838, 188884, 188953,
-    189029, 189040, 189053, 189067, 189092, 189105, 189119, 189129, 189156,
-    189179, 166434, 189191, 189206, 189222, 189237, 189251, 189264, 166501,
-    189288, 189312, 189335, 189360, 189391, 189414, 189434, 189459, 189504,
-    189541, 189547, 189556, 189563, 189570, 189575, 189578, 189585, 189598,
-    189609, 189639, 189674, 189702, 189748, 189784, 189820, 189859, 189935,
-    190000, 190006, 190010, 190013, 190020, 190025, 190032, 190040, 190049,
-    190058, 190181, 190300, 190419, 190569, 190690, 190818, 190918, 191087,
-    191278, 191288, 191302, 191316, 191335, 191343, 191350, 191358, 191381,
-    191390, 191411, 191438, 191461, 191492, 191511, 191529, 191550, 191597,
-    191636, 191657, 191685, 191710, 191759, 191759, 191780, 191807, 191857,
-    191902, 191918, 191942, 191967, 191997, 192013, 192026, 192041, 192070,
-    192083, 192101, 192127, 192146, 192177, 192195, 192210, 192227, 192258,
-    192273, 192288, 192308, 192317, 192342, 192354, 192366, 192380, 192408,
-    192420, 192427, 192436, 192443, 192450, 192457, 192465, 192473, 192488,
-    192503, 192514, 192525, 192535, 192545, 192551, 192561, 192576, 192593,
-    192610, 192617, 192627, 192637, 192610, 192647, 192659, 192672, 192693,
-    192706, 192711, 192718, 192726, 192736, 192706, 192743, 192750, 192763,
-    192778, 192792, 192803, 192814, 192821, 192830, 192841, 192848, 192861,
-    192880, 192887, 192900, 192909, 192917, 192880, 192927, 192935, 192949,
-    192959, 192967, 192976, 192984, 192995, 192995, 192995, 193003, 193021,
-    193028, 193115, 193212, 193302, 193396, 193476, 193562, 193646, 193773,
-    193922, 194027, 194139, 194242, 194359, 194464, 194567, 194659, 194808,
-    194965, 194975, 194985, 194992, 195002, 195013, 195018, 195029, 195044,
-    195063, 195078, 195095, 195114, 195142, 195157, 195170, 195183, 195207,
-    195237, 195259, 195288, 195317, 195340, 195365, 195390, 195416, 195458,
-    195502, 195509, 74770, 195518, 195525, 195502, 195534, 195541, 195562,
-    195585, 195599, 195617, 195635, 195657, 195674, 195688, 195701, 195735,
-    195781, 195800, 195821, 195843, 195859, 195878, 195896, 195913, 195953,
-    195997, 196019, 196043, 196068, 196087, 196109, 196130, 196150, 196193,
-    196240, 196255, 196275, 196296, 196321, 196340, 196356, 196375, 196405,
-    196447, 196460, 196477, 196499, 196518, 196532, 196544, 196560, 196584,
-    196628, 196644, 196664, 196689, 196711, 196728, 196743, 196762, 196789,
-    196836, 196856, 196874, 196891, 196913, 196928, 196941, 196957, 196991,
-    197037, 197048, 197059, 197067, 197074, 197085, 197096, 197105, 197118,
-    197139, 197233, 197339, 197447, 197583, 197686, 197783, 197872, 198025,
-    198180, 198191, 198199, 198207, 198214, 198224, 198236, 198249, 198264,
-    198292, 198314, 198330, 198337, 198350, 198371, 198394, 198416, 198448,
-    198491, 198512, 198527, 198539, 198555, 198574, 198595, 38764, 198612,
-    198657, 198673, 198692, 198710, 198723, 198738, 198755, 198771, 198799,
-    198827, 198846, 198868, 198889, 198905, 198923, 198943, 198962, 198993,
-    199024, 199045, 199066, 199087, 199121, 199139, 199155, 199174, 199205,
-    199248, 199255, 199264, 199279, 199289, 199295, 199308, 199316, 199335,
-    199362, 199516, 199674, 199830, 199977, 200100, 200237, 200369, 200568,
-    200798, 200806, 200817, 200833, 200844, 200851, 200865, 200874, 200894,
-    200922, 200938, 200955, 200980, 201006, 201020, 201042, 201057, 201095,
-    201133, 201145, 201158, 201163, 201176, 201188, 201205, 201220, 201248,
-    201266, 201484, 201721, 201950, 202224, 202451, 202676, 202924, 203331,
-    203780, 203788, 203795, 203803, 203810, 203816, 203816, 203822, 203831,
-    203848, 203881, 203913, 203938, 203984, 204020, 204049, 204073, 204119,
-    204173, 204207, 204242, 204282, 204325, 204358, 204391, 204412, 204450,
-    204502, 204574, 204642, 204718, 204811, 204876, 204939, 204994, 205080,
-    205203, 205237, 205270, 205312, 205361, 205396, 205426, 205450, 205490,
-    205548, 205588, 205628, 205671, 205722, 205758, 205792, 205823, 205872,
-    205931, 205971, 206016, 206052, 206113, 206156, 206198, 206236, 206302,
-    206368, 206403, 206440, 206464, 206507, 206540, 206571, 206593, 206637,
-    206691, 206738, 206782, 206827, 206895, 206942, 206984, 207024, 207083,
-    207157, 207223, 207293, 207345, 207394, 207448, 207506, 207556, 207654,
-    207767, 207781, 207798, 207814, 207832, 207845, 207858, 207873, 207897,
-    207924, 207978, 208031, 208079, 208142, 208193, 208241, 208279, 208343,
-    208411, 208478, 208546, 208613, 208702, 208771, 208833, 208889, 208988,
-    209100, 209136, 209172, 209222, 209277, 209315, 209353, 209390, 209468,
-    166728, 209553, 209559, 209568, 92165, 209581, 209588, 209595, 209608,
-    209623, 209648, 209673, 209700, 209743, 209772, 209795, 209817, 209851,
-    209898, 209904, 209911, 209918, 209928, 209935, 209940, 209947, 209962,
-    209975, 210063, 210156, 210229, 210314, 210395, 210471, 210559, 210674,
-    210812, 210899, 210989, 211060, 211130, 211204, 211274, 211362, 211481,
-    211617, 211649, 211681, 211713, 211774, 211804, 211836, 211866, 211919,
-    211972, 211992, 212016, 212030, 212046, 212062, 212081, 212104, 212134,
-    212178, 212223, 212282, 212331, 212382, 212428, 212473, 212520, 212578,
-    212653, 212658, 39657, 212663, 212670, 212675, 212682, 212685, 212696,
-    212705, 212719, 212737, 212750, 212762, 212777, 212792, 212802, 212822,
-    212847, 212861, 212878, 212893, 212908, 212921, 212937, 212949, 212971,
-    212994, 213010, 213033, 213048, 213063, 213081, 213099, 213110, 213132,
-    213163, 213177, 213193, 213207, 213219, 213232, 213247, 213257, 213275,
-    213300, 213383, 213482, 213558, 213635, 213709, 213787, 213871, 214008,
-    214155, 214241, 214346, 214435, 214525, 214612, 214697, 214782, 214915,
-    215062, 215075, 215095, 215110, 215124, 215135, 215150, 215162, 215186,
-    215206, 164436, 164339, 164348, 164355, 215216, 164379, 164390, 215225,
-    215243, 215255, 215270, 215283, 215290, 215305, 215317, 215329, 215344,
-    215370, 215401, 215431, 215455, 215492, 215522, 215556, 215590, 215632,
-    215206, 164436, 215702, 164348, 164355, 215216, 164379, 164390, 215225,
-    215712, 215724, 215738, 215750, 215757, 215769, 215783, 215794, 215813,
-    215833, 215842, 215854, 215866, 215873, 215883, 215893, 215905, 215922,
-    215940, 215951, 215963, 215974, 215981, 215992, 216003, 216010, 216023,
-    216043, 216056, 216071, 216084, 216091, 216104, 216119, 216131, 216150,
-    215243, 215255, 216184, 215283, 215290, 215305, 215317, 215329, 215344,
-    216195, 216205, 216219, 216230, 216237, 216247, 216256, 216264, 216277,
-    216297, 216311, 216321, 216330, 216343, 216352, 216366, 216383, 216414,
-    216430, 216441, 216451, 216463, 216485, 216496, 216506, 216519, 216540,
-    216557, 216563, 216572, 216580, 216587, 216593, 216601, 216609, 216624,
-    216635, 216651, 216671, 216689, 216705, 216722, 216738, 216751, 216775,
-    216800, 216807, 216817, 216580, 216826, 216832, 216841, 216849, 216864,
-    216875, 216977, 217077, 217186, 217286, 217387, 217478, 217573, 217749,
-    217920, 217929, 217938, 217950, 217963, 217920, 217971, 217981, 217996,
-    218011, 218029, 218048, 218071, 218093, 218111, 218132, 218152, 218177,
-    218204, 218204, 218207, 218204, 218204, 218204, 218204, 218204, 218204,
-    218211, 218218, 218225, 218240, 218247, 218260, 209940, 209947, 218267,
-    218282, 218292, 218300, 218310, 218326, 218282, 218336, 218345, 218360,
-    218379, 218383, 218390, 218395, 218379, 218400, 218404, 218408, 218415,
-    218422, 218430, 218439, 218395, 218447, 218456, 218466, 218471, 218482,
-    218505, 218513, 218521, 218527, 218540, 218545, 218553, 218558, 218567,
-    218580, 218610, 218642, 218671, 218710, 218741, 218773, 218803, 218858,
-    218917, 218926, 218935, 218527, 218540, 218943, 218952, 218958, 218969,
-    218982, 218992, 219002, 219013, 219020, 219020, 219029, 219038, 219057,
-    219076, 219083, 219092, 219099, 219106, 219076, 219112, 219119, 219130,
-    219143, 219162, 219181, 219197, 219210, 219226, 219244, 219260, 219281,
-    219306, 219323, 219344, 219363, 219379, 219401, 219418, 219436, 219474,
-    219076, 219504, 219510, 219099, 219516, 219528, 219542, 219558, 219582,
-    219610, 219618, 219629, 219637, 219645, 219610, 219652, 219660, 219672,
-    219686, 219691, 219695, 219700, 189570, 219707, 219712, 219719, 219732,
-    219743, 219751, 219762, 219778, 219785, 219794, 219803, 219819, 219836,
-    219859, 219866, 219875, 219883, 219888, 219859, 219894, 219901, 219915,
-    219931, 219956, 219983, 220000, 220016, 220045, 220068, 220093, 220126,
-    220167, 220229, 220295, 220355, 220421, 220476, 220527, 220583, 220663,
-    220748, 220760, 220773, 220784, 220791, 220804, 220817, 220833, 220855,
-    220877, 220885, 220895, 220904, 220909, 220909, 220915, 220922, 220931,
-    220943, 220980, 221021, 221068, 221132, 221168, 221209, 221244, 221300,
-    221364, 221401, 221442, 221489, 221553, 221589, 221630, 221665, 221721,
-    221785, 221819, 221857, 221901, 221962, 221995, 222033, 222065, 222118,
-    222179, 222197, 222215, 222225, 222250, 222263, 222279, 222307, 222337,
-    222363, 222378, 222392, 222401, 222426, 222439, 222452, 222479, 222511,
-    222533, 222552, 222572, 222583, 222607, 222621, 222638, 222661, 222685,
-    222702, 222718, 222734, 222744, 222768, 222782, 222796, 222818, 222844,
-    222861, 222870, 222883, 222896, 222906, 222913, 222922, 222930, 222947,
-    222958, 222980, 223004, 223032, 223054, 223079, 223098, 223116, 223156,
-    223190, 223206, 223225, 223242, 223261, 223275, 223293, 223311, 223345,
-    223371, 223389, 223406, 223422, 223441, 223456, 223471, 223488, 223524,
-    223548, 223565, 223225, 223580, 223608, 223622, 223641, 223661, 223695,
-    223721, 223740, 223406, 223755, 223783, 223797, 223813, 223832, 223868,
-    223898, 223910, 223926, 223942, 223955, 223965, 223977, 223988, 224008,
-    224022, 224027, 224033, 224039, 224046, 224022, 224061, 224071, 224082,
-    224105, 224114, 224124, 224132, 224149, 224159, 224166, 224174, 224184,
-    224200, 224213, 224226, 224237, 224250, 224200, 224262, 224276, 224304,
-    224330, 224390, 224460, 224526, 224590, 224648, 224712, 224778, 224893,
-    225007, 225019, 225031, 225042, 225049, 225060, 225070, 225079, 225094,
-    225111, 225019, 225124, 225042, 225049, 225136, 225147, 225156, 225173,
-    225194, 225212, 225231, 225245, 225255, 225272, 225292, 225304, 225334,
-    225356, 225364, 225372, 166754, 225382, 225392, 225401, 225410, 166800,
-    225423, 225489, 225555, 225619, 225700, 225762, 225822, 225893, 225996,
-    226102, 226114, 226133, 226148, 226176, 226191, 226205, 226220, 226246,
-    226278, 226306, 226330, 226356, 226399, 226430, 226457, 226488, 226528,
-    226575, 226601, 226627, 226655, 226704, 226732, 226758, 226786, 226827,
-    226880, 226891, 226902, 184973, 226915, 226928, 226940, 226952, 185034,
-    226968, 227083, 227210, 227330, 227469, 227572, 227678, 227781, 227969,
-    228131, 228139, 228139, 228146, 228131, 228153, 228139, 228162, 228175,
-    228186, 228195, 228207, 228220, 228227, 228235, 228246, 228262, 228281,
-    228298, 228482, 228670, 228840, 229047, 229230, 229404, 229598, 229865,
-    230129, 230133, 230138, 230141, 230145, 230149, 230153, 230156, 230161,
-    230168, 230176, 230185, 230193, 230203, 230212, 230224, 230232, 230248,
-    230267, 230267, 230270, 230274, 230281, 230267, 230284, 230287, 230294,
-    230301, 230312, 230324, 230338, 230346, 230301, 230357, 230369, 230387,
-    230407, 230411, 230416, 230421, 230432, 230407, 230436, 230440, 230448,
-    230456, 230483, 230512, 230541, 230577, 230606, 230632, 230659, 230703,
-    230751, 230763, 230774, 230786, 230808, 230751, 230822, 230837, 230864,
-    230881, 230890, 230900, 230907, 230914, 230925, 230938, 230945, 230958,
-    230973, 230978, 230986, 230995, 231002, 231008, 231014, 231023, 231040,
-    231061, 231068, 231076, 228220, 231083, 231091, 231096, 231100, 231114,
-    231126, 231133, 231138, 231145, 231155, 231162, 231168, 231172, 231181,
-    231200, 231208, 231216, 231224, 231240, 231247, 45621, 231255, 191381,
-    231272, 231286, 231298, 231312, 231322, 231336, 231346, 231365, 231397,
-    231421, 231441, 231470, 231499, 231521, 231540, 231557, 231578, 231611,
-    231640, 231648, 231656, 231666, 231676, 231683, 231693, 231702, 231721,
-    231730, 231753, 231770, 231788, 231807, 231821, 231839, 231855, 231881,
-    231907, 231910, 231916, 231920, 231927, 231907, 231931, 231936, 231951,
-    231968, 231975, 231076, 231985, 231995, 232004, 232014, 232020, 232029,
-    232046, 232051, 232060, 231920, 232068, 232074, 232082, 232094, 232114,
-    232136, 232150, 232170, 232187, 232206, 232223, 232239, 232259, 232291,
-    232328, 232344, 232360, 232371, 232387, 232402, 232416, 232434, 232454,
-    232472, 232480, 232489, 232500, 232510, 232519, 232530, 232545, 232568,
-    232593, 232599, 232604, 232610, 232593, 232593, 232614, 232622, 232637,
-    232652, 232659, 232667, 232675, 232685, 232702, 232710, 232717, 232734,
-    232749, 232757, 232763, 232776, 232786, 232749, 232793, 232804, 232823,
-    232846, 232858, 232865, 232876, 232892, 232899, 232915, 232926, 232945,
-    232964, 232970, 232977, 232988, 232995, 233002, 233009, 233017, 233033,
-    233044, 233050, 233055, 233061, 233071, 233077, 233083, 233089, 233104,
-    233119, 233129, 233139, 233149, 233163, 233173, 233183, 233193, 233212,
-    233231, 233238, 233246, 233259, 233269, 233231, 233278, 233285, 233304,
-    233315, 233347, 233388, 233422, 233462, 233493, 233523, 233559, 233615,
-    233681, 233715, 233754, 233787, 233836, 233873, 233904, 233937, 233999,
-    234062, 234070, 234077, 234081, 234088, 234062, 234097, 234103, 234118,
-    234135, 234160, 234189, 234219, 234250, 234273, 234298, 234317, 234362,
-    234407, 234426, 234447, 234465, 234493, 234515, 234535, 234552, 234587,
-    234625, 234630, 234636, 234641, 234625, 234625, 234648, 234655, 234670,
-    234681, 234687, 234693, 234700, 234707, 234681, 234713, 234723, 234740,
-    234751, 234843, 234918, 235002, 235093, 235165, 235245, 235314, 235446,
-    235599, 235622, 235646, 235672, 235715, 235738, 235761, 235785, 235829,
-    235881, 235929, 235984, 236049, 236126, 236175, 236225, 236272, 236376,
-    236466, 236569, 236654, 236744, 236850, 236943, 237037, 237128, 237265,
-    237447, 237452, 237461, 237469, 237447, 237447, 237476, 237480, 237487,
-    237498, 237505, 237513, 237519, 237529, 237534, 237513, 237542, 237557,
-    237570, 237576, 237587, 237595, 237570, 237570, 237603, 237608, 237616,
-    237628, 237645, 237661, 237677, 237693, 237710, 237724, 237736, 237756,
-    237809, 237815, 237809, 237823, 237809, 237809, 237809, 237834, 237844,
-    237864, 94733, 237869, 237876, 237880, 237864, 237884, 237892, 237905,
-    237912, 237918, 237926, 237934, 237939, 237912, 237944, 237953, 237967,
-    237975, 237985, 238001, 238012, 238035, 238053, 238072, 238091, 238127,
-    238157, 238163, 238170, 238178, 238185, 238157, 238189, 238197, 238210,
-    238219, 238406, 238601, 238805, 239053, 239234, 239419, 239609, 239925,
-    240306, 240314, 240324, 240332, 240339, 240348, 240356, 240369, 240388,
-    240403, 240412, 240423, 240432, 240454, 240469, 240481, 240490, 240506,
-    240540, 240550, 240562, 240575, 240592, 240602, 240613, 240623, 240641,
-    240669, 240699, 240730, 240756, 240787, 240816, 240844, 240867, 240913,
-    240965, 240974, 240965, 240984, 241009, 240965, 241019, 241030, 241049,
-    241076, 241085, 241094, 241106, 241119, 241076, 241127, 241136, 203831,
-    241149, 241164, 241184, 241202, 241227, 241245, 241263, 241290, 241330,
-    241361, 241392, 241423, 241450, 241487, 241515, 241546, 241566, 241598,
-    241645, 241675, 241707, 241734, 241770, 241799, 241829, 241844, 241877,
-    241926, 241934, 241941, 241949, 241959, 241926, 241969, 241978, 241991,
-    242014, 242023, 242031, 242042, 241959, 242049, 242058, 242072, 242087,
-    242110, 242127, 242141, 242042, 242159, 242178, 242195, 242222, 242252,
-    242286, 242347, 242406, 242463, 242534, 242588, 242651, 242722, 242810,
-    242905, 242950, 242986, 243023, 243093, 243119, 243151, 243193, 243264,
-    243320, 243378, 243424, 243475, 243545, 243581, 243632, 243684, 243772,
-    26156, 243847, 26156, 26161, 26156, 26156, 26156, 243853, 243862,
-    243885, 243898, 243898, 26161, 243910, 243923, 26187, 243936, 243957,
-    243976, 243992, 244009, 244024, 244043, 244058, 244071, 244082, 244118,
-    244154, 244173, 244193, 244211, 244233, 244251, 244267, 244281, 244320,
-    244359, 244391, 244422, 244458, 244506, 244537, 244568, 244596, 244639,
-    244688, 244735, 244786, 244840, 244909, 244958, 245000, 245042, 245120,
-    245201, 245240, 245282, 245331, 245391, 245429, 245466, 245502, 245557,
-    245623, 245666, 245717, 245770, 245839, 245884, 245924, 245968, 246034,
-    246123, 246166, 246219, 246273, 246342, 246390, 246433, 246474, 246542,
-    246627, 246666, 246710, 246759, 246822, 246866, 246906, 246949, 247019,
-    247103, 247112, 247122, 247135, 247154, 247103, 247163, 247174, 247195,
-    247218, 247244, 247273, 247299, 247335, 247357, 247380, 247400, 247438,
-    247482, 247511, 247543, 247572, 247611, 247636, 247662, 247685, 247726,
-    247773, 247784, 247797, 247814, 247836, 247773, 247850, 247863, 247195,
-    247888, 247933, 247983, 248042, 248130, 248175, 248219, 248261, 248323,
-    248396, 248410, 248426, 248442, 248467, 248396, 248484, 248500, 248528,
-    248554, 248565, 248576, 248586, 248596, 248554, 248607, 248622, 248644,
-    248666, 248680, 248698, 248720, 248751, 248768, 248786, 248805, 248835,
-    248865, 248873, 248882, 248889, 248896, 248904, 248913, 248921, 248934,
-    248947, 248963, 248981, 248999, 249027, 249047, 249064, 249082, 249116,
-    249155, 249199, 249253, 249301, 249349, 249394, 249434, 249475, 249532,
-    249604, 249608, 249614, 249619, 249624, 249628, 249632, 249636, 249643,
-    249650, 249656, 249664, 249619, 249671, 249679, 249687, 249696, 249709,
-    249730, 249737, 249743, 249749, 249756, 249765, 249772, 249780, 249793,
-    249808, 249808, 249808, 249813, 249808, 249808, 249808, 249823, 249832,
-    249808, 249808, 249808, 249813, 249808, 249808, 249808, 249823, 249832,
-    249841, 249848, 96968, 96978, 96985, 249858, 249865, 249874, 97023,
-    249898, 249902, 249908, 249913, 249918, 249898, 249922, 249926, 249933,
-    249942, 249948, 249908, 249913, 249956, 249963, 249969, 249976, 249989,
-    250004, 250008, 250013, 250018, 250023, 250004, 250027, 250031, 250040,
-    250049, 250008, 250013, 250018, 250055, 250062, 250068, 250077, 250092,
-    250107, 250117, 250124, 250133, 250140, 250146, 250153, 250162, 250179,
-    250198, 250236, 250271, 250313, 250359, 250393, 250421, 250451, 250509,
-    250583, 250631, 250677, 250734, 250811, 250851, 250894, 250935, 250994,
-    251075, 251121, 251174, 251230, 251291, 251333, 251378, 251422, 251492,
-    251578, 251678, 251795, 251894, 252029, 252130, 252226, 252320, 252482,
-    252657, 252675, 252692, 252704, 252720, 252736, 252752, 252771, 252795,
-    252821, 252828, 252835, 252847, 252852, 252860, 252867, 252874, 252884,
-    252898, 252906, 252914, 252923, 252939, 252898, 252948, 252959, 252980,
-    253005, 253014, 253024, 253034, 253051, 253005, 253061, 253073, 253095,
-    253121, 253121, 253129, 253137, 253147, 253121, 253155, 253163, 253172,
-    253187, 253190, 253193, 253196, 253187, 253187, 253203, 253206, 253193,
-    253211, 253221, 253232, 253238, 253249, 253260, 253269, 253279, 253291,
-    253307, 253314, 253321, 253329, 253336, 253307, 253343, 253350, 253359,
-    253372, 253380, 253389, 253398, 253406, 253372, 253414, 253422, 253432,
-    253446, 253453, 253458, 253464, 253474, 253479, 253485, 253497, 253506,
-    253517, 253527, 253535, 253544, 253556, 253564, 253573, 253588, 253600,
-    253614, 253614, 253635, 253655, 253614, 253614, 253676, 253696, 253725,
-    253752, 253773, 253794, 253813, 253828, 253848, 253868, 253886, 253923,
-    253954, 253967, 253979, 253994, 254010, 253954, 254023, 254035, 254061,
-    254089, 254110, 254130, 254147, 254166, 254187, 254203, 254222, 254248,
-    254089, 254110, 254130, 254147, 254166, 254187, 254203, 254222, 254248,
-    254284, 254420, 254563, 254695, 254881, 255013, 255131, 255248, 255424,
-    255669, 255683, 255704, 255720, 255733, 255753, 255770, 255791, 255823,
-    255855, 255866, 255879, 255893, 255900, 255912, 255925, 255944, 255972,
-    256008, 256021, 256034, 256046, 256056, 256070, 256082, 256097, 256123,
-    256153, 256164, 256170, 256180, 256185, 256194, 256205, 256215, 256233,
-    256249, 256255, 256265, 256273, 256280, 256291, 256298, 256308, 256323,
-    256340, 256349, 256362, 256373, 256383, 256397, 256407, 256420, 256438,
-    256458, 256467, 256477, 256484, 256491, 256458, 256498, 256502, 256517,
-    256534, 256550, 256570, 256583, 256602, 256618, 256634, 256649, 256677,
-    256711, 256730, 256753, 256769, 256791, 256810, 256829, 256847, 256878,
-    256915, 256940, 256967, 256987, 257012, 257032, 257056, 257079, 257114,
-    257153, 257165, 257173, 257186, 257196, 257208, 257216, 257234, 257252,
-    257153, 257165, 257173, 257186, 257196, 257208, 257216, 257234, 257252,
-    230973, 230978, 230986, 257281, 257294, 231008, 257307, 231023, 257318,
-    257350, 257361, 257370, 257377, 257385, 257393, 257404, 257410, 257432,
-    257450, 257465, 257485, 257497, 257516, 257535, 257548, 257565, 257591,
-    257615, 257631, 257653, 257666, 257686, 257702, 257716, 257734, 257761,
-    257786, 257803, 257819, 257844, 257875, 257892, 257908, 257924, 257957,
-    257993, 258009, 258026, 258042, 258067, 258084, 258099, 258113, 258139,
-    258169, 258214, 258261, 258310, 258382, 258426, 258468, 258512, 258587,
-    258674, 258689, 258702, 258715, 258728, 258741, 258754, 258768, 258796,
-    258822, 258840, 258856, 258872, 258888, 258904, 258920, 258937, 258968,
-    258997, 259003, 259003, 259009, 259019, 258997, 258997, 259026, 259039,
-    259050, 259069, 259095, 259121, 259155, 259176, 259198, 259218, 259261,
-    259300, 259312, 259326, 259342, 259361, 259376, 259390, 192380, 259405,
-    259423, 259433, 259445, 259458, 259480, 259423, 259491, 259504, 259538,
-    259558, 259578, 259604, 259623, 259645, 259662, 259682, 259707, 259755,
-    259798, 259807, 259816, 259824, 259835, 259843, 259853, 259862, 259884,
-    259902, 259912, 259924, 259933, 259946, 259902, 259955, 259967, 259990,
-    260011, 260023, 260036, 260047, 260054, 260063, 260074, 260082, 260093,
-    260108, 104934, 260124, 260133, 260146, 249858, 260153, 260161, 260170,
-    260185, 260206, 260224, 260236, 260255, 260266, 260278, 260291, 260303,
-    260321, 260348, 260371, 260396, 260430, 260451, 260466, 260485, 260518,
-    260551, 260614, 260683, 260755, 260849, 260902, 260948, 261004, 261113,
-    261201, 261216, 261230, 261242, 261253, 261268, 261283, 261296, 261311,
-    261336, 261484, 261625, 261764, 261918, 262060, 262198, 262335, 262586,
-    219610, 219618, 219629, 219637, 219645, 262845, 219652, 262855, 262869,
-    219076, 219083, 262889, 219099, 219106, 262902, 219112, 219119, 262911,
-    262930, 262935, 262941, 262949, 262956, 262962, 262968, 262974, 262989,
-    56457, 56471, 56487, 56500, 56519, 56542, 56556, 56571, 56597,
-    263002, 263002, 263009, 263016, 263026, 263002, 263032, 263038, 263053,
-    263078, 263078, 263078, 263086, 263078, 263078, 263093, 263103, 263124,
-    263141, 263148, 263157, 263162, 263172, 263178, 263185, 263192, 263172,
-    263203, 263218, 263236, 263250, 263267, 263281, 263299, 263315, 263337,
-    263354, 263372, 263392, 263403, 263428, 263442, 263459, 263472, 263504,
-    263533, 263552, 263572, 263586, 263605, 263622, 263646, 263665, 263695,
-    263724, 263762, 263810, 263855, 263903, 263940, 263978, 264015, 264071,
-    264148, 264148, 264158, 264164, 264171, 264148, 264182, 264191, 264206,
-    264217, 264232, 264247, 264265, 264288, 264301, 264316, 264331, 264367,
-    264399, 264411, 264424, 264432, 264399, 264399, 264439, 264448, 264461,
-    264484, 264488, 264493, 264499, 264484, 264484, 264484, 264504, 264511,
-    264518, 264488, 264493, 264499, 264518, 264524, 264531, 264538, 264555,
-    264570, 264570, 264570, 264578, 264570, 264570, 264570, 264591, 264606,
-    264621, 264634, 264648, 264657, 264673, 264685, 264698, 264719, 264757,
-    264782, 264799, 264816, 264831, 264850, 264864, 264880, 264904, 264946,
-    264978, 264995, 265010, 265024, 265040, 265061, 265083, 265110, 265154,
-    265202, 265239, 265285, 265325, 265377, 265439, 265492, 265537, 265626,
-    265742, 265749, 265758, 265766, 265773, 265742, 265779, 265789, 265806,
-    265821, 265827, 265835, 265840, 265847, 265856, 265865, 265872, 265891,
-    265902, 265907, 265911, 265915, 265920, 265907, 265924, 265928, 265937,
-    265944, 265952, 265958, 265964, 265971, 265977, 265989, 265998, 266005,
-    266020, 266031, 266039, 266046, 266020, 266059, 266020, 266066, 266077,
-    266094, 266100, 266106, 266113, 266117, 266123, 266130, 266139, 266154,
-    266167, 266188, 266209, 266229, 266249, 266268, 266288, 266309, 266339,
-    266365, 266387, 266409, 266429, 266444, 266463, 266483, 266504, 266543,
-    266574, 266579, 266584, 266590, 266574, 266574, 266597, 266605, 266620,
-    266637, 266651, 266666, 266682, 266697, 266637, 266711, 266727, 266751,
-    266781, 266787, 266793, 266801, 266579, 266781, 266811, 266819, 266834,
-    266855, 266870, 266886, 266902, 266930, 266951, 266966, 266984, 267016,
-    267057, 267076, 267091, 267107, 267129, 267145, 267161, 267176, 267202,
-    267234, 267243, 267254, 267264, 267234, 267278, 267288, 267298, 267313,
-    267325, 267331, 267336, 267342, 267331, 267331, 267331, 267355, 267364,
-    267325, 267331, 267336, 267342, 267375, 267386, 267398, 267412, 267434,
-    267458, 267464, 267464, 267469, 267464, 267482, 267464, 267464, 267488,
-    267501, 267519, 267537, 267554, 267585, 267599, 267618, 267635, 267665,
-    267701, 267709, 267717, 267727, 267743, 267753, 267762, 267774, 267799,
-    267812, 267833, 267853, 267872, 267897, 267916, 267937, 267961, 267991,
-    268035, 268053, 268070, 268085, 268107, 268122, 268138, 268159, 268191,
-    268219, 268325, 268425, 268502, 268616, 268711, 268799, 268904, 269072,
-    269225, 269234, 269243, 267727, 269255, 269264, 269274, 267774, 269286,
-    269303, 269432, 269560, 269685, 269841, 269953, 270059, 270167, 270344,
-    270537, 270546, 270556, 270565, 270581, 270537, 270589, 270599, 270616,
-    270631, 270642, 270648, 270657, 270667, 270677, 270648, 270687, 270704,
-    270723, 270730, 270730, 270737, 270723, 270723, 270741, 270748, 219732,
-    270763, 270771, 270779, 270737, 270787, 270763, 270794, 270801, 270816,
-    270827, 270835, 270843, 270852, 270865, 270827, 270871, 270883, 270904,
-    270925, 270940, 270956, 270974, 270999, 271013, 271028, 271045, 271085,
-    271117, 271140, 271162, 271186, 271207, 271229, 271252, 271271, 271299,
-    271327, 271335, 271344, 271351, 271359, 271370, 271379, 271389, 271409,
-    271423, 271445, 271469, 271491, 271522, 271544, 271566, 271586, 271623,
-    271671, 271679, 271686, 271692, 271708, 271671, 271715, 271722, 271735,
-    271748, 271776, 271802, 271829, 271860, 271881, 271903, 271931, 271974,
-    272027, 272031, 272036, 272039, 272027, 272043, 272047, 272051, 272056,
-    272063, 272069, 272075, 272082, 272092, 272100, 272114, 272128, 272147,
-    272162, 272162, 272162, 272167, 272162, 272162, 272162, 272174, 272183,
-    272192, 272196, 272201, 272039, 272207, 272212, 272217, 272226, 272239,
-    272250, 272258, 272266, 215866, 272276, 272284, 215893, 215905, 272291,
-    272306, 272196, 272312, 272319, 272326, 272306, 272331, 272341, 272354,
-    272365, 272373, 272381, 272389, 272396, 272405, 272413, 272424, 272440,
-    272466, 272472, 272482, 231920, 272490, 272466, 272497, 272507, 272530,
-    272551, 272557, 272567, 272578, 272591, 272603, 190032, 190040, 190049,
-    272620, 272626, 272633, 272643, 272656, 272666, 272682, 272691, 272702,
-    272711, 272811, 272900, 272961, 273055, 273142, 273224, 273297, 273434,
-    273595, 273603, 273611, 273617, 273624, 273595, 273631, 273638, 273651,
-    273666, 273714, 273766, 273807, 273889, 273931, 273972, 274024, 274106,
-    274195, 274212, 274229, 274244, 274269, 274285, 274301, 274319, 274355,
-    274386, 274402, 274421, 274434, 274453, 274476, 274492, 274503, 274525,
-    274553, 274563, 274576, 274586, 274599, 274604, 270648, 270687, 270704,
-    274614, 274563, 274629, 274642, 274658, 274673, 274688, 274702, 274729,
-    274759, 274772, 274781, 274795, 274811, 274825, 274841, 274853, 274871,
-    274896, 274912, 274924, 274941, 274960, 274977, 274996, 275011, 275032,
-    275060, 275067, 275071, 275076, 275083, 275083, 275088, 275094, 275105,
-    275116, 275179, 275240, 275304, 275371, 275434, 275493, 275553, 275647,
-    275752, 275804, 275841, 275877, 275925, 275963, 276003, 276044, 276103,
-    276170, 276184, 276196, 276210, 276229, 276250, 276265, 276278, 276298,
-    276318, 276332, 276344, 276358, 276377, 276398, 276413, 276426, 276446,
-    220877, 256164, 253232, 276466, 220909, 220909, 276474, 276481, 220931,
-    276493, 276510, 276528, 276540, 276553, 276493, 276570, 276585, 276621,
-    219645, 276649, 276665, 276679, 276696, 276713, 276724, 276736, 276752,
-    276764, 276768, 276776, 276781, 276800, 276805, 276810, 276816, 276829,
-    276842, 276847, 276857, 276863, 276883, 276889, 276895, 276902, 276916,
-    276930, 276937, 276948, 276863, 276955, 276930, 276961, 276968, 276982,
-    276996, 277002, 277009, 277013, 265911, 276996, 277023, 277029, 277042,
-    277051, 277057, 29292, 277064, 277071, 277077, 277082, 277087, 277098,
-    277105, 277120, 277136, 277149, 277168, 277183, 277196, 277209, 277235,
-    277253, 277266, 277282, 277295, 277314, 277328, 277340, 277351, 277381,
-    277407, 277424, 277444, 277459, 277475, 277491, 277506, 277521, 277549,
-    277575, 277586, 277606, 277619, 277635, 277648, 277660, 277676, 277696,
-    277716, 277728, 277746, 277759, 277775, 277787, 277800, 277813, 277837,
-    277855, 277865, 277875, 277884, 277906, 277921, 277932, 277944, 277964,
-    277988, 278005, 278024, 278040, 278065, 278083, 278097, 278112, 278135,
-    278162, 278174, 278190, 278203, 278219, 278235, 278247, 278260, 278286,
-    278308, 278321, 278338, 278348, 278367, 278379, 278391, 278403, 278423,
-    278436, 278447, 278461, 278472, 278488, 278499, 278509, 278522, 278546,
-    278570, 278584, 278600, 278615, 278640, 278656, 278670, 278687, 278721,
-    278741, 278759, 278780, 278795, 278820, 278835, 278846, 278858, 278882,
-    278906, 278918, 278942, 278961, 278983, 279001, 279015, 279026, 279048,
-    279086, 279101, 34894, 279113, 279138, 279159, 279176, 279190, 279215,
-    279256, 279268, 279281, 279297, 279316, 279327, 279337, 279350, 279370,
-    279396, 279411, 279427, 279446, 279468, 279482, 279495, 279511, 279534,
-    279563, 279576, 279591, 279603, 279625, 279639, 279652, 279663, 279685,
-    279705, 279720, 279741, 279759, 279781, 279802, 279817, 279833, 279865,
-    279893, 279905, 279917, 279926, 279939, 279951, 279962, 279973, 279995,
-    280017, 280036, 280053, 280065, 280087, 280099, 280110, 280124, 280148,
-    278162, 278174, 278190, 278203, 278219, 278235, 278247, 278260, 278286,
-    280176, 280438, 280726, 281046, 281388, 281657, 281916, 282169, 282531,
-    282980, 282996, 283014, 283026, 283048, 283065, 283080, 283096, 283127,
-    283156, 283175, 283196, 283211, 283236, 283256, 283274, 283293, 283327,
-    283359, 279905, 279917, 283382, 278640, 283419, 283442, 283463, 278721,
-    283476, 283491, 283508, 283521, 283546, 283561, 283574, 283586, 283608,
-    283628, 283649, 283671, 283694, 283713, 283736, 283757, 283778, 283815,
-    283852, 283861, 34894, 283871, 283881, 283890, 283898, 283906, 283920,
-    283930, 283947, 283970, 283985, 283998, 284019, 284042, 284061, 284083,
-    284109, 284118, 269243, 284131, 284144, 284152, 269274, 284162, 284175,
-    284192, 284202, 231076, 284210, 284217, 284224, 232014, 232020, 284233,
-    284248, 284264, 284281, 284298, 284317, 284334, 284350, 284366, 284404,
-    284438, 284441, 284445, 284450, 284438, 284460, 277009, 284465, 284470,
-    284477, 284487, 284497, 284508, 284521, 284532, 284541, 284550, 284566,
-    284589, 284672, 284737, 284833, 284936, 284998, 285071, 285160, 285292,
-    285428, 285444, 285461, 285476, 285513, 285531, 285547, 285564, 285592,
-    285631, 285646, 285662, 285677, 285695, 285713, 285728, 285742, 285767,
-    285792, 285811, 285828, 285844, 285877, 285896, 285912, 285927, 285953,
-    285990, 286006, 286023, 286039, 286058, 286070, 286086, 286101, 286129,
-    286155, 286164, 286175, 286186, 286199, 286209, 286218, 286230, 286246,
-    286264, 286298, 286339, 286369, 286448, 286505, 286555, 286592, 286693,
-    286790, 286823, 286861, 286894, 286964, 287020, 287071, 287108, 287213,
-    287308, 287353, 287390, 287431, 287483, 287528, 287565, 287610, 287691,
-    287779, 287837, 287900, 287964, 288048, 288106, 288164, 288232, 288345,
-    288459, 288482, 288506, 288527, 288564, 288588, 288610, 288627, 288663,
-    288701, 288735, 288770, 288803, 288849, 288880, 288909, 288938, 289006,
-    289064, 289097, 289129, 289161, 289210, 289240, 289270, 289299, 289371,
-    289427, 289441, 289457, 289471, 289484, 289501, 289514, 289530, 289560,
-    289588, 289615, 289644, 289673, 289719, 289748, 289780, 289815, 289879,
-    289943, 289975, 290009, 290041, 290093, 290126, 290154, 290186, 290242,
-    290311, 290457, 290619, 290776, 290984, 291134, 291276, 291428, 291661,
-    291928, 291958, 291986, 292015, 292060, 292089, 292115, 292144, 292190,
-    292257, 292275, 292294, 292311, 292348, 292368, 292386, 292402, 292434,
-    292478, 292500, 292520, 292537, 292589, 292610, 292633, 292653, 292688,
-    292733, 292768, 292800, 292831, 292880, 292914, 292952, 292985, 293041,
-    293105, 293125, 293151, 293173, 293219, 293241, 293262, 293274, 293302,
-    293346, 293366, 293388, 293408, 293439, 293460, 293480, 293496, 293526,
-    293564, 293671, 293786, 293917, 294062, 294183, 294285, 294375, 294541,
-    294759, 294782, 294803, 294820, 294863, 294888, 294911, 294932, 294969,
-    295019, 295057, 295096, 295133, 295179, 295212, 295245, 295275, 295337,
-    295393, 295455, 295515, 295586, 295683, 295740, 295794, 295850, 295963,
-    296095, 296132, 296168, 296204, 296253, 296285, 296319, 296349, 296415,
-    296469, 296488, 296512, 296532, 296584, 296608, 296628, 296654, 296699,
-    296749, 296793, 296829, 296867, 296928, 296967, 296994, 297031, 297089,
-    288459, 297134, 297149, 288527, 288564, 288588, 288610, 288627, 297170,
-    297219, 297257, 297300, 297342, 297412, 297456, 297491, 297524, 297587,
-    297673, 297704, 297741, 297772, 297815, 297848, 297880, 297910, 297960,
-    298021, 298041, 298066, 298087, 298121, 298143, 298166, 298182, 298212,
-    298248, 298271, 298294, 298316, 298359, 298384, 298407, 298424, 298460,
-    298504, 298535, 298565, 298603, 298685, 298718, 298752, 298780, 298847,
-    298937, 298981, 299023, 299069, 299125, 299170, 299208, 299248, 299321,
-    299408, 299440, 299485, 299518, 299549, 299585, 299613, 299636, 299685,
-    299727, 299761, 299796, 299830, 299864, 299906, 299937, 299963, 300016,
-    300074, 300183, 300292, 300421, 300559, 300671, 300776, 300876, 301024,
-    301221, 301241, 301255, 301274, 301311, 301333, 301354, 301365, 301399,
-    301449, 301557, 301676, 301799, 301956, 302064, 302173, 302272, 302474,
-    302659, 302689, 302711, 302732, 302778, 302807, 302838, 302857, 302908,
-    302960, 302976, 302992, 303008, 303044, 303071, 303098, 303126, 303176,
-    303225, 303244, 303261, 303276, 303316, 303340, 303358, 303373, 303398,
-    303433, 303460, 303487, 303509, 303552, 303580, 303607, 303635, 303685,
-    303729, 303765, 303793, 303828, 303883, 303908, 303944, 303984, 304053,
-    304128, 304147, 304168, 304188, 304222, 304243, 304263, 304277, 304309,
-    304355, 304377, 304401, 304425, 304468, 304493, 304517, 304535, 304575,
-    304617, 304634, 304651, 304670, 304707, 304725, 304517, 304743, 304778,
-    304805, 304834, 304867, 304898, 304965, 305002, 305035, 305072, 305147,
-    305215, 305244, 305267, 305287, 305333, 305355, 305380, 305402, 305436,
-    305474, 305489, 305511, 305531, 305559, 305577, 305600, 305619, 305650,
-    305683, 305707, 305736, 305758, 305789, 305817, 305828, 305840, 305876,
-    305920, 306077, 306214, 306374, 306520, 306667, 306822, 306947, 307177,
-    307454, 307473, 307495, 307513, 307547, 307568, 307588, 307602, 307628,
-    307676, 307701, 307726, 307749, 307786, 307813, 307840, 307864, 307897,
-    307958, 307969, 307983, 307994, 308013, 308028, 308039, 308053, 308079,
-    308109, 308130, 308144, 308165, 308199, 308222, 308244, 308259, 308290,
-    308333, 308356, 308377, 308409, 308455, 308476, 308496, 308522, 308570,
-    308616, 308641, 308671, 308693, 308727, 308757, 308783, 308797, 308829,
-    308879, 308996, 309130, 309274, 309443, 309562, 309673, 309764, 309954,
-    310169, 310224, 310274, 310324, 310400, 310450, 310498, 310545, 310629,
-    310719, 310743, 310770, 310801, 310856, 310878, 310898, 310921, 310965,
-    311028, 311169, 311300, 311459, 311658, 311782, 311911, 312037, 312271,
-    312543, 312567, 312588, 312605, 312651, 312673, 312695, 312719, 312760,
-    312814, 312840, 312863, 312893, 312942, 312968, 312994, 313023, 313069,
-    313117, 313137, 313154, 313174, 313223, 313251, 313272, 313288, 313324,
-    313374, 313395, 313418, 313438, 313478, 313501, 313523, 313538, 313570,
-    313608, 313629, 313644, 313664, 313701, 313723, 313744, 313760, 313790,
-    313837, 313869, 313903, 313948, 314027, 314060, 314097, 314130, 314197,
-    314253, 314274, 314293, 314310, 314341, 314362, 314385, 314397, 314430,
-    314467, 314486, 314507, 314533, 314567, 314593, 314618, 314645, 314695,
-    314746, 314840, 314934, 315037, 315197, 315281, 315366, 315446, 315600,
-    315786, 315881, 315981, 316086, 316252, 316338, 316424, 316508, 316662,
-    316841, 316864, 316885, 316905, 316945, 316967, 316992, 317015, 317049,
-    317087, 317107, 317126, 317142, 317173, 317192, 317210, 317224, 317245,
-    317274, 317295, 317320, 317343, 317383, 317403, 317424, 317450, 317484,
-    317534, 317575, 317611, 317643, 317689, 317717, 317745, 317777, 317839,
-    317899, 317939, 317972, 318003, 318052, 318079, 318108, 318140, 318206,
-    318264, 318339, 318414, 318488, 318606, 318671, 318740, 318804, 318933,
-    319063, 319159, 319237, 319315, 319403, 319477, 319547, 319621, 319715,
-    319831, 319879, 319918, 319949, 320013, 320052, 320095, 320131, 320180,
-    320258, 320294, 320326, 320352, 320407, 320441, 320476, 320507, 320555,
-    320624, 320646, 320670, 320688, 320722, 320741, 320762, 320786, 320831,
-    320866, 320889, 320914, 320933, 320970, 320990, 321012, 321037, 321083,
-    321119, 321125, 321134, 17319, 321142, 321150, 321159, 321164, 321175,
-    321188, 321197, 321207, 321217, 321230, 321238, 321246, 321257, 321271,
-    321287, 321295, 321301, 17319, 321142, 321307, 321314, 321319, 321330,
-    321343, 321360, 321375, 321389, 321405, 321421, 321440, 321453, 321481,
-    321505, 321527, 321549, 321567, 321595, 321614, 321630, 321644, 321670,
-    321700, 321718, 321740, 321752, 321777, 321793, 321807, 321825, 321842,
-    321869, 321869, 321869, 166655, 321876, 321869, 321884, 321893, 321912,
-    321929, 321942, 321955, 321971, 321987, 321929, 322001, 322015, 322045,
-    322077, 322092, 322107, 322123, 322148, 322176, 322191, 322207, 322239,
-    322271, 322281, 322281, 322291, 322271, 322271, 322271, 322310, 322331,
-    322350, 322365, 322385, 322404, 322429, 322451, 322469, 322487, 322515,
-    322543, 322560, 322574, 322585, 322613, 322630, 322649, 322663, 322679,
-    322712, 322743, 322766, 322787, 322830, 322856, 322887, 322907, 322937,
-    322980, 322994, 323009, 323026, 323048, 323064, 323078, 323091, 323112,
-    323136, 323180, 323228, 323275, 323321, 323375, 323421, 323461, 323527,
-    323600, 323703, 323818, 323938, 324086, 324191, 324296, 324402, 324583,
-    324777, 324811, 324849, 324879, 324925, 324964, 325010, 325045, 325115,
-    325174, 325188, 325202, 325218, 325228, 325241, 325256, 325272, 325297,
-    325323, 325375, 325438, 325487, 325567, 325626, 325685, 325748, 325858,
-    325949, 325998, 326042, 326085, 326155, 326198, 326241, 326288, 326368,
-    326441, 326486, 326530, 326573, 326631, 326671, 326712, 326752, 326830,
-    326915, 326964, 327008, 327057, 327115, 327162, 327207, 327256, 327335,
-    327421, 327486, 327548, 327599, 327678, 327737, 327798, 327853, 327940,
-    328015, 328063, 328112, 328161, 328222, 328265, 328307, 328349, 328427,
-    328512, 328564, 328623, 328678, 328745, 328796, 328848, 328893, 328967,
-    329059, 329111, 329160, 329209, 329276, 329328, 329376, 329423, 329512,
-    329589, 329616, 329639, 329661, 329695, 329718, 329741, 329760, 329798,
-    329829, 329863, 329892, 329925, 329964, 329993, 330024, 330053, 330095,
-    330141, 330156, 330169, 330185, 330210, 330223, 330240, 330256, 330279,
-    330302, 330327, 330339, 330357, 330370, 330387, 330397, 330413, 330436,
-    330458, 330469, 330490, 330505, 330530, 330543, 330563, 330575, 330595,
-    330625, 330677, 330732, 330794, 330863, 330914, 330966, 331014, 331098,
-    331188, 331199, 331211, 17428, 331226, 331240, 331254, 331268, 331286,
-    266574, 266579, 266584, 266590, 266574, 266574, 266597, 331310, 266620,
-    331327, 331333, 331340, 331347, 331327, 331327, 331355, 331364, 331382,
-    331400, 331428, 331458, 331479, 331525, 331550, 331570, 331598, 331645,
-    331707, 331729, 331743, 330185, 331760, 331778, 331795, 331815, 331851,
-    331887, 331931, 331980, 332034, 332095, 332133, 332168, 332211, 332282,
-    332366, 332388, 332411, 332438, 332472, 332496, 332510, 332535, 332563,
-    332597, 332613, 332628, 332643, 332677, 332693, 332707, 332725, 332752,
-    332782, 332799, 332816, 332834, 332874, 332893, 332911, 332942, 332978,
-    333016, 333034, 333058, 333082, 333098, 333121, 333147, 333171, 333215,
-    333259, 333277, 333300, 333317, 333327, 333343, 333365, 333388, 333418,
-    39477, 333452, 333466, 333479, 333486, 333496, 333511, 39522, 39543,
-    333525, 333551, 333586, 333619, 333644, 333671, 333698, 333726, 333772,
-    333824, 333828, 333833, 333838, 333824, 333824, 333844, 333848, 333857,
-    333864, 333874, 333883, 333838, 333874, 333892, 333901, 333910, 333927,
-    333946, 333960, 333977, 333988, 333998, 334014, 334028, 334045, 334065,
-    334087, 334098, 334109, 334119, 334129, 334087, 334139, 334148, 334162,
-    334180, 334189, 334199, 334207, 334215, 334180, 334223, 334230, 334242,
-    189575, 189575, 189575, 189575, 189575, 189575, 189575, 189575, 189575,
-    334258, 334262, 334267, 334272, 334278, 334282, 334286, 334291, 334300,
-    334307, 334315, 334323, 334272, 334331, 334339, 334347, 334360, 334375,
-    284438, 284441, 234077, 334394, 334401, 334408, 334418, 334424, 186574,
-    334434, 334453, 334472, 334487, 334505, 334526, 334544, 334569, 334603,
-    334632, 334695, 334760, 334803, 334877, 334929, 334982, 335031, 335103,
-    335196, 335208, 335221, 335229, 335240, 335251, 335265, 335281, 335302,
-    335321, 335336, 335353, 335366, 335379, 335398, 335415, 335429, 335457,
-    335485, 335503, 335523, 335539, 335561, 335581, 335598, 335613, 335641,
-    335675, 335691, 335714, 335730, 335740, 335760, 335782, 335802, 335826,
-    335858, 335868, 335875, 335882, 335892, 335913, 335921, 335942, 335953,
-    335858, 335868, 335875, 335882, 335892, 335913, 335921, 335942, 335953,
-    335985, 335989, 335993, 335996, 336003, 336010, 336017, 336022, 336034,
-    336047, 336062, 336077, 336091, 336112, 336125, 336138, 336151, 336175,
-    336199, 336215, 336232, 336255, 336272, 336290, 336302, 336317, 336339,
-    336363, 336377, 336397, 336409, 336438, 336450, 336462, 336474, 336494,
-    336518, 336656, 336814, 336965, 337158, 337288, 337427, 337572, 337790,
-    338020, 338049, 338086, 338113, 338139, 338166, 338191, 338225, 338281,
-    338318, 338342, 338365, 338386, 338405, 338426, 338449, 338478, 338524,
-    338564, 338637, 338722, 338804, 338905, 338982, 339060, 339135, 339263,
-    339380, 339384, 339390, 339395, 339403, 339407, 339411, 339415, 339421,
-    339427, 339441, 339454, 339461, 339472, 339483, 339494, 339509, 339532,
-    339553, 339561, 339570, 339577, 339588, 339598, 339606, 339610, 339626,
-    339642, 339662, 339681, 339700, 339711, 339730, 339748, 339767, 339793,
-    339826, 339892, 339963, 340033, 340109, 340166, 340221, 340287, 340409,
-    340524, 340591, 340669, 340751, 340827, 340895, 340959, 341030, 341162,
-    341296, 341357, 341427, 341487, 341569, 341631, 341687, 341751, 341868,
-    342009, 342074, 342151, 342200, 342249, 342305, 342365, 342424, 342520,
-    342643, 342692, 342745, 342783, 342838, 342885, 342935, 342978, 343052,
-    343135, 343141, 343148, 343156, 343163, 343135, 343168, 343176, 343193,
-    343208, 343217, 343227, 343238, 343250, 343208, 343258, 343269, 343289,
-    343307, 343317, 343329, 343341, 343366, 343375, 343385, 343404, 343445,
-    343465, 343503, 343537, 343575, 343624, 343659, 343695, 343737, 343826,
-    343901, 343920, 343941, 343961, 343980, 343997, 344015, 344036, 344075,
-    344112, 344132, 344154, 344175, 344191, 344211, 344229, 344250, 344298,
-    344337, 344360, 344382, 344410, 344437, 344461, 344484, 344507, 344533,
-    344563, 344597, 344638, 344678, 344726, 344763, 344802, 344841, 344896,
-    344964, 345049, 345135, 345235, 345338, 345423, 345512, 345609, 345771,
-    345952, 345970, 345992, 346015, 346043, 346061, 346078, 346102, 346135,
-    346168, 346177, 346185, 346194, 346210, 346218, 346227, 346233, 346252,
-    346269, 346343, 346409, 346475, 346549, 346623, 346691, 346768, 346879,
-    347006, 347018, 347029, 347039, 347052, 347006, 347029, 347067, 347088,
-    347105, 347110, 347116, 347123, 347133, 347139, 347145, 347150, 347159,
-    347168, 347181, 347195, 347208, 347227, 347240, 347256, 347268, 347290,
-    347314, 347322, 347331, 347341, 272396, 347354, 347363, 347371, 347383,
-    347395, 347401, 347409, 347417, 347428, 347435, 347442, 347448, 347458,
-    347468, 347475, 347486, 347494, 347504, 347514, 347521, 347534, 347549,
-    347570, 347579, 347587, 347596, 347504, 347603, 347613, 347625, 347642,
-    347663, 347700, 347739, 347775, 347799, 347833, 347867, 347898, 347950,
-    348009, 348015, 348027, 348036, 348047, 348059, 348069, 348081, 348095,
-    348111, 348120, 348129, 348137, 348150, 348157, 348164, 97003, 348171,
-    348186, 348206, 348229, 348246, 348283, 348300, 348318, 348333, 348367,
-    348403, 348426, 348452, 348472, 348512, 348532, 348553, 348571, 348608,
-    348647, 348668, 348687, 348706, 348740, 348755, 348768, 348786, 348825,
-    348861, 348878, 348895, 348912, 348943, 348959, 348974, 348993, 349034,
-    349076, 349095, 349116, 349132, 349154, 349170, 349186, 349201, 349236,
-    349270, 349295, 349319, 349340, 349386, 349406, 349429, 349450, 349483,
-    349530, 349605, 349688, 349764, 349841, 349911, 349977, 350045, 350162,
-    350283, 350372, 350465, 350563, 350699, 350785, 350864, 350958, 351116,
-    351281, 351288, 351299, 351308, 351315, 351326, 351333, 351345, 351366,
-    351387, 351417, 351449, 351484, 351512, 351540, 351565, 351583, 351626,
-    351677, 351689, 351702, 20031, 351711, 351720, 20070, 20077, 20090,
-    351726, 351745, 351768, 351786, 351808, 351825, 351838, 351853, 351877,
-    351903, 351945, 351982, 352010, 352062, 352094, 352117, 352146, 352197,
-    352250, 352263, 352278, 352288, 352305, 352315, 352322, 352330, 352344,
-    352360, 352391, 352431, 352471, 352511, 352542, 352568, 352595, 352635,
-    352684, 352690, 352697, 352707, 352720, 352728, 352734, 352740, 352757,
-    352778, 352790, 352801, 352816, 352838, 352850, 352861, 352873, 352899,
-    64342, 64348, 64348, 352927, 64342, 64342, 352940, 352946, 234740,
-    352957, 352996, 353037, 353085, 353155, 353192, 353234, 353278, 353370,
-    353442, 353453, 353465, 353473, 353489, 353501, 353513, 353521, 353538,
-    353553, 353615, 353677, 353729, 353799, 353855, 353910, 353957, 354028,
-    354116, 354188, 354269, 354357, 354439, 354512, 354583, 354647, 354759,
-    354862, 354903, 354942, 354979, 355034, 355078, 355117, 355150, 355203,
-    355275, 355309, 355349, 355386, 355447, 355477, 355510, 355541, 355601,
-    355662, 355673, 355690, 355707, 355717, 355734, 355748, 355762, 355779,
-    355794, 355803, 355813, 355820, 355827, 355837, 355845, 355854, 355871,
-    355890, 355905, 355920, 355931, 355953, 355890, 355964, 355976, 355999,
-    356028, 356038, 356050, 69273, 356058, 356067, 356050, 356076, 356091,
-    356108, 356124, 356144, 356161, 356177, 356193, 356208, 356225, 356254,
-    356285, 356300, 356316, 356330, 356343, 356365, 356380, 356398, 356425,
-    356469, 356480, 356494, 356503, 356511, 356521, 356494, 356531, 356547,
-    356565, 356570, 356565, 356576, 356565, 356565, 356583, 356592, 356601,
-    356622, 356641, 356660, 356675, 356694, 356713, 356732, 356752, 356777,
-    356818, 356835, 356853, 356866, 356885, 356902, 356919, 356937, 356960,
-    356999, 357005, 356999, 356576, 356565, 356999, 357012, 356592, 357021,
-    357044, 357184, 357331, 357460, 357616, 357745, 357869, 358003, 358188,
-    358400, 358400, 358400, 358405, 358400, 358400, 358400, 358412, 358421,
-    358432, 358455, 358477, 358505, 358532, 358556, 358579, 358602, 358628,
-    358658, 358671, 358685, 358698, 358714, 358726, 358739, 358754, 358775,
-    358800, 358832, 358865, 358904, 358953, 358987, 359017, 359050, 359114,
-    359176, 359205, 359239, 359277, 359323, 359353, 359379, 359407, 359466,
-    359545, 359556, 359565, 359575, 359582, 359592, 359603, 359612, 359633,
-    359656, 359673, 359697, 359719, 359741, 359761, 359779, 359807, 359860,
-    359921, 359955, 359987, 360025, 360053, 360089, 360122, 360157, 360225,
-    360294, 360309, 360326, 360345, 360360, 360383, 360398, 360417, 360449,
-    360481, 360502, 360521, 360533, 360558, 360567, 360576, 360585, 360602,
-    360619, 360654, 360691, 360733, 360779, 360811, 360839, 360877, 360941,
-    361005, 361045, 361098, 361147, 361215, 361263, 361307, 361355, 361439,
-    361515, 361562, 361622, 361669, 361738, 361771, 361826, 361865, 361935,
-    362025, 362060, 362102, 362136, 362187, 362210, 362244, 362270, 362316,
-    362373, 362415, 362453, 362498, 362553, 362595, 362639, 362671, 362724,
-    362795, 362807, 362819, 362828, 362841, 362795, 362852, 362863, 362883,
-    362905, 362952, 362999, 363045, 363085, 363130, 363172, 363210, 363269,
-    363348, 363356, 363363, 363369, 363380, 363380, 363363, 363387, 363397,
-    363407, 363416, 363425, 363433, 363440, 363454, 363462, 363472, 363489,
-    363510, 363520, 363531, 363540, 363548, 363563, 363572, 363583, 363601,
-    363623, 363639, 363654, 363665, 363680, 363623, 363696, 363711, 363733,
-    363759, 363771, 363782, 363794, 363804, 363818, 363835, 363850, 363872,
-    363898, 363919, 363936, 363955, 363992, 364015, 364032, 364050, 364082,
-    364121, 364160, 364193, 364215, 364264, 364302, 364342, 364372, 364424,
-    364486, 218292, 364500, 364509, 364525, 364538, 364548, 364557, 364576,
-    364603, 364648, 364706, 364762, 364826, 364876, 364927, 364988, 365097,
-    365192, 365239, 365280, 365333, 365383, 365427, 365474, 365523, 365594,
-    365682, 365734, 365779, 365829, 365890, 365939, 365998, 366044, 366120,
-    366224, 366264, 366299, 366342, 366400, 366437, 366479, 366517, 366577,
-    366658, 366696, 366732, 366763, 366809, 366842, 366880, 366923, 366999,
-    367073, 367260, 367462, 367647, 367824, 368001, 368180, 368359, 368630,
-    368932, 368941, 368950, 368956, 368963, 368973, 368982, 368993, 369002,
-    369013, 369034, 369054, 369069, 369085, 369105, 369126, 369147, 369173,
-    369201, 369225, 369248, 369266, 369285, 369308, 369332, 369356, 369385,
-    369416, 369429, 369437, 369446, 369462, 369472, 369480, 369489, 369527,
-    369554, 369565, 369577, 369589, 369600, 369611, 369623, 369634, 369654,
-    369682, 369690, 355813, 369697, 369707, 369682, 369715, 369724, 369741,
-    369758, 369777, 369793, 369811, 369836, 369758, 369851, 369868, 369898,
-    369758, 369777, 369793, 369934, 369836, 369758, 369953, 369868, 369898,
-    369968, 370025, 370078, 370134, 370200, 370247, 370301, 370347, 370420,
-    370529, 370565, 370602, 370638, 370681, 370713, 370747, 370776, 370824,
-    370891, 370915, 370941, 370963, 370991, 371011, 371034, 371055, 371094,
-    371139, 371202, 371272, 371333, 371430, 371483, 371541, 371590, 371688,
-    371795, 371804, 237587, 371813, 371824, 371833, 371843, 371853, 371871,
-    371889, 371909, 371937, 371956, 371993, 372020, 372051, 372074, 372120,
-    372187, 372196, 372203, 372215, 372222, 372187, 372231, 372241, 372260,
-    372275, 372281, 372291, 372296, 372306, 372275, 372291, 372314, 372325,
-    372338, 372355, 372374, 372394, 372417, 372443, 372463, 372481, 372518,
-    372552, 218540, 372557, 372571, 372581, 372586, 372591, 372599, 372610,
-    372619, 372636, 372652, 372666, 372688, 372704, 372721, 372739, 372765,
-    372795, 372815, 372834, 372851, 372876, 372895, 372915, 372936, 372965,
-    372998, 373011, 373023, 373036, 373055, 372998, 373067, 373082, 373110,
-    373142, 373157, 373168, 373176, 373201, 373216, 373230, 373239, 373251,
-    373267, 373282, 373299, 373308, 373333, 373352, 373367, 373376, 373390,
-    373406, 373424, 373438, 373447, 373466, 373482, 373501, 373515, 373537,
-    373557, 373562, 373571, 373577, 373584, 373594, 373604, 373610, 373623,
-    373640, 373640, 373640, 373646, 373640, 373656, 373640, 373663, 373674,
-    373693, 373713, 373733, 373746, 373765, 373785, 373803, 373816, 373840,
-    373876, 373893, 373906, 373917, 373942, 373955, 373973, 373988, 374011,
-    374045, 374059, 374074, 374087, 374106, 374119, 374134, 374144, 374164,
-    374201, 374206, 374211, 374217, 374224, 374230, 374234, 374241, 374254,
-    374271, 374285, 374297, 374307, 374323, 374333, 374346, 374359, 374389,
-    374423, 374436, 374450, 374460, 374479, 374492, 374504, 374517, 374541,
-    374567, 374574, 374582, 374588, 374601, 374609, 374616, 374624, 374639,
-    374660, 374668, 374211, 374676, 374683, 374691, 374699, 374708, 374254,
-    374723, 374734, 374745, 259342, 374761, 374772, 374781, 374793, 374811,
-    374831, 374977, 375132, 375279, 375430, 375560, 375688, 375817, 376022,
-    376273, 376431, 376576, 376735, 376904, 377057, 377206, 377343, 377555,
-    377783, 377911, 378038, 378159, 378310, 378432, 378557, 378683, 378858,
-    379057, 379125, 379202, 379256, 379353, 379416, 379475, 379535, 379637,
-    379753, 379772, 379778, 379795, 379808, 379830, 379848, 379868, 379899,
-    379944, 379967, 379987, 380011, 380042, 380065, 380087, 380107, 380141,
-    380179, 380205, 380222, 380236, 380273, 380289, 380316, 380331, 380356,
-    380384, 380394, 380403, 380411, 380418, 380426, 380435, 380444, 380463,
-    380480, 380486, 380492, 44645, 380500, 380507, 380516, 380521, 380532,
-    380547, 380560, 380582, 380598, 380617, 380632, 380645, 380658, 380688,
-    380728, 380747, 380771, 380793, 380815, 380836, 380855, 380881, 380930,
-    380989, 380998, 381013, 381022, 381032, 381046, 381055, 380521, 381066,
-    381087, 381107, 381131, 381145, 381161, 381186, 381207, 381225, 381251,
-    381281, 381304, 381331, 381348, 381367, 381395, 381419, 381440, 381469,
-    381502, 381522, 381546, 381563, 381576, 381601, 381625, 381647, 381675,
-    381712, 381734, 381749, 381774, 381799, 381828, 381848, 381865, 381893,
-    381931, 381988, 382060, 382131, 382210, 382268, 382327, 382390, 382479,
-    382583, 382706, 382839, 382963, 383102, 383218, 383327, 383445, 383640,
-    383814, 384006, 384216, 384414, 384645, 384845, 385032, 385213, 385484,
-    385837, 385843, 385850, 44645, 385860, 385865, 385875, 385880, 385893,
-    385910, 386061, 386224, 386389, 386555, 386715, 386856, 386989, 387237,
-    387525, 387550, 387566, 387589, 387605, 387624, 387649, 387666, 387696,
-    387730, 387756, 387774, 387798, 387815, 387835, 387861, 387879, 387910,
-    387945, 387950, 387956, 387960, 387964, 387970, 387979, 387988, 388005,
-    388020, 388028, 388038, 388050, 388063, 388070, 388078, 388085, 388104,
-    388123, 388134, 388145, 388155, 388162, 388171, 388181, 388191, 388206,
-    388223, 388234, 388245, 388255, 388265, 388276, 388245, 388287, 388303,
-    388321, 388331, 388331, 388340, 388347, 388357, 388367, 388375, 388390,
-    388407, 388425, 388444, 388461, 388474, 388407, 388491, 388508, 388540,
-    388578, 388599, 388622, 388643, 388659, 388578, 388679, 388697, 388733,
-    388775, 388794, 388808, 388827, 388852, 388873, 388892, 388915, 388954,
-    388989, 388996, 389004, 166754, 389014, 389022, 166777, 389030, 389047,
-    389064, 389097, 389140, 389180, 389225, 389256, 389289, 389321, 389368,
-    389425, 389512, 389605, 389707, 389833, 389923, 390011, 390089, 390213,
-    390405, 390436, 390464, 390494, 390525, 390551, 390584, 390612, 390664,
-    390712, 390726, 390746, 390762, 390787, 390803, 390817, 390829, 390876,
-    390916, 390936, 390956, 390980, 391008, 391030, 391052, 391071, 391110,
-    391158, 391168, 391177, 391188, 391204, 391213, 391222, 391236, 391263,
-    391286, 391307, 391327, 391348, 391367, 391386, 391405, 391429, 391475,
-    391519, 391544, 391565, 391590, 391615, 391633, 391650, 391672, 391716,
-    391764, 391788, 391806, 391823, 391851, 391866, 391881, 391901, 391941,
-    391989, 392004, 392023, 392043, 392071, 392093, 392111, 392132, 392174,
-    392212, 392230, 392252, 392275, 392306, 392331, 392352, 392369, 392399,
-    392425, 392454, 392480, 392500, 392525, 392548, 392568, 392591, 392629,
-    392669, 392773, 392873, 392968, 393112, 393197, 393286, 393373, 393536,
-    393718, 393731, 393743, 393757, 393776, 393788, 392352, 392369, 392399,
-    393800, 393808, 388038, 393818, 388063, 393800, 393831, 393841, 388104,
-    393854, 393863, 393875, 393881, 393895, 393854, 393903, 393914, 393928,
-    393948, 393958, 393968, 393977, 393990, 394002, 394013, 394021, 394038,
-    394065, 45578, 394075, 394085, 45604, 394065, 394092, 45629, 45650,
-    394102, 394120, 394138, 394154, 394170, 394102, 394187, 394207, 394237,
-    394270, 394282, 394294, 394307, 394314, 394327, 394340, 394349, 394371,
-    394392, 394402, 394417, 394431, 394441, 394452, 394462, 394470, 394485,
-    394504, 394552, 394584, 394615, 394654, 394693, 394722, 394750, 394789,
-    394844, 394865, 394892, 394915, 394946, 394966, 394985, 395002, 395034,
-    395074, 395129, 395163, 395202, 395257, 395299, 395335, 395374, 395422,
-    395483, 395496, 395513, 395528, 395553, 395565, 395576, 395598, 395634,
-    394392, 395654, 395666, 395678, 395688, 394392, 395696, 395713, 395740,
-    395765, 395654, 395781, 395799, 395818, 395830, 395846, 395869, 395907,
-    395941, 395978, 396023, 396068, 396126, 396174, 396214, 396264, 396343,
-    396437, 396578, 396717, 396848, 397011, 397161, 397297, 397438, 397667,
-    397946, 398023, 398107, 398189, 398307, 398382, 398455, 398548, 398683,
-    398834, 398860, 398887, 398917, 398939, 398962, 395696, 398987, 399040,
-    399091, 399104, 399119, 399134, 399147, 399091, 399158, 399178, 399208,
-    399236, 399255, 399275, 399297, 399323, 399236, 399339, 399363, 399409,
-    399445, 399476, 399508, 399542, 399587, 399445, 399620, 399649, 399708,
-    399759, 399769, 399779, 399796, 394441, 399759, 399803, 399814, 394485,
-    399833, 399848, 399863, 399885, 399901, 399918, 399933, 399953, 399979,
-    400007, 400025, 400043, 400068, 400087, 400107, 400125, 400148, 400177,
-    400208, 400243, 400286, 400326, 400375, 400412, 400440, 400475, 400529,
-    400588, 400616, 400652, 400691, 400731, 400760, 400784, 400808, 400851,
-    400911, 400953, 400988, 401028, 401080, 401111, 401136, 401172, 401236,
-    401307, 401322, 401338, 401364, 401389, 401307, 401403, 401419, 401445,
-    401467, 401478, 401489, 401497, 401507, 401515, 388078, 388085, 401530,
-    401539, 401539, 401556, 401573, 401539, 401539, 401539, 401577, 401602,
-    401629, 401641, 401652, 401663, 401671, 401682, 401694, 401704, 401725,
-    401740, 66308, 401747, 401756, 401766, 401775, 401781, 401789, 401804,
-    401827, 401838, 401851, 401866, 401885, 401896, 401908, 401918, 401938,
-    401956, 401972, 401989, 401756, 401766, 401775, 401781, 402000, 402030,
-    402052, 402069, 402088, 402100, 402111, 402121, 402128, 402137, 402168,
-    402191, 402199, 402207, 402216, 402223, 402230, 402237, 402248, 402261,
-    402274, 402274, 402274, 402279, 402274, 402274, 402274, 402289, 402296,
-    402303, 402316, 402329, 402279, 402339, 402303, 402351, 402366, 402386,
-    402408, 402426, 402447, 402458, 402478, 402493, 402512, 402522, 402541,
-    402556, 402565, 402572, 402583, 402590, 402597, 402606, 402614, 402633,
-    402650, 402678, 402706, 402728, 402762, 402783, 402808, 402822, 402847,
-    402896, 402910, 402922, 402934, 402949, 402962, 402976, 402988, 403005,
-    403022, 403044, 403063, 403082, 403124, 403143, 403164, 403183, 403213,
-    403252, 403309, 403368, 403427, 403507, 403555, 403612, 403664, 403738,
-    403842, 403871, 403892, 403913, 403938, 403962, 403985, 404008, 404040,
-    404069, 404091, 404110, 404129, 404172, 404185, 404200, 404222, 404262,
-    404312, 404375, 404437, 404495, 404583, 404638, 404700, 404759, 404851,
-    404945, 404968, 404996, 405019, 405065, 405090, 405115, 405143, 405179,
-    405223, 405383, 405567, 405763, 405980, 406149, 406310, 406496, 406789,
-    407099, 407141, 407186, 407230, 407276, 407319, 407361, 407398, 407449,
-    407530, 407530, 407533, 407536, 407530, 407530, 407543, 407546, 407551,
-    407554, 407566, 407583, 407603, 407622, 407554, 407644, 407658, 407688,
-    407724, 407897, 408063, 408215, 408429, 408596, 408759, 408926, 409174,
-    409515, 409672, 409830, 409975, 410171, 410326, 410490, 410646, 410903,
-    411201, 411206, 411211, 411214, 411218, 411201, 411222, 411226, 411231,
-    411238, 411246, 411253, 411261, 411271, 411238, 411278, 411285, 411298,
-    411313, 411321, 54247, 411333, 411340, 411346, 411353, 411360, 411377,
-    411398, 411412, 411436, 54255, 411445, 411460, 411479, 411494, 411527,
-    411561, 411577, 411597, 411612, 411631, 411645, 411660, 411675, 411700,
-    411729, 34668, 411755, 411782, 411807, 411831, 411852, 411867, 411899,
-    411935, 411958, 411978, 411998, 412023, 412042, 412061, 412081, 412116,
-    412157, 412183, 412206, 412229, 412257, 412279, 412301, 412324, 412362,
-    412406, 412444, 412485, 412524, 412582, 412619, 412655, 412692, 412748,
-    412818, 412827, 412840, 412852, 412871, 411340, 412879, 412888, 412907,
-    412932, 412948, 412970, 412989, 413020, 413033, 413046, 413061, 413093,
-    413131, 413150, 413175, 413197, 413231, 413247, 413263, 413281, 413316,
-    413357, 413385, 413407, 413437, 413477, 413504, 413525, 413543, 413578,
-    413622, 413640, 413664, 413687, 413718, 413734, 413749, 413770, 413809,
-    413864, 413873, 413881, 219099, 413889, 219076, 413899, 413906, 413925,
-    413938, 413954, 413976, 413990, 414006, 414021, 414036, 414052, 414082,
-    414102, 414118, 414140, 414154, 414173, 414188, 414208, 414222, 414250,
-    414284, 414293, 219510, 414303, 414319, 414327, 414338, 219119, 262911,
-    414347, 414365, 414390, 414415, 414449, 414465, 414485, 414503, 414528,
-    414565, 414577, 414590, 414599, 414618, 414629, 414643, 414655, 414669,
-    414691, 414699, 414708, 414721, 414728, 414736, 414745, 414751, 414762,
-    414779, 414797, 414811, 414827, 414840, 414856, 414867, 414884, 414907,
-    414934, 414954, 414971, 414986, 415014, 415025, 415041, 415054, 415080,
-    415116, 415132, 415153, 415173, 415195, 415207, 415224, 415241, 415271,
-    415293, 415310, 415332, 415351, 415373, 415383, 415399, 415417, 415449,
-    415471, 415483, 415503, 415515, 415534, 415471, 415544, 415561, 415587,
-    415625, 415643, 415664, 415677, 415693, 415710, 415728, 415742, 415764,
-    415794, 415811, 415836, 415859, 415883, 415794, 415902, 415923, 415944,
-    415973, 415989, 416013, 414415, 416026, 416042, 414485, 416061, 416088,
-    416125, 416145, 416169, 416191, 416210, 416228, 416250, 416270, 416302,
-    416340, 416349, 416358, 416367, 416371, 416340, 416379, 416387, 416402,
-    416427, 416437, 416448, 416459, 416466, 416476, 416487, 416502, 416517,
-    416534, 416544, 416553, 416563, 416573, 416534, 416582, 416592, 416606,
-    414565, 414577, 416619, 416628, 414618, 414565, 414643, 414655, 414669,
-    416641, 416648, 416656, 416664, 416671, 416678, 416687, 416695, 416710,
-    416725, 416742, 416761, 416778, 416794, 416810, 416826, 416843, 416865,
-    416889, 416907, 416930, 416946, 416968, 416984, 417001, 417015, 417041,
-    417073, 417094, 417120, 417139, 417164, 417183, 417203, 417220, 417249,
-    417284, 417304, 417325, 417341, 417357, 417374, 417393, 417408, 417434,
-    417460, 417495, 417542, 417601, 417653, 417688, 417724, 417759, 417815,
-    59291, 417877, 417883, 417890, 417897, 59291, 417903, 417911, 59375,
-    417930, 417946, 417955, 417969, 417979, 417994, 418009, 418026, 418057,
-    418083, 418098, 418113, 418124, 418137, 418147, 418158, 418170, 418193,
-    418214, 418223, 418234, 418244, 418251, 418259, 418271, 418282, 418304,
-    418326, 418338, 418352, 418365, 418375, 418386, 418401, 418415, 418440,
-    418465, 417877, 418474, 418488, 203810, 418465, 418498, 418509, 59375,
-    418532, 418541, 418550, 418559, 418572, 418532, 418580, 418589, 418608,
-    418631, 418635, 418641, 418646, 418651, 418651, 418655, 418659, 418666,
-    418673, 418684, 418694, 418646, 418704, 418714, 418723, 418733, 418750,
-    418773, 418790, 418807, 418830, 418849, 418870, 418894, 418923, 418984,
-    419022, 419042, 419062, 419088, 419110, 419134, 419161, 419193, 419257,
-    92025, 92034, 92044, 92052, 92068, 92077, 419298, 419314, 92121,
-    419344, 419367, 419389, 419406, 419434, 419456, 419477, 419496, 419530,
-    419568, 419578, 419588, 419596, 419610, 419620, 419630, 419639, 419653,
-    419671, 419690, 419708, 419724, 419761, 419780, 419798, 419816, 419846,
-    419877, 419885, 419893, 419905, 419918, 419925, 419933, 419939, 419962,
-    419977, 419994, 420013, 420028, 420044, 420065, 420085, 420100, 420143,
-    420178, 420192, 420208, 420224, 420246, 420260, 420273, 420288, 420316,
-    420340, 420361, 420377, 420396, 420424, 420448, 420465, 420481, 420510,
-    420543, 420599, 420665, 420723, 420799, 420850, 420902, 420951, 421059,
-    421167, 421286, 421409, 421537, 421676, 421795, 421919, 422034, 422227,
-    422446, 422531, 422618, 422703, 422818, 422891, 422972, 423040, 423167,
-    423314, 423322, 423332, 423346, 423353, 423314, 423366, 423377, 423402,
-    423421, 423436, 423457, 423481, 423506, 423530, 423548, 423567, 423612,
-    423651, 423662, 423675, 363794, 423692, 423651, 423708, 423722, 423750,
-    423772, 423779, 423783, 423790, 423796, 423790, 423790, 423790, 423790,
-    423803, 423809, 423819, 423827, 423837, 423849, 423856, 423863, 423884,
-    423905, 423951, 423993, 424028, 424095, 424138, 424178, 424220, 424288,
-    424366, 424373, 424385, 424394, 424405, 424418, 424426, 424434, 424456,
-    424478, 424485, 423819, 423827, 424496, 424508, 424516, 423863, 424524,
-    424549, 424597, 424665, 424719, 424783, 424835, 424876, 424922, 425008,
-    425100, 425110, 425124, 425135, 425148, 425163, 425174, 425185, 425209,
-    425237, 425245, 425253, 187023, 425260, 425237, 425267, 425274, 425291,
-    425308, 425329, 425351, 425370, 425398, 425419, 425444, 425464, 425511,
-    425556, 425571, 425592, 425610, 425626, 425556, 425641, 425655, 425685,
-    425721, 425764, 425808, 425859, 425896, 425940, 425986, 426036, 426114,
-    426202, 426216, 426236, 426251, 426273, 426202, 426285, 426303, 426338,
-    426375, 426386, 426402, 426419, 426444, 426462, 426482, 426498, 426532,
-    426576, 426677, 426789, 426887, 426977, 427072, 427168, 427290, 427483,
-    427668, 427689, 427715, 427734, 427753, 427774, 427795, 427817, 427851,
-    427887, 427911, 427941, 427965, 427984, 428007, 428031, 428055, 428103,
-    428151, 428177, 428208, 428231, 428256, 428282, 428308, 428333, 428374,
-    428424, 428457, 428495, 428525, 428561, 428594, 428627, 428659, 428708,
-    428766, 428777, 428788, 428798, 428808, 428766, 428818, 428828, 428848,
-    428868, 428900, 428929, 428957, 428994, 429022, 429050, 429079, 429125,
-    429178, 429202, 429233, 429257, 429297, 429329, 429360, 429401, 429472,
-    429546, 429591, 429636, 429679, 429721, 429756, 429798, 429847, 429914,
-    430008, 430118, 430240, 430346, 430486, 430593, 430698, 430806, 430956,
-    431130, 431228, 431318, 431390, 431487, 431560, 431640, 431725, 431856,
-    432025, 432035, 432043, 432049, 432056, 432025, 432065, 432072, 432087,
-    432100, 432109, 432120, 432128, 432144, 432155, 432166, 432172, 432087,
-    432190, 432196, 104944, 432201, 432211, 432196, 432216, 432224, 432233,
-    432252, 432286, 432312, 432333, 432373, 432399, 432425, 432452, 432498,
-    432559, 432568, 432577, 432585, 432605, 432627, 432646, 432662, 432697,
-    432724, 432731, 432738, 432745, 432758, 432766, 432774, 432780, 432791,
-    432724, 432731, 432804, 432745, 432758, 432766, 432812, 432819, 432832,
-    432845, 432852, 432859, 432867, 432874, 432880, 432886, 432893, 432914,
-    432933, 432941, 432949, 432963, 432976, 432984, 432993, 433004, 433023,
-    433048, 433055, 433062, 433071, 433084, 433048, 433093, 433100, 433107,
-    433118, 433131, 433150, 433166, 433191, 433214, 433234, 433254, 433286,
-    433315, 433331, 433353, 433372, 433400, 433426, 433449, 433472, 433507,
-    433539, 433560, 433579, 433597, 433616, 433636, 433656, 433674, 433697,
-    433720, 433743, 433764, 433783, 433798, 433819, 433840, 433858, 433891,
-    433920, 433938, 433951, 433970, 433980, 433996, 434009, 434021, 434043,
-    433920, 433938, 433951, 433970, 433980, 433996, 434009, 434021, 434043,
-    434065, 434093, 434114, 434136, 434155, 434178, 434198, 434221, 434262,
-    434299, 434313, 434334, 434350, 434363, 434384, 434401, 434422, 434452,
-    434482, 393808, 434491, 434502, 434515, 434523, 192465, 434530, 434549,
-    434564, 434573, 434583, 434592, 434599, 434608, 434618, 434636, 434659,
-    434676, 434682, 434688, 434693, 434688, 434676, 434703, 434712, 434723,
-    434734, 434744, 434753, 434762, 434775, 434734, 434784, 434797, 434814,
-    434829, 434829, 434839, 434849, 434829, 434829, 434829, 434868, 434884,
-    434900, 434927, 434952, 434975, 435000, 435023, 435049, 435077, 435101,
-    434900, 434927, 434952, 434975, 435000, 435023, 435049, 435077, 435101,
-    435141, 435175, 435220, 435258, 435313, 435353, 435387, 435426, 435483,
-    435550, 435586, 435634, 435674, 435726, 435768, 435804, 435842, 435893,
-    435958, 435995, 436043, 436091, 436143, 436188, 436225, 436266, 436321,
-    436382, 436471, 436562, 436662, 436765, 436847, 436940, 437041, 437197,
-    437373, 437437, 437519, 437604, 437707, 437780, 437847, 437922, 438036,
-    438170, 438183, 438198, 438213, 438238, 438170, 438249, 438266, 438308,
-    438348, 438364, 438382, 438400, 438428, 438348, 438442, 438462, 438507,
-    438550, 438560, 438569, 438580, 438590, 438606, 438623, 438638, 438654,
-    438675, 438686, 438694, 438704, 438714, 438730, 438747, 438763, 438781,
-    438801, 438813, 438824, 438837, 438850, 438872, 438892, 438911, 438933,
-    438957, 438964, 438968, 438972, 438976, 438982, 438986, 438995, 439004,
-    439013, 439030, 439043, 439054, 439067, 439080, 439094, 439113, 439135,
-    439157, 439178, 439198, 439218, 439234, 439256, 439274, 439298, 439337,
-    439368, 439383, 439398, 439411, 439426, 439441, 439456, 439474, 439494,
-    439514, 439524, 439531, 439538, 439545, 439554, 439561, 439573, 439585,
-    439597, 439605, 439611, 439616, 439621, 439628, 439633, 439643, 439653,
-    439663, 439671, 439676, 438972, 439682, 439671, 439688, 439698, 439709,
-    439718, 439729, 439737, 439746, 439762, 439729, 439771, 439784, 439798,
-    439810, 439855, 439892, 439925, 439978, 440013, 440050, 440090, 440150,
-    440212, 440220, 440229, 440237, 440248, 440248, 440255, 440266, 440282,
-    440292, 440300, 440308, 440316, 440326, 440332, 440339, 440349, 440364,
-    440375, 440386, 440397, 440408, 440421, 440430, 440440, 440453, 440471,
-    440485, 440493, 440506, 440519, 440535, 440548, 440561, 195029, 440571,
-    440582, 440602, 440625, 440649, 440674, 440694, 440717, 440741, 440775,
-    440485, 440493, 440801, 440519, 440814, 440823, 440832, 440850, 440877,
-    440907, 440917, 440925, 440931, 440938, 440948, 440959, 440971, 440990,
-    441007, 441020, 441031, 441048, 441065, 441085, 441097, 441112, 441135,
-    441164, 441173, 441173, 441179, 441173, 441192, 441173, 441200, 441211,
-    441164, 441173, 441173, 441179, 441173, 441228, 441173, 441200, 441211,
-    441237, 166646, 321869, 441247, 166646, 166674, 441266, 441278, 441301,
-    441316, 433055, 441326, 441338, 441354, 441362, 441372, 441381, 192488,
-    441402, 441410, 237513, 230274, 441420, 441427, 237513, 441435, 441448,
-    441461, 441476, 441492, 52074, 441499, 441513, 441529, 441550, 441572,
-    441594, 441615, 441649, 441674, 441711, 441731, 441752, 441776, 441805,
-    441840, 441860, 441883, 441907, 441944, 441959, 441978, 442001, 442030,
-    442063, 442082, 442108, 442131, 442153, 442168, 442188, 442210, 442237,
-    442278, 442289, 442299, 442311, 442278, 442325, 442333, 442347, 442363,
-    442375, 442383, 442391, 442398, 442402, 442411, 442421, 442428, 442443,
-    442458, 442483, 442507, 442528, 442551, 442572, 442599, 442621, 442657,
-    442325, 442700, 442708, 442716, 442724, 442708, 442731, 442737, 442747,
-    442767, 442773, 442781, 442790, 442797, 442803, 442810, 442816, 442827,
-    442840, 442849, 442858, 442865, 442858, 442840, 442858, 442878, 442891,
-    442916, 442965, 443013, 443057, 443118, 443168, 443208, 443244, 443308,
-    234681, 443387, 443396, 443402, 234707, 234681, 443409, 234723, 443419,
-    443434, 443453, 443479, 443493, 443509, 443530, 443550, 443572, 443608,
-    443638, 443655, 443673, 443687, 443709, 443724, 443739, 443754, 443782,
-    443818, 443837, 443863, 443884, 443900, 443925, 443942, 443963, 443991,
-    444023, 444030, 444039, 444045, 444039, 444055, 444060, 444066, 444081,
-    444100, 444108, 444115, 444131, 444147, 444100, 444155, 444170, 444193,
-    444227, 444234, 444242, 444257, 444267, 444280, 444298, 444312, 444340,
-    444368, 444377, 444389, 444402, 444415, 444430, 444440, 444451, 444474,
-    444495, 444507, 444522, 444539, 444552, 444570, 444583, 444598, 444628,
-    444656, 444671, 444689, 444709, 444725, 444746, 444762, 444780, 444813,
-    444844, 444852, 444860, 444869, 444877, 444883, 444892, 444899, 444909,
-    444919, 444933, 444933, 444945, 444952, 444963, 444975, 444987, 445004,
-    445023, 445040, 445040, 445055, 445065, 445079, 445094, 445109, 445129,
-    445151, 445159, 445168, 445180, 445187, 445151, 445198, 445210, 445233,
-    445248, 445265, 445283, 445303, 445325, 445343, 445360, 445379, 445413,
-    445441, 445459, 445478, 445503, 445519, 445540, 445558, 445581, 445626,
-    445659, 445663, 445668, 165099, 445659, 445659, 445671, 445674, 445679,
-    445686, 445694, 445703, 445711, 445721, 445686, 445730, 445740, 445753,
-    445768, 445777, 445768, 445789, 445796, 445806, 445818, 445829, 445848,
-    445869, 445879, 445888, 445896, 445903, 445869, 445888, 445911, 445926,
-    445941, 445954, 445966, 445977, 445987, 445941, 445966, 445998, 446016,
-    446034, 446073, 446111, 446150, 446171, 446209, 446247, 446286, 446338,
-    446397, 446420, 446440, 446452, 446467, 446397, 446490, 446503, 446521,
-    446537, 446545, 446554, 446561, 446537, 446537, 446554, 446574, 446589,
-    446604, 446659, 446725, 446781, 446853, 446911, 446967, 447028, 447126,
-    447220, 447239, 447255, 447265, 447284, 447301, 447316, 447333, 447357,
-    447387, 447405, 447417, 447434, 447468, 447481, 447494, 447508, 447537,
-    447573, 447579, 447587, 447597, 447604, 447611, 447617, 447623, 191381,
-    447634, 447651, 447672, 447697, 447710, 447729, 447745, 447766, 447786,
-    447821, 447830, 447838, 447843, 447838, 447853, 447865, 447873, 447888,
-    447909, 447915, 447923, 447930, 447940, 447909, 447946, 447954, 447975,
-    447990, 448070, 448160, 448264, 448367, 448445, 448527, 448589, 448713,
-    448837, 448884, 448937, 448994, 449073, 449120, 449173, 449226, 449313,
-    449383, 449432, 449486, 449543, 449613, 449658, 449699, 449746, 449838,
-    449919, 449948, 449984, 450019, 450068, 450109, 450150, 450184, 450255,
-    450319, 450348, 450380, 450019, 450411, 450444, 450474, 450500, 450554,
-    450601, 450626, 450656, 450688, 450734, 450766, 450795, 450823, 450885,
-    450928, 450954, 450983, 451016, 451062, 451093, 451122, 451148, 451206,
-    451251, 451291, 451342, 451396, 451459, 451496, 451539, 451585, 451659,
-    451742, 451774, 451809, 451851, 451900, 451932, 451967, 452002, 452072,
-    452125, 452175, 452236, 452294, 452370, 452414, 452471, 452525, 452617,
-    452700, 452731, 452768, 452815, 452867, 452900, 452932, 452963, 453025,
-    453076, 453121, 453177, 453235, 453320, 453359, 453400, 453433, 453515,
-    453607, 453639, 453674, 453714, 453763, 453795, 453831, 453864, 453929,
-    453997, 454026, 454061, 454098, 454144, 454175, 454209, 454236, 454284,
-    454333, 454358, 454386, 454421, 454470, 454493, 454522, 454550, 454600,
-    454643, 454674, 454710, 454757, 454809, 454843, 454878, 454911, 454999,
-    455075, 455103, 455136, 455159, 455205, 455233, 455264, 455300, 455366,
-    455421, 455442, 455464, 455486, 455517, 455550, 455581, 455617, 455684,
-    455742, 455758, 455772, 455785, 455805, 455822, 455834, 455844, 455860,
-    455884, 455900, 455914, 455927, 455947, 455964, 455976, 455986, 456002,
-    456026, 456042, 456056, 456069, 456089, 456106, 456118, 456128, 456144,
-    456168, 456187, 456205, 456222, 456248, 456248, 456266, 456283, 456308,
-    456366, 456480, 456604, 456724, 456872, 456980, 457104, 457212, 457398,
-    457623, 457745, 457884, 458029, 458198, 458323, 458461, 458588, 458786,
-    459027, 459039, 459052, 459063, 459027, 459027, 459027, 459070, 459093,
-    459116, 459140, 459164, 459184, 459200, 459116, 459222, 459244, 459282,
-    459322, 459349, 459376, 459399, 459418, 459322, 459443, 459468, 459509,
-    459552, 459834, 460124, 460386, 460682, 460949, 461212, 461467, 461905,
-    462361, 462399, 462428, 462452, 462501, 462530, 462558, 462589, 462639,
-    462696, 462707, 462716, 462725, 462735, 462743, 462751, 462760, 462775,
-    462790, 462811, 462832, 462847, 462869, 462890, 462908, 462925, 462959,
-    462995, 463009, 463025, 463039, 463064, 463078, 463092, 463105, 463135,
-    463171, 463189, 463202, 463211, 463233, 463249, 463266, 463280, 463310,
-    463338, 463352, 463365, 463378, 463389, 463401, 463416, 463429, 463446,
-    463461, 463477, 463497, 463509, 463543, 463564, 463581, 463598, 463636,
-    463678, 463696, 463712, 463727, 463743, 463760, 463777, 463792, 463818,
-    463850, 463868, 463886, 463906, 463943, 463963, 463982, 464004, 464046,
-    464085, 464099, 464113, 464130, 464157, 464173, 464188, 464206, 464241,
-    464264, 464280, 464292, 464300, 464319, 268122, 464333, 464346, 464359,
-    464387, 464404, 464418, 464427, 464447, 464462, 464479, 464493, 464507,
-    464536, 464543, 464551, 464557, 464565, 464536, 464572, 464579, 464591,
-    269225, 269234, 269243, 267727, 269255, 269264, 269274, 267774, 269286,
-    464607, 464643, 464682, 464715, 464776, 464814, 464853, 464881, 464926,
-    464997, 465064, 465129, 465190, 465288, 465352, 465420, 465476, 465567,
-    465668, 465698, 465730, 465759, 465796, 465828, 465860, 465891, 465927,
-    465990, 466026, 466061, 466098, 466147, 466183, 466214, 466247, 466305,
-    466378, 466417, 466456, 466498, 466550, 466578, 466609, 466645, 466696,
-    466756, 466831, 466918, 466996, 467101, 467176, 467254, 467335, 467445,
-    467565, 467593, 467621, 467655, 467704, 467732, 467760, 467788, 467827,
-    467891, 467922, 467950, 467981, 468015, 468046, 468075, 468103, 468143,
-    468199, 468232, 468269, 468308, 468381, 468417, 468451, 468486, 468535,
-    468606, 468657, 468715, 468769, 468872, 468925, 468976, 469022, 469091,
-    469177, 469225, 469267, 469315, 469393, 469439, 469490, 469524, 469575,
-    469662, 469710, 469752, 469800, 469878, 469924, 469975, 470009, 470060,
-    470149, 470158, 470169, 470177, 470196, 470205, 470215, 470223, 470238,
-    470253, 470297, 470340, 470389, 470446, 470494, 470541, 470586, 470643,
-    470735, 470783, 470827, 470873, 470933, 470974, 471013, 471056, 471128,
-    471206, 471233, 471257, 471280, 471316, 471339, 471365, 471387, 471421,
-    471463, 471527, 471599, 471670, 471757, 471825, 471888, 471951, 472040,
-    472143, 472304, 472476, 472645, 472871, 473022, 473171, 473320, 473567,
-    473864, 473888, 473918, 473947, 473975, 474003, 474030, 474058, 474098,
-    474138, 474179, 474218, 474258, 474311, 474351, 474391, 474430, 474484,
-    474552, 474578, 474600, 474619, 474641, 474665, 474688, 474708, 474745,
-    474781, 474857, 474928, 474990, 475084, 475162, 475237, 475307, 475424,
-    475553, 475606, 475656, 475709, 475772, 475823, 475875, 475918, 475979,
-    476056, 476081, 476112, 476131, 476156, 476180, 476206, 476230, 476260,
-    476302, 476332, 476366, 476403, 476461, 476499, 476538, 476563, 476610,
-    476686, 476782, 476890, 476998, 477122, 477236, 477333, 477427, 477567,
-    477737, 477826, 477908, 477984, 478079, 478160, 478239, 478315, 478440,
-    478614, 478650, 478685, 478725, 478777, 478816, 478854, 478884, 478931,
-    478993, 479026, 479056, 479091, 479146, 479177, 479210, 479242, 479301,
-    479375, 479583, 479810, 480014, 480269, 480474, 480661, 480848, 481150,
-    481518, 481554, 481591, 481632, 481684, 481716, 481751, 481779, 481828,
-    481899, 481923, 481953, 481987, 482021, 482053, 482077, 482111, 482145,
-    482179, 482229, 482291, 482340, 482410, 482462, 482511, 482563, 482649,
-    482737, 482817, 482915, 483002, 483126, 483217, 483293, 483376, 483521,
-    483676, 483702, 483729, 483756, 483796, 483820, 483848, 483870, 483901,
-    483958, 483998, 484034, 484069, 484124, 484158, 484190, 484222, 484277,
-    484331, 484359, 484386, 484413, 484456, 484482, 484508, 484531, 484561,
-    484609, 484647, 484692, 484734, 484786, 484844, 484881, 484914, 484959,
-    485070, 485115, 485175, 485225, 485299, 485346, 485397, 485457, 485531,
-    485619, 485772, 485936, 486128, 486354, 486507, 486653, 486808, 487045,
-    487304, 487320, 487343, 487365, 487390, 487407, 487431, 487444, 487467,
-    487499, 487521, 487542, 487562, 487596, 487615, 487636, 487655, 487690,
-    487729, 487786, 487854, 487918, 488009, 488065, 488121, 488175, 488280,
-    488387, 488459, 488539, 488610, 488698, 488765, 488827, 488875, 488982,
-    489088, 489123, 489156, 489194, 489243, 489281, 489318, 489346, 489388,
-    489442, 489477, 489514, 489553, 489608, 489644, 489688, 489719, 489772,
-    489849, 489879, 489901, 489923, 489951, 489976, 490000, 490022, 490049,
-    490099, 490132, 490171, 490209, 490267, 490304, 490333, 490367, 490418,
-    490466, 490482, 490498, 490517, 490534, 490550, 490566, 490580, 490599,
-    490621, 490681, 490745, 490806, 490875, 490936, 490988, 491034, 491111,
-    491213, 491315, 491432, 491526, 491638, 491752, 491847, 491940, 492077,
-    492239, 492278, 492329, 492378, 492421, 492473, 492514, 492565, 492633,
-    492714, 492752, 492789, 492829, 492872, 492908, 492944, 492974, 493024,
-    493085, 493112, 493143, 493167, 493210, 493243, 493272, 493287, 493313,
-    493358, 493418, 493473, 493537, 493640, 493682, 493738, 493782, 493846,
-    493940, 493960, 493986, 494011, 494045, 494069, 494085, 494110, 494143,
-    494187, 494222, 494250, 494274, 494308, 494343, 494375, 494407, 494455,
-    494504, 494565, 494634, 494700, 494794, 494857, 494920, 494990, 495093,
-    495231, 495318, 495397, 495470, 495556, 495634, 495710, 495783, 495902,
-    496075, 496106, 496133, 496165, 496211, 496239, 496269, 496298, 496351,
-    496424, 496463, 496507, 496555, 496610, 496668, 496708, 496742, 496790,
-    496881, 497052, 497224, 497421, 497683, 497851, 498022, 498199, 498542,
-    498885, 498947, 499005, 499056, 499135, 499185, 499237, 499286, 499366,
-    499463, 499521, 499580, 499651, 499745, 499801, 499858, 499910, 499990,
-    500087, 500157, 500230, 500324, 500437, 500503, 500576, 500647, 500782,
-    500908, 500961, 501019, 501071, 501153, 501204, 501257, 501306, 501381,
-    501476, 501537, 501592, 501638, 501702, 501754, 501809, 501857, 501920,
-    502025, 502075, 502120, 502160, 502215, 502270, 502327, 502380, 502460,
-    502551, 502595, 502638, 502673, 502728, 502766, 502809, 502844, 502901,
-    502981, 503028, 503075, 503112, 503178, 503228, 503271, 503311, 503363,
-    503432, 503441, 503451, 503462, 503469, 503432, 503477, 503488, 503509,
-    503524, 503600, 503697, 503797, 503927, 504010, 504084, 504161, 504300,
-    504437, 504477, 504523, 504559, 504590, 504631, 504669, 504700, 504765,
-    504834, 504881, 504932, 504987, 505041, 505089, 505135, 505186, 505252,
-    505322, 505331, 505339, 505352, 505359, 505371, 505381, 505394, 505414,
-    505439, 505449, 505458, 505469, 505488, 505500, 505509, 505518, 505532,
-    505550, 505560, 505573, 505585, 505592, 505603, 505612, 505620, 505634,
-    505645, 505687, 505740, 505787, 505848, 505900, 505947, 505997, 506070,
-    506156, 506212, 506270, 506329, 506393, 506456, 506507, 506565, 506659,
-    506766, 506804, 506840, 506874, 506920, 506949, 506981, 507015, 507069,
-    507139, 507181, 507241, 507305, 507369, 507427, 507470, 507530, 507611,
-    507699, 507724, 507743, 507765, 507790, 507813, 507837, 507862, 507894,
-    507942, 507996, 508062, 508132, 508197, 508258, 508317, 508379, 508480,
-    508600, 508712, 508833, 508946, 509091, 509203, 509313, 509425, 509606,
-    509815, 509935, 510039, 510159, 510289, 510401, 510520, 510634, 510815,
-    510984, 511018, 511052, 511091, 511131, 511169, 511202, 511237, 511293,
-    511354, 511420, 511481, 511544, 511623, 511691, 511751, 511817, 511917,
-    512025, 512056, 512085, 512113, 512162, 512193, 512221, 512248, 512289,
-    512337, 512406, 512485, 512563, 512651, 512723, 512794, 512869, 512973,
-    513099, 513146, 513192, 513231, 513304, 513348, 513396, 513442, 513503,
-    513581, 513622, 513666, 513709, 513761, 513807, 513849, 513890, 513964,
-    514037, 514140, 514259, 514379, 514511, 514622, 514722, 514822, 515013,
-    515191, 515246, 515319, 515377, 515474, 515530, 515582, 515641, 515725,
-    515833, 515926, 516001, 516073, 516169, 516254, 516340, 516435, 516565,
-    516697, 516734, 516784, 516833, 516886, 516925, 516968, 517017, 517077,
-    517155, 517198, 517237, 517281, 517354, 517401, 517443, 517500, 517570,
-    517649, 517722, 517813, 517897, 518000, 518082, 518153, 518234, 518386,
-    518549, 518573, 518592, 518614, 518642, 518664, 518687, 518710, 518746,
-    518796, 518841, 518891, 518932, 518987, 519031, 519071, 519115, 519183,
-    519276, 519321, 519370, 519407, 519462, 519503, 519543, 519586, 519652,
-    519739, 519783, 519826, 519862, 519908, 519948, 519987, 520027, 520091,
-    520169, 520200, 520235, 520273, 520337, 520372, 520408, 520438, 520488,
-    520541, 520617, 520688, 520774, 520916, 520991, 521072, 521142, 521268,
-    521396, 521483, 521569, 521686, 521825, 521922, 522017, 522114, 522262,
-    522425, 522482, 522531, 522586, 522647, 522707, 522763, 522807, 522886,
-    522991, 523068, 523138, 523230, 523336, 523417, 523498, 523579, 523712,
-    523879, 523954, 524029, 524120, 524223, 524302, 524382, 524465, 524586,
-    524757, 524834, 524907, 524999, 525102, 525183, 525261, 525340, 525469,
-    525644, 525717, 525785, 525873, 525976, 526053, 526131, 526210, 526335,
-    526508, 526584, 526664, 526737, 526858, 526928, 526997, 527069, 527193,
-    527351, 527380, 527419, 527457, 527512, 527548, 527580, 527610, 527654,
-    527731, 527755, 527788, 527818, 527861, 527890, 527917, 527940, 527980,
-    528050, 528115, 528207, 528305, 528429, 528498, 528568, 528633, 528750,
-    528895, 529020, 529145, 529286, 529437, 529534, 529653, 529783, 529993,
-    530241, 530278, 530313, 530350, 530402, 530443, 530486, 530515, 530561,
-    530630, 530663, 530693, 530727, 530773, 530800, 530827, 530854, 530895,
-    530966, 531013, 531054, 531088, 531149, 531194, 531237, 531285, 531359,
-    531435, 531476, 531530, 531573, 531628, 531674, 531715, 531755, 531811,
-    531885, 531948, 532007, 532054, 532127, 532189, 532248, 532300, 532377,
-    532469, 532525, 532580, 532629, 532699, 532751, 532804, 532857, 532927,
-    533043, 533061, 533080, 533098, 533125, 533145, 533162, 533176, 533198,
-    533227, 533231, 533236, 533239, 533243, 533247, 533251, 533255, 533260,
-    533267, 533274, 533280, 533291, 533301, 533310, 533323, 533332, 533345,
-    237864, 94733, 533358, 533363, 237880, 237864, 237884, 533370, 237905,
-    533377, 533390, 533405, 533414, 533433, 533445, 533459, 533474, 533498,
-    533516, 533530, 533546, 533563, 533579, 533516, 533592, 533606, 533625,
-    533652, 533670, 533685, 533706, 533728, 533745, 533763, 533780, 533802,
-    237912, 237918, 533835, 533841, 237939, 237912, 237944, 533849, 237967,
-    533857, 533863, 533872, 533878, 533872, 533872, 533891, 533900, 533913,
-    533934, 533944, 533956, 533965, 533956, 533956, 533980, 533992, 534008,
-    534032, 534042, 534049, 534055, 534077, 534094, 534113, 534128, 534164,
-    534204, 534228, 534244, 534254, 534270, 534282, 534302, 534321, 534345,
-    534377, 534404, 534423, 534436, 534455, 534470, 534493, 534515, 534542,
-    534577, 534584, 533872, 533878, 533872, 534577, 534594, 534604, 534619,
-    534640, 534665, 534244, 534683, 534702, 534718, 534741, 534762, 534788,
-    534820, 534837, 534852, 534863, 534879, 534820, 534896, 534910, 534940,
-    534966, 534973, 534981, 534988, 534996, 534966, 535003, 535015, 535029,
-    535039, 535041, 335993, 535044, 535039, 535051, 533236, 535056, 535061,
-    535070, 535086, 535101, 535114, 535136, 535070, 535148, 535160, 535183,
-    535210, 535217, 535225, 535234, 535247, 535257, 535265, 44684, 535273,
-    535290, 535296, 535303, 535234, 535247, 535311, 44676, 44684, 64669,
-    535210, 535217, 535225, 535234, 535247, 535257, 535265, 44684, 535273,
-    535290, 535296, 535303, 535234, 535318, 535311, 535326, 535339, 64669,
-    535354, 535357, 535362, 535366, 535354, 535374, 535380, 535384, 535394,
-    535404, 535408, 535420, 535426, 535433, 535438, 535443, 535449, 535466,
-    535479, 535487, 535494, 535501, 535508, 535515, 535523, 535529, 535542,
-    535553, 439671, 439676, 438972, 535559, 439671, 439688, 439698, 439709,
-    535564, 439729, 439737, 439538, 535573, 439729, 439771, 439784, 439798,
-    535581, 535628, 535676, 535703, 535755, 535784, 535822, 535861, 535899,
-    535944, 535972, 536001, 536020, 536054, 536078, 536103, 536126, 536169,
-    536215, 536246, 536272, 536300, 536340, 536368, 536399, 536429, 536477,
-    536527, 536557, 536586, 536615, 536664, 536690, 536718, 536742, 536786,
-    536829, 536878, 536924, 536972, 537045, 537091, 537136, 537176, 537251,
-    537337, 537337, 537337, 537344, 537337, 537337, 537337, 537356, 537337,
-    537366, 537373, 537381, 537388, 537396, 537366, 537404, 537411, 537423,
-    537437, 537454, 537469, 537481, 537469, 537497, 537511, 537526, 537556,
-    537576, 252675, 537593, 537603, 537622, 537637, 537651, 537668, 537692,
-    537710, 537724, 537733, 537746, 537753, 537762, 537777, 537785, 537800,
-    537817, 537832, 537843, 228220, 537858, 537872, 537888, 537898, 537915,
-    537934, 537983, 538031, 538068, 538108, 538155, 538208, 538249, 538316,
-    538378, 538389, 538399, 538407, 538414, 538378, 538389, 538424, 537915,
-    538443, 538452, 538462, 538473, 538483, 538491, 538499, 538504, 538515,
-    538526, 538552, 538575, 538600, 538625, 538646, 538669, 538686, 538715,
-    538754, 538761, 538769, 538776, 538783, 538790, 538798, 538808, 538825,
-    538840, 538846, 538853, 538861, 538871, 538878, 538886, 538891, 538902,
-    538915, 538923, 538932, 538942, 538955, 538915, 538962, 538967, 538984,
-    539007, 539033, 539058, 539083, 539123, 539148, 539169, 539191, 539235,
-    539289, 539304, 539318, 539335, 539360, 539376, 539392, 539411, 539457,
-    539489, 539502, 539514, 539529, 539551, 539561, 539572, 539587, 539613,
-    264484, 539639, 539644, 539647, 264484, 539651, 539655, 539658, 539663,
-    539670, 539677, 539683, 539692, 539702, 539711, 539724, 539731, 539748,
-    539759, 539775, 539787, 539801, 539814, 539759, 539833, 423722, 539846,
-    539872, 539882, 539895, 539910, 539922, 539935, 539947, 539959, 539979,
-    540011, 540023, 540034, 540049, 540061, 540071, 540080, 540091, 540113,
-    209581, 540141, 540151, 540163, 540179, 540186, 540195, 540204, 540221,
-    540250, 540276, 540302, 540324, 540352, 540377, 540395, 540422, 540472,
-    540516, 540551, 540583, 540611, 540633, 540657, 540684, 540715, 540772,
-    540843, 540877, 540910, 540943, 540985, 541016, 541047, 541072, 541126,
-    541177, 541186, 541194, 541206, 541222, 67835, 541230, 541238, 541257,
-    541282, 541300, 541321, 541343, 541362, 541379, 541396, 541414, 541443,
-    209581, 540141, 540151, 540163, 541478, 540186, 540195, 540204, 209608,
-    541487, 541636, 541787, 541957, 542156, 542299, 542449, 542582, 542806,
-    543056, 543147, 543241, 543346, 543473, 543554, 543627, 543703, 543831,
-    544019, 544032, 544046, 544068, 544096, 544111, 544123, 544138, 544158,
-    544186, 544228, 544268, 544304, 544356, 544397, 544436, 544482, 544548,
-    544622, 544703, 544783, 544860, 544955, 545036, 545108, 545196, 545332,
-    545480, 545564, 545654, 545756, 545883, 545968, 546043, 546118, 546248,
-    546417, 546423, 546430, 546435, 546417, 546417, 546430, 546443, 546451,
-    546463, 546507, 546543, 546571, 546590, 546619, 546543, 546661, 546714,
-    546778, 546788, 546800, 546813, 546823, 546778, 546834, 546846, 546862,
-    546878, 546887, 546902, 546916, 546878, 546926, 546934, 546944, 546957,
-    546970, 71628, 546979, 546992, 71653, 547005, 547014, 547021, 547047,
-    547064, 547077, 547089, 547104, 547114, 547129, 547143, 547157, 547183,
-    547213, 547222, 547230, 547240, 547247, 547213, 547254, 547264, 547279,
-    547294, 547306, 547317, 547330, 547340, 547294, 547350, 547363, 547381,
-    547399, 547409, 547419, 547430, 547438, 547399, 547446, 547457, 547473,
-    547489, 547504, 547520, 547538, 547548, 547567, 547588, 547603, 547633,
-    343135, 343141, 547665, 547676, 547692, 547700, 547712, 547721, 547746,
-    547767, 547777, 547789, 547798, 547817, 547829, 547839, 547853, 547875,
-    547894, 547910, 547928, 547945, 547961, 547977, 547996, 548018, 548052,
-    548086, 548104, 548116, 548131, 548153, 548167, 548182, 548203, 548230,
-    272620, 548262, 548267, 548271, 548278, 548281, 272682, 272691, 272702,
-    548287, 548307, 548330, 548352, 548367, 548387, 548406, 548424, 548462,
-    388123, 548493, 548506, 388155, 388162, 388171, 548513, 388191, 243957,
-    548524, 548540, 548560, 548579, 548595, 548610, 548625, 548645, 548667,
-    548695, 548724, 548751, 548776, 548789, 548816, 548845, 548875, 548909,
-    548949, 548981, 549011, 549039, 549055, 549085, 549117, 549150, 549187,
-    549230, 549258, 549282, 549296, 549327, 549348, 549374, 549394, 549424,
-    549470, 549501, 549528, 549545, 549579, 549603, 549632, 549655, 549688,
-    549737, 549794, 549841, 549873, 549928, 549971, 550015, 550055, 550121,
-    550201, 550225, 550247, 550270, 550301, 550325, 550348, 550371, 550409,
-    550452, 550464, 550476, 550489, 550508, 550519, 550530, 550545, 550562,
-    550585, 550603, 550624, 550645, 550672, 550689, 550709, 550731, 550757,
-    550789, 550992, 551215, 551422, 551662, 551871, 552062, 552247, 552557,
-    272620, 552904, 552912, 552922, 552941, 59291, 417903, 552948, 59375,
-    552971, 552989, 553013, 553035, 553073, 553090, 553106, 553124, 553172,
-    553200, 553213, 553226, 553247, 553277, 553296, 553309, 553324, 553353,
-    553374, 553396, 553421, 553443, 553478, 553374, 553497, 553515, 553554,
-    553591, 553630, 553679, 553733, 553784, 553819, 553859, 553895, 553978,
-    554061, 554081, 554104, 554121, 554149, 554167, 554186, 554206, 554254,
-    554284, 554332, 554389, 554453, 554518, 554563, 554611, 554653, 554742,
-    554835, 554877, 554929, 554984, 555038, 555080, 555122, 555160, 555235,
-    555322, 555337, 555364, 555385, 555407, 555426, 555442, 555468, 555508,
-    555543, 555552, 555566, 555576, 555590, 555598, 555608, 555621, 555643,
-    555659, 555670, 555682, 555692, 555702, 555711, 555724, 555735, 555750,
-    555769, 555777, 555784, 555797, 555813, 555822, 555833, 555846, 555857,
-    555872, 555882, 555892, 555902, 555910, 555919, 555925, 555932, 555952,
-    555972, 555984, 555984, 555995, 556014, 556026, 556037, 556047, 556063,
-    556079, 556112, 556142, 556169, 556211, 556242, 556274, 556300, 556334,
-    556384, 556442, 556504, 556560, 556638, 556698, 556753, 556809, 556886,
-    556995, 557161, 557348, 557517, 557732, 557907, 558060, 558216, 558476,
-    558785, 558875, 558965, 559055, 559164, 559250, 559335, 559413, 559531,
-    559661, 559773, 559878, 559980, 560104, 560204, 560305, 560396, 560533,
-    560684, 560694, 560704, 560713, 560730, 560740, 560749, 560757, 560771,
-    560785, 560792, 560799, 560809, 560816, 560785, 560827, 560836, 560853,
-    560866, 560878, 560891, 560905, 560921, 560937, 560948, 560963, 560989,
-    561011, 561015, 561025, 187023, 561033, 561011, 561039, 561045, 561058,
-    561073, 561131, 561194, 561252, 561327, 561389, 561444, 561498, 561581,
-    561690, 561694, 253321, 561699, 561706, 561690, 561711, 561717, 561728,
-    561690, 561737, 561748, 561760, 561706, 561690, 561776, 561785, 561728,
-    561802, 561816, 561834, 561842, 561858, 561869, 561884, 561900, 561928,
-    561951, 561970, 561992, 562007, 562026, 562044, 562070, 562083, 562105,
-    562141, 562163, 562188, 562206, 562228, 562249, 562278, 562294, 562319,
-    562358, 562371, 562383, 562400, 562371, 562371, 562412, 562430, 562452,
-    562470, 562479, 562488, 562501, 562509, 562509, 562517, 562531, 562549,
-    562563, 562577, 562588, 562604, 562614, 562577, 562624, 562640, 562660,
-    562676, 562686, 562697, 562704, 562714, 562724, 562735, 562741, 562754,
-    562774, 562797, 562823, 562847, 562881, 562909, 562933, 562955, 562992,
-    563027, 563053, 563076, 563099, 563130, 563153, 563175, 563192, 563227,
-    563262, 563285, 563310, 563328, 563359, 563386, 563407, 563426, 563471,
-    563504, 563530, 563560, 563586, 563629, 563655, 563682, 563704, 563741,
-    563794, 563818, 563836, 563861, 563880, 563904, 563924, 563951, 564009,
-    564060, 564081, 564105, 564135, 564169, 564192, 564213, 564237, 564279,
-    564320, 564337, 564356, 564371, 564390, 564408, 564424, 564444, 564482,
-    564519, 564542, 564556, 564573, 564595, 564616, 564639, 564655, 564679,
-    564718, 564730, 564739, 564745, 564758, 564769, 564774, 564783, 564805,
-    564823, 564828, 564834, 564841, 564851, 564858, 564864, 564869, 564880,
-    564889, 564899, 564909, 564917, 564924, 564935, 564945, 564951, 564962,
-    533857, 564977, 564984, 564993, 565000, 565011, 565023, 565030, 533913,
-    565051, 565058, 565066, 565073, 565080, 440925, 565086, 565093, 565106,
-    565119, 565136, 565151, 565165, 565178, 565192, 565208, 565230, 565270,
-    565304, 565322, 565338, 565165, 565354, 565368, 565385, 565407, 565447,
-    565485, 565504, 565523, 565539, 565555, 565572, 565595, 565614, 565646,
-    565682, 565322, 565338, 565165, 565354, 565368, 565385, 565407, 565447,
-    565705, 565780, 565869, 565952, 566064, 566139, 566219, 566284, 566407,
-    566557, 566631, 566717, 566803, 566921, 566995, 567076, 567141, 567268,
-    567416, 567421, 567426, 567429, 567433, 567437, 567441, 567445, 567450,
-    567457, 567468, 567477, 567486, 567496, 567507, 567520, 567527, 567540,
-    567555, 567562, 567570, 567576, 567580, 567555, 567590, 567599, 567614,
-    567631, 567645, 567662, 567672, 567689, 567710, 567726, 567739, 567758,
-    567794, 567807, 567818, 567827, 567834, 567849, 567861, 567873, 567884,
-    567907, 567923, 567933, 567944, 567951, 567966, 567981, 347534, 567990,
-    568019, 568027, 215270, 215283, 568033, 568019, 215317, 215329, 568045,
-    568068, 568076, 568085, 568092, 568099, 568068, 568109, 568118, 568129,
-    568148, 568159, 568169, 568180, 568193, 568203, 568215, 568221, 568236,
-    568148, 568159, 568169, 568260, 568283, 568304, 568327, 568343, 568369,
-    568408, 568433, 568459, 568487, 568518, 568538, 568563, 568583, 568606,
-    568645, 568675, 568713, 568745, 568794, 568837, 568872, 568909, 568955,
-    569020, 569037, 569057, 569068, 569087, 569102, 569119, 569135, 569160,
-    569185, 569195, 569211, 569222, 569238, 569248, 569263, 569278, 569302,
-    569326, 569422, 569505, 569597, 569699, 569786, 569858, 569950, 570089,
-    570269, 570280, 570289, 570301, 570318, 570329, 570338, 570350, 570368,
-    570384, 570446, 570513, 570569, 570651, 570707, 570761, 570823, 570935,
-    571065, 571126, 571190, 571249, 571337, 571391, 571445, 571510, 571609,
-    571733, 571745, 571759, 571776, 571792, 571807, 571816, 571831, 571866,
-    571907, 571943, 571973, 572005, 572039, 572064, 572088, 572119, 572192,
-    572253, 572260, 572266, 572272, 572276, 572283, 572290, 572297, 572308,
-    572319, 572319, 572325, 572319, 572319, 572319, 572319, 572319, 572319,
-    572330, 572348, 572367, 572381, 572405, 572420, 572435, 572448, 572467,
-    572488, 572517, 572547, 572573, 572610, 572636, 572666, 572694, 572726,
-    572779, 572803, 572825, 572840, 572864, 572884, 572909, 572933, 572957,
-    572995, 573001, 573007, 573013, 573020, 573020, 573026, 573034, 573049,
-    573060, 573081, 573098, 573117, 573148, 573166, 573182, 573207, 573249,
-    573291, 573295, 573300, 573304, 573291, 573311, 573315, 573317, 573320,
-    573325, 573349, 573371, 573394, 573419, 573442, 573464, 573492, 573536,
-    573564, 573569, 573576, 573581, 573564, 573589, 573594, 573597, 573601,
-    573607, 573631, 573651, 573667, 573683, 573706, 573729, 573748, 573774,
-    573806, 573910, 574023, 574141, 574291, 574402, 574505, 574612, 574782,
-    574968, 574976, 574985, 574997, 575014, 575033, 575053, 575067, 575090,
-    575117, 575126, 575131, 575139, 575146, 575153, 575162, 575169, 575180,
-    575193, 575205, 575213, 575224, 575234, 575244, 575256, 575266, 575280,
-    64601, 64609, 575296, 64627, 64634, 64641, 64650, 64656, 64669,
-    575303, 575312, 575322, 575330, 575338, 575346, 575356, 575363, 575379,
-    575395, 575401, 575407, 575412, 575419, 575395, 575425, 575432, 575441,
-    575454, 575467, 575482, 575490, 575503, 575521, 575538, 575554, 575578,
-    575608, 575617, 575625, 575635, 575642, 575649, 575658, 575663, 575680,
-    575695, 575714, 575733, 575751, 575779, 575794, 575809, 575824, 575863,
-    575900, 575918, 575938, 575956, 575987, 576003, 576019, 576035, 576066,
-    576101, 576256, 576414, 576587, 576771, 576906, 577065, 577215, 577465,
-    577716, 577856, 577988, 578133, 578252, 578387, 578514, 578635, 578831,
-    579054, 579076, 579108, 579136, 579176, 579199, 579222, 579244, 579284,
-    579318, 579328, 575625, 579338, 579348, 579358, 579366, 579374, 579387,
-    579398, 579417, 579437, 579450, 579469, 579485, 579502, 579516, 444340,
-    579547, 579552, 579559, 579564, 579568, 579573, 579577, 579581, 579588,
-    579597, 579603, 579610, 216230, 579620, 579597, 216256, 216264, 579628,
-    579641, 579647, 579655, 579564, 579661, 579666, 579671, 579676, 579685,
-    579692, 579701, 579707, 579712, 579716, 579723, 579731, 579740, 579753,
-    335985, 335989, 579768, 579771, 579778, 579782, 579786, 579790, 579797,
-    579804, 579828, 579851, 579871, 579905, 579926, 579948, 579971, 580001,
-    580049, 580054, 580059, 580067, 580074, 580079, 580085, 580093, 580104,
-    580113, 580139, 580175, 580201, 580229, 580251, 580283, 580307, 580343,
-    580378, 580424, 580487, 580556, 580635, 580681, 580728, 580773, 580855,
-    580954, 580984, 581011, 581051, 581077, 581107, 581137, 581166, 581199,
-    581254, 581493, 581732, 581952, 582237, 582472, 582691, 582931, 583295,
-    583743, 583760, 583778, 583795, 583812, 583830, 583847, 583864, 583893,
-    583927, 584110, 584323, 584531, 584751, 584931, 585113, 585281, 585556,
-    585855, 585913, 585977, 586033, 586091, 586139, 586193, 586240, 586319,
-    586416, 586542, 586671, 586771, 586919, 587008, 587110, 587199, 587350,
-    587522, 587627, 587727, 587863, 588005, 588118, 588217, 588319, 588504,
-    588706, 588789, 588891, 588988, 589115, 589206, 589294, 589376, 589518,
-    589674, 589685, 589697, 589702, 589716, 589721, 589726, 589740, 589754,
-    589762, 589782, 589798, 373917, 589813, 589829, 589850, 589865, 589888,
-    589929, 589948, 589965, 589983, 589998, 590022, 590049, 590069, 590114,
-    590164, 590183, 590201, 590219, 590237, 590258, 590286, 590308, 590354,
-    590400, 590407, 590415, 590423, 590430, 590439, 590446, 590453, 590464,
-    590473, 590490, 590504, 62823, 590518, 590537, 590554, 590571, 590595,
-    590623, 590629, 590638, 590645, 590658, 590658, 590666, 590676, 590691,
-    590704, 590714, 590724, 590735, 590742, 590751, 590760, 590768, 590783,
-    590806, 590819, 590835, 590851, 590862, 590876, 590889, 590900, 590920,
-    590943, 590964, 590984, 254147, 591001, 591022, 591038, 591057, 591083,
-    591119, 591131, 591139, 257186, 591152, 591164, 591172, 591190, 591208,
-    591237, 591245, 270779, 270737, 591253, 591237, 591260, 591267, 591280,
-    591291, 591296, 591301, 591306, 591310, 591316, 591321, 591329, 591334,
-    591357, 591365, 591376, 591387, 591394, 591405, 591416, 591428, 591438,
-    591456, 591462, 591473, 591479, 591483, 591487, 591493, 591499, 591510,
-    591519, 591525, 591531, 591537, 591519, 591550, 591556, 591563, 591576,
-    591589, 591595, 203795, 203803, 591602, 591608, 591608, 591614, 591608,
-    591623, 591634, 591646, 591659, 591672, 591683, 591694, 591710, 591735,
-    591751, 265924, 591758, 591764, 591770, 591764, 591764, 591764, 591764,
-    591777, 591785, 374201, 591792, 591799, 591806, 591814, 591821, 591834,
-    591843, 591848, 533358, 533363, 591483, 591843, 591854, 591862, 591869,
-    591876, 591878, 591881, 591885, 591876, 591876, 591889, 591892, 591897,
-    591904, 591934, 591966, 591999, 592032, 592062, 592092, 592119, 592152,
-    592193, 592212, 592231, 592250, 592261, 592279, 592298, 592316, 592342,
-    592377, 592385, 592393, 592403, 592385, 592385, 592413, 592423, 592438,
-    592451, 592462, 592471, 592480, 592496, 592508, 592516, 592530, 592551,
-    592568, 592582, 592593, 592603, 592611, 592624, 592637, 592646, 592665,
-    592686, 592701, 592716, 592728, 592739, 592754, 592769, 592781, 592800,
+    39385, 39403, 39417, 39430, 39440, 39456, 39471, 39490, 39520,
+    39554, 39561, 39570, 39579, 39587, 39554, 39595, 39602, 39624,
+    39646, 39653, 39661, 39670, 39677, 39646, 39684, 39691, 39712,
+    39737, 39745, 39755, 39766, 39774, 39737, 39782, 39602, 39790,
+    39816, 39821, 39826, 39831, 39841, 39847, 39852, 39861, 39868,
+    39875, 39892, 39914, 39925, 39941, 39960, 39975, 39995, 40029,
+    40058, 40067, 40077, 40086, 40093, 40058, 40102, 40110, 40129,
+    40144, 40281, 40412, 40547, 40694, 40818, 40951, 41098, 41311,
+    41570, 41724, 41878, 42045, 42229, 42380, 42537, 42703, 42975,
+    43284, 43407, 43524, 43643, 43787, 43907, 44037, 44162, 44359,
+    44611, 44783, 44943, 45094, 45293, 45445, 45608, 45775, 46020,
+    46340, 46510, 46675, 46830, 47006, 47157, 47312, 47479, 47732,
+    48062, 48180, 48282, 48404, 48527, 48630, 48742, 48863, 49066,
+    49308, 49440, 49580, 49732, 49924, 50050, 50183, 50344, 50608,
+    50895, 51055, 51222, 51381, 51574, 51733, 51899, 52061, 52331,
+    52597, 52634, 52668, 52700, 52755, 52787, 52818, 52848, 52893,
+    52959, 52967, 52976, 52982, 52989, 52967, 53000, 53011, 53024,
+    53041, 53049, 53058, 53064, 53071, 53071, 53078, 53085, 53098,
+    53109, 53130, 53151, 53168, 53181, 53198, 53217, 53234, 53268,
+    53309, 53318, 53328, 53336, 53344, 53353, 53360, 53367, 53377,
+    53387, 53444, 53491, 53548, 53630, 53675, 53725, 53768, 53848,
+    53944, 53954, 53965, 53978, 53985, 53998, 54009, 54017, 54034,
+    54056, 54073, 54091, 54110, 54129, 54150, 54165, 54182, 54210,
+    54234, 54301, 54364, 54432, 54535, 54596, 54660, 54716, 54810,
+    54901, 54911, 54921, 54930, 54937, 54946, 54954, 54962, 54983,
+    55000, 55083, 55178, 55282, 55388, 55480, 55571, 55656, 55822,
+    56011, 56055, 56103, 56141, 56189, 56232, 56270, 56309, 56378,
+    56464, 56464, 56464, 56468, 56464, 56464, 56478, 56488, 56505,
+    56522, 56535, 56548, 56559, 56581, 56597, 56609, 56626, 56658,
+    56690, 56706, 56725, 56743, 56762, 56779, 56796, 56817, 56857,
+    56895, 56951, 57009, 57065, 57144, 57199, 57260, 57313, 57392,
+    57489, 57499, 57509, 57524, 57540, 57549, 57556, 57574, 57604,
+    57630, 57648, 57668, 57689, 57710, 57731, 57745, 57768, 57809,
+    57840, 57853, 57866, 56468, 57878, 57891, 57903, 57913, 57930,
+    57949, 57964, 57981, 57997, 58022, 58036, 58051, 58070, 58105,
+    58146, 58216, 58297, 58368, 58456, 58528, 58596, 58669, 58787,
+    58915, 58973, 59056, 59117, 59196, 59258, 59315, 59382, 59501,
+    59633, 59633, 59633, 59641, 59654, 59633, 59661, 59674, 59694,
+    59716, 59725, 59716, 59735, 59749, 59716, 59757, 59771, 59792,
+    59815, 59850, 59890, 59929, 59975, 60007, 60042, 60084, 60145,
+    60216, 60220, 60225, 60230, 60235, 60216, 60239, 60243, 60252,
+    60259, 60265, 60271, 60230, 60277, 60259, 60284, 60294, 60309,
+    60326, 60346, 60372, 60403, 60434, 60458, 60473, 60496, 60545,
+    60580, 60613, 60652, 60694, 60746, 60781, 60804, 60834, 60898,
+    60962, 60979, 60997, 61018, 61040, 61063, 61081, 61102, 61127,
+    61157, 61169, 61184, 61198, 61215, 61234, 61247, 61260, 61271,
+    61289, 61298, 61306, 61313, 61320, 61329, 61338, 61345, 61356,
+    61372, 61382, 61393, 61407, 61420, 61437, 61456, 61478, 61503,
+    61532, 61541, 61549, 61559, 61566, 61573, 61580, 61589, 61604,
+    61623, 61645, 61665, 61687, 61712, 61732, 61751, 61777, 61819,
+    61867, 61884, 61897, 61908, 61939, 61952, 61970, 61983, 62006,
+    62028, 62032, 62038, 62043, 62028, 62028, 62048, 62052, 62061,
+    62068, 62032, 62075, 62043, 62068, 62068, 62082, 62092, 62107,
+    62126, 62139, 62153, 62163, 62177, 62190, 62200, 62214, 62234,
+    62250, 62266, 62289, 62303, 62316, 62338, 62361, 62373, 62404,
+    62438, 62475, 62513, 62545, 62579, 62608, 62641, 62676, 62734,
+    62783, 62836, 62900, 62951, 63008, 63061, 63112, 63166, 63251,
+    63354, 63361, 63368, 63376, 63383, 63392, 63399, 63406, 63417,
+    63426, 63439, 63451, 63465, 63481, 63492, 63511, 63523, 63545,
+    63573, 63439, 63580, 63588, 63601, 63615, 63628, 63641, 63667,
+    63705, 63716, 63727, 63749, 63765, 63781, 63802, 63818, 63847,
+    63878, 63895, 63919, 63938, 63963, 63981, 63999, 64012, 64036,
+    64075, 64082, 64089, 64102, 64128, 64136, 64143, 64149, 64157,
+    64169, 64181, 64195, 64206, 64231, 64250, 64268, 64287, 64320,
+    64365, 64371, 64382, 64392, 64411, 64411, 64418, 64433, 64461,
+    64480, 64512, 64537, 64563, 64606, 64627, 64644, 64679, 64745,
+    64806, 64824, 64836, 64847, 64863, 64806, 64878, 64891, 64908,
+    64942, 64950, 64957, 64965, 64972, 64942, 64977, 64988, 65003,
+    65016, 65025, 65034, 65039, 65046, 65055, 65055, 65063, 65078,
+    65095, 65109, 65123, 65133, 65145, 65159, 65159, 65172, 65192,
+    65214, 65235, 65253, 65268, 65291, 65312, 65333, 65350, 65382,
+    65414, 65431, 65445, 65455, 65474, 65491, 65505, 65519, 65555,
+    65583, 65605, 65631, 65643, 65665, 65685, 65707, 65724, 65754,
+    65790, 65804, 65820, 65833, 65852, 65875, 65889, 65904, 65930,
+    65960, 65979, 66006, 66018, 66049, 66068, 66083, 66100, 66140,
+    66170, 66192, 66222, 66237, 66271, 66293, 66311, 66331, 66374,
+    66407, 66480, 66558, 66632, 66738, 66804, 66874, 66942, 67041,
+    67171, 67228, 67282, 67324, 67383, 67435, 67481, 67519, 67588,
+    67687, 67719, 67751, 67774, 67799, 67831, 67859, 67884, 67932,
+    67982, 68007, 68017, 68030, 68058, 68074, 68095, 68114, 68163,
+    65790, 65804, 65820, 65833, 65852, 65875, 65889, 65904, 65930,
+    68199, 68242, 68290, 68338, 68441, 68489, 68535, 68583, 68665,
+    68753, 68763, 68774, 68780, 68788, 68798, 68798, 68807, 68823,
+    68841, 68848, 68860, 68867, 68877, 68887, 68898, 68908, 68925,
+    68942, 68958, 68978, 68993, 69015, 69034, 69053, 69071, 69103,
+    69133, 69145, 69169, 69183, 69202, 69219, 69237, 69258, 69286,
+    69322, 69335, 69354, 69369, 69388, 69408, 69426, 69444, 69478,
+    69512, 69524, 69541, 69554, 69573, 69588, 69604, 69623, 69655,
+    69691, 69701, 69716, 69726, 69739, 69752, 69766, 69779, 69799,
+    69819, 69896, 69968, 70040, 70146, 70219, 70284, 70355, 70463,
+    70597, 70606, 70615, 70626, 70639, 70648, 70655, 70664, 70679,
+    70702, 70714, 70727, 70738, 70748, 70759, 70772, 70781, 70811,
+    70828, 70841, 70853, 70865, 70876, 70888, 70902, 70912, 70934,
+    70952, 70958, 70963, 70971, 70975, 70980, 70986, 70993, 71006,
+    71017, 71022, 71027, 71032, 71036, 71017, 71040, 71050, 71061,
+    71070, 71092, 71109, 71130, 71155, 71172, 71188, 71209, 71238,
+    71267, 71290, 71310, 71328, 71350, 71267, 71372, 71394, 71421,
+    71070, 71092, 71109, 71130, 71155, 71172, 71188, 71209, 71238,
+    71448, 71473, 71496, 71515, 71543, 71567, 71596, 71624, 71652,
+    71694, 71764, 71836, 71896, 71978, 72042, 72105, 72169, 72256,
+    72369, 72426, 72481, 72524, 72597, 72649, 72697, 72751, 72827,
+    72921, 72928, 72935, 72940, 72947, 72957, 72965, 72977, 72990,
+    73003, 73020, 73034, 73048, 73055, 73074, 73091, 73108, 73132,
+    73003, 73020, 73034, 73048, 73055, 73074, 73091, 73108, 73132,
+    73160, 73212, 73254, 73299, 73360, 73409, 73452, 73498, 73575,
+    73676, 73687, 73695, 73707, 73717, 73676, 73728, 73738, 73755,
+    73782, 70841, 73790, 73799, 73813, 73819, 73831, 70912, 73841,
+    73857, 73863, 73872, 73879, 73886, 73857, 73895, 73899, 73912,
+    73931, 73938, 73945, 73953, 73966, 73975, 73981, 73989, 74004,
+    74023, 74072, 74120, 74171, 74232, 74279, 74333, 74392, 74479,
+    74567, 74573, 74573, 74579, 74567, 74567, 74586, 74594, 74609,
+    74628, 74635, 74643, 74650, 74628, 74628, 74658, 74667, 74683,
+    74703, 74711, 74725, 74737, 74748, 74761, 74769, 74780, 74802,
+    74826, 74834, 74842, 74852, 74859, 74866, 74875, 74881, 74894,
+    74909, 74917, 74925, 74933, 74943, 74909, 74952, 74960, 74975,
+    75000, 75007, 75014, 75020, 75030, 75039, 75046, 75055, 75068,
+    75081, 75091, 75101, 75110, 75122, 75134, 75144, 75156, 75172,
+    75188, 75198, 75209, 75218, 75230, 75242, 75252, 75264, 75280,
+    75296, 75306, 75317, 75326, 75338, 75350, 75360, 75372, 75388,
+    75404, 75414, 75425, 75434, 75446, 75458, 75468, 75480, 75496,
+    75512, 75522, 75533, 75542, 75554, 75566, 75576, 75588, 75604,
+    75620, 75628, 75636, 75020, 75643, 75652, 75660, 75670, 75683,
+    75698, 75777, 75866, 75940, 76028, 76114, 76194, 76262, 76376,
+    76524, 76533, 76542, 76549, 76559, 76568, 76575, 76585, 76596,
+    76613, 76628, 76643, 76658, 76668, 76682, 76696, 76714, 76740,
+    76766, 76766, 76771, 76779, 76766, 76766, 76786, 76791, 76802,
+    76766, 76766, 76766, 76779, 76814, 76825, 76837, 76851, 76875,
+    76900, 76912, 76771, 76779, 76925, 76900, 76938, 76949, 76972,
+    76997, 77020, 77040, 77063, 77097, 77116, 77138, 77161, 77200,
+    77251, 77281, 77312, 77348, 77388, 77417, 77446, 77479, 77528,
+    77599, 77638, 77677, 77719, 77757, 77797, 77834, 77873, 77940,
+    78011, 78018, 78026, 78034, 78053, 78060, 78066, 78075, 78096,
+    78107, 78124, 78146, 78162, 78184, 78202, 78230, 78249, 78286,
+    78318, 78336, 78351, 78365, 78378, 78397, 78415, 78435, 78469,
+    78500, 78520, 78538, 78559, 78587, 78609, 78626, 78648, 78697,
+    78726, 78743, 78758, 78771, 78781, 78799, 78820, 78838, 78866,
+    78897, 78939, 78979, 79018, 79067, 79110, 79154, 79201, 79283,
+    79355, 79367, 79385, 79395, 79408, 79420, 79431, 79445, 79461,
+    79475, 79484, 79491, 79498, 79505, 79514, 79523, 79536, 79551,
+    79566, 79574, 79582, 79589, 79599, 79610, 79618, 79625, 79638,
+    79651, 79702, 79753, 79809, 79885, 79933, 79991, 80039, 80109,
+    80209, 80262, 80321, 80376, 80425, 80474, 80529, 80582, 80658,
+    80758, 80790, 80823, 80847, 80884, 80918, 80956, 80995, 81059,
+    81125, 81154, 81185, 81218, 81258, 81287, 81320, 81348, 81399,
+    81473, 81493, 81519, 81544, 81569, 81593, 81619, 81641, 81678,
+    81713, 81751, 81788, 81830, 81866, 81903, 81942, 81975, 82033,
+    82089, 82128, 82166, 82214, 82253, 82291, 82331, 82365, 82424,
+    82497, 82555, 82621, 82684, 82765, 82826, 82888, 82941, 83045,
+    83136, 83145, 83153, 83163, 83170, 83136, 83178, 83185, 83204,
+    83215, 83229, 83242, 83257, 83279, 83293, 83307, 83323, 83349,
+    83373, 83383, 83391, 83163, 83403, 83373, 83413, 83423, 83442,
+    83461, 83472, 83481, 83494, 83519, 83461, 83530, 83541, 83561,
+    83581, 83589, 83595, 83601, 83611, 83618, 83626, 83632, 83645,
+    83656, 83673, 83689, 83702, 83724, 83744, 83760, 83773, 83801,
+    83581, 83589, 83595, 83827, 83843, 83863, 83885, 83904, 83932,
+    83963, 83972, 83981, 83985, 83992, 84001, 84010, 84019, 84034,
+    84049, 84061, 84073, 84084, 84091, 84101, 84112, 84122, 84141,
+    84162, 84233, 84320, 84406, 84510, 84581, 84641, 84714, 84843,
+    85001, 85012, 84112, 84084, 85023, 85023, 85033, 85043, 85062,
+    85081, 85120, 85152, 85178, 85221, 85252, 85283, 85313, 85365,
+    85426, 85440, 85454, 85467, 85477, 85477, 85490, 85503, 85525,
+    85547, 85559, 85572, 85583, 85591, 85591, 85602, 85613, 85633,
+    85653, 85664, 85679, 85689, 85708, 85720, 85732, 85749, 85779,
+    85807, 85835, 85869, 85887, 85915, 85940, 85970, 85999, 86046,
+    86105, 86119, 86133, 86145, 86164, 86179, 86193, 86209, 86241,
+    86271, 86331, 86393, 86452, 86525, 86579, 86639, 86694, 86804,
+    86912, 86920, 86928, 86936, 86943, 86950, 86958, 86965, 86980,
+    86993, 87016, 87027, 87047, 87075, 87094, 87111, 87128, 87159,
+    87190, 87313, 87442, 87550, 87701, 87813, 87921, 88023, 88183,
+    88375, 87016, 88386, 88397, 88407, 88417, 88428, 88438, 88456,
+    88472, 88493, 88525, 88555, 88592, 88614, 88639, 88658, 88693,
+    88747, 88758, 88768, 88776, 88780, 88747, 88789, 88800, 88815,
+    88832, 88844, 88857, 88869, 88887, 88898, 88912, 88928, 88951,
+    88976, 88990, 89005, 89016, 89031, 89046, 89062, 89078, 89104,
+    89124, 89131, 89139, 89146, 89156, 89166, 89176, 89185, 89206,
+    89221, 89229, 89244, 89262, 89287, 89295, 89314, 89326, 89345,
+    89377, 89390, 89401, 89414, 89430, 89444, 89460, 89475, 89507,
+    89531, 89548, 89568, 89584, 89603, 89619, 89636, 89654, 89686,
+    89728, 89548, 89742, 89755, 89780, 89799, 89817, 89834, 89686,
+    89866, 89901, 89945, 89978, 90012, 90047, 90085, 90120, 90175,
+    90246, 90277, 90307, 90335, 90357, 90381, 90408, 90434, 90495,
+    90555, 90579, 90606, 90629, 90663, 90687, 90714, 90730, 90763,
+    90806, 90885, 90958, 91034, 91125, 91199, 91259, 91338, 91449,
+    91574, 91592, 91615, 91635, 91653, 91672, 91690, 91708, 91733,
+    91754, 91782, 91812, 91834, 91880, 91905, 91935, 91963, 92002,
+    92050, 92065, 92082, 92093, 92106, 92119, 92134, 92149, 92171,
+    92189, 92198, 92206, 92213, 92223, 92189, 92231, 92242, 92255,
+    92270, 92281, 92290, 92303, 92316, 92325, 92336, 92343, 92362,
+    92383, 92390, 92401, 92412, 92425, 92436, 92444, 92452, 92463,
+    92482, 92500, 92511, 92529, 92551, 92570, 92590, 92611, 92642,
+    92677, 92725, 92781, 92835, 92908, 92956, 93008, 93061, 93144,
+    93216, 93229, 93245, 93259, 93275, 93287, 93301, 93315, 93339,
+    93368, 93384, 93404, 93421, 93440, 93455, 93472, 93489, 93516,
+    93548, 93578, 93617, 93649, 93692, 93734, 93774, 93808, 93875,
+    93941, 93971, 94006, 93649, 94034, 94068, 94097, 94123, 94173,
+    94222, 94249, 94281, 94311, 94351, 94383, 94411, 94437, 94491,
+    94538, 94584, 94643, 94698, 94777, 94817, 94857, 94890, 94968,
+    95062, 95078, 93245, 93259, 95095, 95111, 93301, 95128, 95154,
+    95192, 95212, 95231, 95245, 95261, 95279, 95301, 95322, 95360,
+    95394, 95409, 95427, 95443, 95459, 95473, 95493, 95510, 95534,
+    95558, 95633, 95703, 95788, 95873, 95935, 96009, 96071, 96181,
+    96304, 96337, 96375, 96414, 96454, 96487, 96522, 96555, 96616,
+    96686, 96828, 96990, 97164, 97362, 97498, 97649, 97794, 98022,
+    98284, 98320, 98365, 98410, 98474, 98511, 98549, 98583, 98639,
+    98697, 98866, 99047, 99197, 99367, 99520, 99686, 99811, 100032,
+    100283, 100314, 100359, 100400, 100467, 100503, 100540, 100585, 100661,
+    100754, 100779, 100809, 100839, 100882, 100906, 100934, 100958, 101002,
+    101054, 101146, 101257, 101355, 101485, 101580, 101682, 101780, 101956,
+    102124, 102147, 102178, 102212, 102258, 102285, 102312, 102335, 102375,
+    102413, 102457, 102510, 102578, 102633, 102682, 102727, 102764, 102840,
+    102932, 102965, 102997, 103023, 103046, 103074, 103103, 103137, 103198,
+    103257, 103282, 103310, 103334, 103377, 103413, 103446, 103482, 103545,
+    103605, 103665, 103730, 103794, 103864, 103922, 103989, 104056, 104167,
+    104296, 92500, 104306, 104317, 104327, 104337, 104349, 104360, 104378,
+    104396, 104404, 104412, 104419, 104433, 104441, 104449, 104457, 104469,
+    104479, 104493, 104508, 104521, 104546, 104560, 104575, 104590, 104616,
+    104638, 104647, 104657, 104665, 104681, 104690, 104700, 104717, 104734,
+    104749, 104756, 104764, 104771, 104778, 104787, 104794, 104804, 104821,
+    104842, 104854, 104867, 104882, 104898, 104913, 104925, 104944, 104968,
+    104998, 105016, 105038, 105056, 105075, 105094, 105113, 105131, 105167,
+    105211, 105230, 105252, 105274, 105293, 105314, 105333, 105355, 105388,
+    105423, 105440, 105457, 105475, 105491, 105508, 105520, 105536, 105564,
+    105598, 105612, 105630, 105644, 105666, 105683, 105698, 105714, 105742,
+    105778, 105795, 105816, 105833, 105858, 105878, 105896, 105915, 105946,
+    105985, 106020, 106054, 106075, 106112, 106147, 106180, 106215, 106265,
+    106317, 106340, 106363, 106386, 106420, 106451, 106473, 106503, 106561,
+    106623, 106340, 106639, 106661, 106680, 106702, 106718, 106736, 106784,
+    106823, 106850, 106879, 106902, 106930, 106949, 106987, 107004, 107032,
+    107068, 107098, 107130, 107156, 107187, 107209, 107250, 107270, 107301,
+    107340, 107346, 107352, 107356, 107363, 107372, 107381, 107387, 107404,
+    107415, 107451, 107485, 107513, 107559, 107592, 107628, 107663, 107724,
+    107787, 107804, 107821, 107833, 107846, 107866, 107882, 107898, 107926,
+    107952, 107959, 107969, 107974, 107982, 107992, 108002, 108009, 108027,
+    108039, 108047, 108047, 108052, 108062, 108039, 108069, 108073, 108080,
+    108095, 108143, 108200, 108250, 108301, 108348, 108395, 108438, 108501,
+    108585, 108599, 108613, 108624, 108585, 108631, 108646, 108658, 108681,
+    108710, 108716, 108724, 108730, 108740, 108747, 108751, 108757, 108768,
+    108779, 108796, 108811, 108826, 108842, 108859, 108873, 108888, 108920,
+    108946, 108954, 108963, 108970, 108974, 108981, 108987, 108994, 109009,
+    109024, 109035, 109047, 109057, 109064, 109074, 109083, 109093, 109111,
+    109129, 109138, 109149, 109157, 109162, 109170, 109177, 109185, 109201,
+    109217, 109227, 109235, 109243, 109259, 109267, 109276, 109283, 109302,
+    109313, 109327, 109341, 109355, 109362, 109376, 109390, 109402, 109416,
+    109439, 109448, 109460, 109467, 109475, 109439, 109460, 109484, 109502,
+    109520, 109530, 109541, 109550, 109541, 109563, 109574, 109583, 109601,
+    109624, 109634, 109644, 109656, 109663, 109624, 109672, 109683, 109706,
+    109729, 109738, 109748, 109758, 109765, 109729, 109774, 109783, 109803,
+    109818, 109830, 109843, 109860, 109893, 109905, 109917, 109931, 109957,
+    109978, 110009, 110037, 110072, 110127, 110157, 110187, 110213, 110262,
+    110313, 110341, 110377, 110403, 110449, 110479, 110506, 110536, 110592,
+    110662, 110700, 110742, 110791, 110846, 110884, 110923, 110969, 111041,
+    111121, 111207, 111303, 111390, 111511, 111594, 111678, 111747, 111877,
+    112030, 112062, 112094, 112134, 112189, 112218, 112250, 112281, 112334,
+    112385, 112414, 112444, 112483, 112541, 112568, 112596, 112627, 112690,
+    112741, 112786, 112822, 112870, 112949, 112989, 113034, 113074, 113150,
+    113225, 113265, 113307, 113345, 113421, 113460, 113500, 113538, 113603,
+    113669, 113710, 113753, 113803, 113882, 113922, 113963, 114002, 114077,
+    114144, 114198, 114252, 114315, 114412, 114465, 114520, 114571, 114663,
+    114748, 114783, 114822, 114867, 114937, 114972, 115008, 115046, 115114,
+    115197, 115248, 115310, 115386, 115462, 115518, 115572, 115629, 115722,
+    115868, 115945, 116024, 116105, 116210, 116280, 116349, 116419, 116538,
+    116667, 116702, 116743, 116780, 116829, 116861, 116898, 116935, 116996,
+    117055, 117065, 117075, 117085, 117098, 117055, 117107, 117119, 117140,
+    117163, 117179, 117196, 117214, 117232, 117163, 117247, 117265, 117294,
+    117322, 117347, 117371, 117394, 117428, 117452, 117478, 117503, 117548,
+    117597, 117618, 117637, 117658, 117676, 117696, 117715, 117734, 117768,
+    117794, 117808, 117821, 117834, 117847, 117794, 79431, 117862, 117883,
+    117901, 117911, 117921, 109758, 117932, 117944, 117953, 117966, 109803,
+    117984, 118002, 118020, 118040, 118071, 118090, 118109, 118133, 118166,
+    118199, 118223, 118240, 118264, 118289, 118307, 118324, 118346, 118381,
+    118412, 118423, 118434, 109758, 118447, 118459, 79523, 117966, 118469,
+    118488, 118532, 118567, 118604, 118629, 118670, 118706, 118740, 118810,
+    118873, 118882, 36080, 36053, 36063, 36072, 36080, 36088, 36103,
+    118890, 118925, 118951, 118975, 119009, 119030, 119057, 119087, 119124,
+    119169, 119216, 119271, 119321, 119375, 119421, 119467, 119512, 119576,
+    119647, 119785, 119952, 120102, 120233, 120372, 120513, 120636, 120853,
+    121078, 121215, 121379, 121527, 121661, 121799, 121941, 122064, 122285,
+    122508, 122643, 122791, 122926, 123057, 123184, 121941, 123311, 122285,
+    123528, 123552, 123576, 123599, 123627, 123651, 123670, 123688, 123720,
+    63573, 123763, 123770, 123779, 64365, 63573, 123789, 123796, 123815,
+    123834, 123852, 123870, 123887, 123913, 123834, 123929, 123943, 123972,
+    124009, 124022, 124038, 124052, 124077, 124009, 124089, 124102, 124132,
+    124168, 124207, 124251, 124285, 124324, 124362, 124401, 124445, 124503,
+    64169, 124563, 124572, 124584, 124600, 64169, 124618, 124632, 124656,
+    124678, 124688, 124698, 124710, 124723, 124678, 124732, 124742, 124764,
+    124786, 124795, 124804, 124816, 124823, 124832, 124841, 124848, 124867,
+    124884, 124918, 124951, 125000, 125052, 125092, 125135, 125173, 125229,
+    125310, 125334, 125360, 125390, 125426, 125454, 125486, 125518, 125567,
+    125605, 125634, 125667, 125704, 125753, 125785, 125819, 125854, 125901,
+    125970, 126005, 126045, 126091, 126147, 126185, 126226, 126267, 126328,
+    126406, 126427, 126455, 126486, 126520, 126544, 126572, 126598, 126636,
+    126686, 126715, 126749, 126786, 126829, 126860, 126895, 126929, 126982,
+    127058, 127090, 127126, 127167, 127219, 127255, 127294, 127332, 127379,
+    127455, 127484, 127518, 127554, 127597, 127628, 127663, 127698, 127745,
+    127825, 127860, 127902, 127942, 127985, 128025, 128066, 128101, 128150,
+    128224, 128254, 128297, 128342, 128391, 128429, 128468, 128501, 128550,
+    128640, 128671, 128707, 128745, 128794, 128828, 128866, 128899, 128948,
+    129020, 129053, 129085, 129120, 129163, 129193, 129227, 129258, 129307,
+    129381, 129419, 129452, 127167, 129488, 129522, 127294, 129563, 129626,
+    129695, 129731, 129774, 129812, 129876, 129913, 129949, 129985, 130046,
+    130118, 130151, 130180, 130221, 130282, 130314, 130350, 130387, 130443,
+    130523, 130553, 130584, 130627, 130679, 130712, 130749, 130787, 130840,
+    130914, 130942, 130972, 131009, 131067, 131097, 131132, 131173, 131232,
+    131314, 131373, 131438, 131502, 131605, 131664, 131728, 131791, 131886,
+    131976, 132071, 132180, 132280, 132412, 132511, 132608, 132691, 132838,
+    132992, 133010, 133038, 133070, 133104, 133127, 133153, 133182, 133226,
+    133280, 133307, 133337, 133373, 133407, 133436, 133470, 133507, 133556,
+    133628, 133658, 133691, 133730, 133766, 133798, 133835, 133875, 133927,
+    134002, 134030, 134059, 134095, 134132, 134163, 134198, 134232, 134291,
+    134363, 134394, 134426, 134473, 134525, 134562, 134602, 134645, 134699,
+    134786, 134875, 134982, 135077, 135219, 135326, 135429, 135528, 135690,
+    135847, 135902, 135952, 136016, 136104, 136148, 136201, 136256, 136344,
+    136433, 136465, 136498, 136523, 136569, 136603, 136639, 136682, 136743,
+    136798, 136943, 137099, 137265, 137444, 137585, 137737, 137874, 138092,
+    138338, 138439, 138556, 138673, 138806, 138911, 139019, 139136, 139300,
+    139499, 139599, 139716, 139836, 139975, 140081, 140185, 140304, 140468,
+    140657, 140691, 140724, 140766, 140812, 140844, 140880, 140918, 140990,
+    141053, 141084, 141118, 141160, 141203, 141233, 141269, 141306, 141374,
+    141437, 141471, 141506, 141549, 141592, 141626, 141659, 141694, 141762,
+    141831, 141939, 142053, 142195, 142359, 142467, 142590, 142708, 142907,
+    143110, 143147, 143189, 143235, 143286, 143324, 143362, 143400, 143457,
+    143535, 143575, 143620, 143673, 143737, 143780, 143823, 143868, 143938,
+    144025, 144109, 144202, 144306, 144415, 144503, 144598, 144692, 144839,
+    144996, 145027, 145058, 145095, 145156, 145188, 145221, 145257, 145310,
+    145384, 145440, 145490, 145558, 145643, 145692, 145748, 145799, 145902,
+    146002, 146033, 146065, 146103, 146151, 146185, 146222, 146258, 146312,
+    146385, 146411, 146443, 141160, 146480, 146510, 146544, 146579, 146634,
+    146704, 146733, 146765, 141549, 146802, 146834, 141659, 146865, 146916,
+    146992, 147018, 147047, 147082, 147128, 147158, 147190, 147223, 147276,
+    147358, 147398, 147440, 147486, 147550, 147593, 147639, 147684, 147744,
+    147835, 147877, 147925, 147976, 148036, 148081, 148126, 148173, 148239,
+    148347, 148391, 148436, 148490, 148557, 148606, 148655, 148702, 148782,
+    148864, 148906, 148948, 148997, 149052, 149097, 149143, 149188, 149259,
+    149334, 149402, 149476, 149568, 149659, 149739, 149820, 149904, 150034,
+    150201, 150242, 150278, 150327, 150386, 150429, 150477, 150522, 150584,
+    150664, 150700, 150734, 150780, 150837, 150878, 150924, 150967, 151027,
+    151105, 151133, 151170, 151215, 151276, 151311, 151347, 151384, 151440,
+    151529, 151571, 151610, 151658, 151719, 151763, 151811, 151857, 151928,
+    152013, 152040, 152069, 152110, 152159, 152192, 152226, 152265, 152325,
+    152412, 152454, 152509, 152565, 152635, 152686, 152735, 152780, 152853,
+    152965, 153022, 153080, 153150, 153222, 153278, 153331, 153379, 153452,
+    153554, 153583, 153614, 153656, 153711, 153747, 153784, 153823, 153881,
+    153964, 154051, 154147, 154248, 154369, 154461, 154556, 154660, 154800,
+    154961, 154997, 155038, 155085, 155136, 155176, 155218, 155255, 155310,
+    155388, 155430, 155465, 155502, 155554, 155586, 155625, 155663, 155720,
+    155798, 155845, 155886, 155926, 155978, 156019, 156061, 156102, 156161,
+    156241, 156263, 156291, 156330, 156364, 156391, 156421, 156451, 156491,
+    156543, 156663, 156812, 156956, 157106, 157234, 157359, 157477, 157676,
+    157886, 157922, 157960, 158001, 158050, 158082, 158120, 158155, 158214,
+    158298, 158355, 158413, 158475, 158538, 158588, 158643, 158692, 158768,
+    158866, 158935, 159014, 159089, 159188, 159258, 159332, 159392, 159493,
+    159613, 159679, 159763, 159859, 159973, 160046, 160117, 160200, 160328,
+    160448, 160489, 160533, 160581, 160624, 160659, 160703, 160741, 160798,
+    160882, 160941, 160995, 161053, 161119, 161172, 161232, 161282, 161354,
+    161454, 161490, 160533, 160581, 161530, 161567, 161613, 161649, 161712,
+    161792, 161822, 161858, 161897, 161949, 161980, 162015, 162047, 162115,
+    162199, 162243, 162291, 162345, 162405, 162448, 162495, 162544, 162618,
+    162721, 162753, 162790, 162831, 162877, 162910, 162947, 162982, 163035,
+    163109, 163141, 163180, 163221, 163267, 163297, 163335, 163368, 163423,
+    163503, 163533, 163573, 163613, 163656, 163686, 163722, 163759, 163808,
+    163888, 163917, 163955, 163996, 164039, 164069, 164106, 164140, 164193,
+    164267, 164295, 164329, 164367, 164413, 164441, 164475, 164507, 164554,
+    164655, 164685, 164719, 164757, 164800, 164832, 164868, 164901, 164960,
+    165036, 165096, 165166, 165233, 165330, 165394, 165454, 165513, 165615,
+    165743, 165809, 165882, 165233, 165952, 166018, 165454, 166080, 166184,
+    166312, 166358, 166408, 166469, 166526, 166573, 166622, 166668, 166734,
+    166835, 166881, 166932, 166988, 167048, 167094, 167143, 167188, 167258,
+    167367, 167396, 167431, 167470, 167516, 167546, 167581, 167613, 167664,
+    167750, 167778, 167813, 167852, 167895, 167924, 167958, 167992, 168045,
+    168125, 168186, 168256, 168324, 168423, 168488, 168553, 168615, 168720,
+    168851, 168915, 168987, 169059, 169167, 169237, 169306, 169372, 169471,
+    169602, 169636, 169679, 169721, 169764, 169802, 169842, 169877, 169926,
+    170004, 170050, 170110, 170174, 170237, 170289, 170341, 170387, 170455,
+    170572, 170601, 170645, 170692, 170741, 170777, 170815, 170848, 170897,
+    170991, 171022, 171059, 171107, 171171, 171206, 171243, 171283, 171347,
+    171433, 171462, 171496, 171534, 171580, 171609, 171643, 171677, 171724,
+    171806, 171869, 171941, 172010, 172115, 172183, 172251, 172312, 172413,
+    172540, 172589, 172638, 172692, 172749, 172793, 172840, 172884, 172952,
+    173053, 173086, 173123, 173164, 173219, 173251, 173287, 173322, 173373,
+    173451, 173472, 173496, 173528, 173564, 173587, 173616, 173644, 173686,
+    173725, 173755, 173788, 173828, 173880, 173914, 173952, 173990, 174055,
+    173725, 174131, 174160, 173828, 173880, 173914, 173952, 173990, 174055,
+    174194, 174231, 174283, 174324, 174382, 174425, 174473, 174520, 174592,
+    174677, 174715, 174768, 174810, 174871, 174915, 174964, 175012, 175085,
+    175171, 175208, 175262, 175316, 175368, 175419, 175471, 175513, 175569,
+    175651, 175680, 175713, 175751, 175794, 175823, 175861, 175901, 175956,
+    176021, 176050, 176084, 176112, 176158, 176188, 176225, 176259, 176310,
+    176388, 176414, 176446, 176484, 176521, 176551, 176584, 176618, 176663,
+    176728, 176793, 176861, 176929, 177034, 177100, 177168, 177228, 177327,
+    177448, 177448, 177448, 177456, 177448, 177448, 177448, 177472, 177485,
+    177498, 177514, 177530, 177456, 177543, 177498, 177558, 177573, 177599,
+    177627, 177634, 177641, 177647, 177652, 177627, 177659, 177665, 177679,
+    177689, 177781, 177888, 178011, 178142, 178236, 178334, 178436, 178580,
+    178741, 178907, 179081, 179288, 179476, 179641, 179804, 179970, 180206,
+    180531, 180543, 180553, 180561, 180568, 180580, 180593, 180606, 180625,
+    180646, 180662, 180679, 180699, 180716, 180646, 180734, 180751, 180774,
+    180797, 180805, 180813, 180820, 180797, 180797, 180827, 180835, 180852,
+    180873, 180884, 180895, 180905, 180912, 180923, 180935, 180948, 180967,
+    180992, 181001, 181015, 181022, 181029, 181044, 181058, 181066, 181079,
+    181100, 181107, 181114, 181127, 181140, 181147, 181156, 181163, 181180,
+    181195, 181200, 181200, 181205, 181212, 181212, 181218, 181224, 181243,
+    181254, 181263, 181273, 181282, 181289, 181301, 181313, 181324, 181335,
+    181356, 181370, 181382, 181399, 181421, 181440, 181455, 181471, 181507,
+    181547, 181553, 181558, 181564, 181571, 181571, 181571, 181576, 181585,
+    181606, 181606, 181613, 181622, 181606, 181606, 181632, 181642, 181659,
+    181680, 181693, 181707, 181722, 181738, 181749, 181761, 181776, 181795,
+    181830, 181837, 181844, 181851, 181859, 181859, 181859, 181865, 181875,
+    181888, 181895, 181901, 181564, 181553, 181907, 181913, 181918, 181927,
+    181950, 181958, 181844, 181851, 181966, 181972, 181979, 181985, 181995,
+    182019, 182024, 182029, 182033, 182037, 182044, 22457, 22464, 182048,
+    182059, 182065, 182071, 182033, 182076, 182083, 182088, 182092, 182099,
+    182112, 182218, 182334, 182432, 182535, 182641, 182740, 182848, 183025,
+    183221, 183225, 183231, 183236, 183221, 183242, 183246, 183250, 183259,
+    183266, 183276, 183286, 183236, 183295, 183304, 183313, 183323, 183338,
+    183359, 183368, 183376, 183385, 183392, 183400, 183408, 183416, 183435,
+    183452, 183462, 183470, 183385, 183480, 183490, 183499, 183509, 183530,
+    183553, 183568, 183580, 183589, 183596, 183608, 183616, 183626, 183641,
+    183662, 183669, 183679, 183688, 183695, 183703, 183711, 183717, 183734,
+    183751, 183771, 183795, 183817, 183853, 183872, 183889, 183911, 183939,
+    183967, 183998, 184036, 184065, 184119, 184153, 184182, 184212, 184252,
+    184322, 184373, 184436, 184507, 184582, 184649, 184704, 184755, 184840,
+    184932, 184948, 184966, 184983, 185002, 185019, 185035, 185049, 185081,
+    185111, 185130, 185151, 185171, 185193, 185213, 185232, 185249, 185284,
+    185317, 185332, 185348, 185365, 185384, 185401, 185416, 185434, 185461,
+    185490, 185501, 185517, 185530, 185549, 185561, 185573, 185590, 185624,
+    185660, 185674, 185693, 185709, 185731, 185746, 185761, 185781, 185818,
+    185857, 185877, 185899, 185920, 185948, 185967, 185986, 186002, 186036,
+    186080, 186101, 186122, 186146, 186168, 186190, 186212, 186231, 186268,
+    186315, 186329, 186346, 186361, 186380, 186397, 186412, 186427, 186457,
+    186491, 186508, 186528, 186546, 186568, 186588, 186606, 186624, 186657,
+    186694, 186712, 186733, 186752, 186768, 186786, 186804, 186821, 186857,
+    186895, 186909, 186930, 186949, 186974, 186993, 187013, 187028, 187062,
+    187106, 187123, 187147, 187169, 187197, 187219, 187242, 187260, 187297,
+    187344, 187367, 187393, 187415, 187431, 187453, 187470, 187485, 187517,
+    187555, 183669, 187567, 187583, 187599, 187614, 187629, 187646, 187674,
+    187710, 187725, 187750, 187769, 187788, 187806, 187824, 187844, 187875,
+    187914, 187927, 187946, 187963, 187979, 187993, 188009, 188023, 188055,
+    188085, 188101, 188123, 188143, 188162, 188179, 188198, 188215, 188250,
+    188283, 188299, 188321, 188344, 188360, 188377, 188393, 188406, 188440,
+    188482, 188495, 188512, 188529, 188545, 188563, 188578, 188592, 188626,
+    188660, 188676, 188696, 188716, 188735, 188756, 188774, 188791, 188828,
+    188865, 188880, 188899, 188914, 188933, 188947, 188961, 188973, 189003,
+    189045, 189057, 189072, 189087, 189103, 189116, 189129, 189144, 189176,
+    189212, 189227, 189245, 189263, 189282, 189298, 189314, 189332, 189367,
+    189406, 189421, 189439, 189458, 189483, 189501, 189518, 189536, 189578,
+    189614, 189632, 189653, 189675, 189703, 189724, 189744, 189765, 189810,
+    189849, 189861, 189877, 189891, 189907, 189920, 189933, 189948, 189974,
+    190014, 190029, 190048, 190065, 190084, 190100, 190116, 190134, 190163,
+    190206, 190226, 190246, 190264, 190289, 190310, 190326, 190340, 190372,
+    190404, 190424, 190451, 190469, 190485, 190507, 190526, 190541, 190569,
+    190603, 183669, 183679, 190616, 190638, 190658, 190675, 190688, 190716,
+    190766, 190782, 190795, 190807, 190832, 190855, 190875, 190891, 190922,
+    190975, 190990, 191008, 191028, 191047, 191060, 191073, 191088, 191114,
+    191152, 191166, 191183, 191199, 191221, 191237, 191253, 191265, 191293,
+    191325, 191342, 191362, 191381, 191406, 191425, 191444, 191459, 191490,
+    191525, 191545, 191568, 191588, 191604, 191623, 191642, 191661, 191695,
+    191731, 191752, 191772, 191788, 191807, 191822, 191837, 191850, 191881,
+    191918, 191935, 191953, 191970, 191989, 192005, 192020, 192034, 192064,
+    192098, 192115, 189439, 189458, 189483, 189501, 189518, 189536, 189578,
+    192136, 192156, 192175, 192190, 192212, 192226, 192240, 192255, 192285,
+    192325, 192349, 192373, 192393, 192415, 192437, 192458, 192475, 192508,
+    192545, 192592, 192633, 192675, 192739, 192785, 192826, 192872, 192935,
+    193018, 193052, 193094, 193129, 193178, 193219, 193257, 193294, 193353,
+    193414, 193467, 193520, 193590, 193660, 193711, 193767, 193821, 193900,
+    193982, 194070, 194168, 194261, 194363, 194455, 194547, 194639, 194806,
+    194992, 195012, 195035, 195057, 195094, 195117, 195136, 195159, 195197,
+    195252, 195335, 195420, 195502, 195609, 195691, 195765, 195833, 195948,
+    196085, 196140, 196197, 196271, 196338, 196392, 196449, 196503, 196592,
+    196688, 196712, 196735, 196763, 196797, 196819, 196838, 196860, 196890,
+    196939, 197008, 197088, 197159, 197249, 197322, 197384, 197453, 197560,
+    197693, 197721, 197749, 197776, 197818, 197845, 197868, 197895, 197933,
+    197982, 198006, 198029, 198053, 198093, 198120, 198142, 198164, 198204,
+    198253, 198277, 198305, 198329, 198366, 198391, 198412, 198436, 198470,
+    198525, 198546, 198573, 198597, 198634, 198658, 198680, 198702, 198740,
+    198789, 198831, 198879, 198929, 198989, 199044, 199086, 199130, 199212,
+    199312, 199349, 199392, 199438, 199490, 199542, 199579, 199618, 199695,
+    199792, 199815, 199838, 199864, 199910, 199938, 199961, 199987, 200035,
+    200090, 200112, 200134, 200157, 200200, 200226, 200248, 200268, 200304,
+    200355, 200383, 200407, 200430, 200473, 200497, 200517, 200540, 200578,
+    200637, 200658, 200683, 200707, 200744, 200772, 200793, 200814, 200854,
+    200907, 201004, 201106, 201197, 201332, 201415, 201501, 201582, 201725,
+    201897, 190782, 190795, 201907, 201917, 201928, 201939, 201948, 201968,
+    201988, 201997, 202008, 202018, 202031, 202041, 202052, 202062, 202079,
+    202102, 202154, 202210, 202252, 202312, 202362, 202403, 202457, 202536,
+    202626, 202640, 202654, 202668, 202676, 202689, 202702, 202708, 202718,
+    202738, 202753, 202772, 202790, 202815, 202738, 202830, 202848, 202880,
+    202911, 202920, 202929, 202937, 202944, 202953, 202962, 202974, 202993,
+    203018, 203030, 203042, 203053, 203063, 203075, 203087, 203102, 203124,
+    203152, 203164, 203173, 203180, 203152, 203187, 203196, 203208, 203225,
+    203240, 203252, 203266, 203280, 203299, 203313, 203326, 203339, 203367,
+    203413, 203425, 203437, 203449, 203456, 203468, 203479, 203491, 203508,
+    203525, 203535, 203546, 203556, 203563, 203525, 183408, 203570, 183435,
+    203589, 203605, 203625, 203641, 188933, 203589, 203660, 203674, 203706,
+    203748, 203775, 203805, 203825, 203856, 203884, 203908, 203928, 203959,
+    204001, 204013, 204026, 204034, 204041, 204001, 204053, 204063, 204083,
+    204104, 204124, 204151, 204167, 204201, 204220, 204241, 204266, 204306,
+    204345, 204354, 204361, 204369, 204376, 204384, 204389, 204395, 204406,
+    204417, 204429, 204446, 204460, 204482, 204497, 204511, 204529, 204553,
+    204579, 204604, 204637, 204665, 204708, 204739, 204768, 204800, 204850,
+    204906, 204924, 204944, 204961, 204980, 205001, 205020, 205041, 205068,
+    205101, 205119, 205145, 205163, 205182, 205207, 205227, 205248, 205277,
+    205310, 205338, 205368, 205390, 205430, 205456, 205486, 205521, 205565,
+    205621, 205643, 205671, 205692, 205738, 205763, 205787, 205817, 205860,
+    205905, 205942, 205984, 206023, 206080, 206130, 206184, 206230, 206299,
+    206375, 206386, 206399, 206413, 206438, 206451, 206465, 206475, 206502,
+    206525, 183368, 206537, 206552, 206568, 206583, 206597, 206610, 183435,
+    206634, 206658, 206681, 206706, 206737, 206760, 206780, 206805, 206850,
+    206887, 206893, 206902, 206909, 206916, 206921, 206924, 206931, 206944,
+    206955, 206985, 207020, 207048, 207094, 207130, 207166, 207205, 207281,
+    207346, 207352, 207356, 207359, 207366, 207371, 207378, 207386, 207395,
+    207404, 207527, 207646, 207765, 207915, 208036, 208164, 208264, 208433,
+    208624, 208634, 208648, 208662, 208681, 208689, 208696, 208704, 208727,
+    208736, 208757, 208784, 208807, 208838, 208857, 208875, 208896, 208943,
+    208982, 209003, 209031, 209056, 209105, 209105, 209126, 209153, 209203,
+    209248, 209272, 209305, 209331, 209367, 209388, 209409, 209431, 209468,
+    209493, 209509, 209533, 209558, 209588, 209604, 209617, 209632, 209661,
+    209674, 209692, 209718, 209737, 209768, 209786, 209801, 209818, 209849,
+    209864, 209879, 209899, 209908, 209933, 209945, 209957, 209971, 209999,
+    210011, 210018, 210027, 210034, 210041, 210048, 210056, 210064, 210079,
+    210094, 210105, 210116, 210126, 210136, 210142, 210152, 210167, 210184,
+    210201, 210208, 210218, 210228, 210201, 210238, 210250, 210263, 210284,
+    210297, 210302, 210309, 210317, 210327, 210297, 210334, 210341, 210354,
+    210369, 210383, 210394, 210405, 210412, 210421, 210432, 210439, 210452,
+    210471, 210478, 210491, 210500, 210508, 210471, 210518, 210526, 210540,
+    210550, 210558, 210567, 210575, 210586, 210586, 210586, 210594, 210612,
+    210619, 210706, 210803, 210893, 210987, 211067, 211153, 211237, 211364,
+    211513, 211618, 211730, 211833, 211950, 212055, 212158, 212250, 212399,
+    212556, 212566, 212576, 212583, 212593, 212604, 212609, 212620, 212635,
+    212654, 212669, 212686, 212705, 212733, 212748, 212761, 212774, 212798,
+    212828, 212850, 212879, 212908, 212931, 212956, 212981, 213007, 213049,
+    213093, 213100, 86928, 213109, 213116, 213093, 213125, 213132, 213153,
+    213176, 213190, 213208, 213226, 213248, 213265, 213279, 213292, 213326,
+    213372, 213391, 213412, 213434, 213450, 213469, 213487, 213504, 213544,
+    213588, 213610, 213634, 213659, 213678, 213700, 213721, 213741, 213784,
+    213831, 213846, 213866, 213887, 213912, 213931, 213947, 213966, 213996,
+    214038, 214051, 214068, 214090, 214109, 214123, 214135, 214151, 214175,
+    214219, 214235, 214255, 214280, 214302, 214319, 214334, 214353, 214380,
+    214427, 214447, 214465, 214482, 214504, 214519, 214532, 214548, 214582,
+    214628, 214639, 214650, 214658, 214665, 214676, 214687, 214696, 214709,
+    214730, 214824, 214930, 215038, 215174, 215277, 215374, 215463, 215616,
+    215771, 215782, 215790, 215798, 215805, 215815, 215827, 215840, 215855,
+    215883, 215905, 215921, 215928, 215941, 215962, 215985, 216007, 216039,
+    216082, 216103, 216118, 216130, 216146, 216165, 216186, 38764, 216203,
+    216248, 216264, 216283, 216301, 216314, 216329, 216346, 216362, 216390,
+    216418, 216437, 216459, 216480, 216496, 216514, 216534, 216553, 216584,
+    216615, 216636, 216657, 216678, 216712, 216730, 216746, 216765, 216796,
+    216839, 216846, 216855, 216870, 216880, 216886, 216899, 216907, 216926,
+    216953, 217107, 217265, 217421, 217568, 217691, 217828, 217960, 218159,
+    218389, 218397, 218408, 218424, 218435, 218442, 218456, 218465, 218485,
+    218513, 218529, 218546, 218571, 218597, 218611, 218633, 218648, 218686,
+    218724, 218736, 218749, 218754, 218767, 218779, 218796, 218811, 218839,
+    218857, 219075, 219312, 219541, 219815, 220042, 220267, 220515, 220922,
+    221371, 221379, 221386, 221394, 221401, 221407, 221407, 221413, 221422,
+    221439, 221472, 221504, 221529, 221575, 221611, 221640, 221664, 221710,
+    221764, 221798, 221833, 221873, 221916, 221949, 221982, 222003, 222041,
+    222093, 222165, 222233, 222309, 222402, 222467, 222530, 222585, 222671,
+    222794, 222828, 222861, 222903, 222952, 222987, 223017, 223041, 223081,
+    223139, 223179, 223219, 223262, 223313, 223349, 223383, 223414, 223463,
+    223522, 223562, 223607, 223643, 223704, 223747, 223789, 223827, 223893,
+    223959, 223994, 224031, 224055, 224098, 224131, 224162, 224184, 224228,
+    224282, 224329, 224373, 224418, 224486, 224533, 224575, 224615, 224674,
+    224748, 224814, 224884, 224936, 224985, 225039, 225097, 225147, 225245,
+    225358, 225372, 225389, 225405, 225423, 225436, 225449, 225464, 225488,
+    225515, 225569, 225622, 225670, 225733, 225784, 225832, 225870, 225934,
+    226002, 226069, 226137, 226204, 226293, 226362, 226424, 226480, 226579,
+    226691, 226727, 226763, 226813, 226868, 226906, 226944, 226981, 227059,
+    227144, 227208, 227280, 227344, 227437, 227495, 227555, 227606, 227703,
+    183662, 227803, 227809, 227818, 104778, 227831, 227838, 227845, 227858,
+    227873, 227898, 227923, 227950, 227993, 228022, 228045, 228067, 228101,
+    228148, 228154, 228161, 228168, 228178, 228185, 228190, 228197, 228212,
+    228225, 228313, 228406, 228479, 228564, 228645, 228721, 228809, 228924,
+    229062, 229149, 229239, 229310, 229380, 229454, 229524, 229612, 229731,
+    229867, 229899, 229931, 229963, 230024, 230054, 230086, 230116, 230169,
+    230222, 230242, 230266, 230280, 230296, 230312, 230331, 230354, 230384,
+    230428, 230473, 230532, 230581, 230632, 230678, 230723, 230770, 230828,
+    230903, 230908, 39826, 230913, 230920, 230925, 230932, 230935, 230946,
+    230955, 230969, 230987, 231000, 231012, 231027, 231042, 231052, 231072,
+    231097, 231111, 231128, 231143, 231158, 231171, 231187, 231199, 231221,
+    231244, 231260, 231283, 231298, 231313, 231331, 231349, 231360, 231382,
+    231413, 231427, 231443, 231457, 231469, 231482, 231497, 231507, 231525,
+    231550, 231633, 231732, 231808, 231885, 231959, 232037, 232121, 232258,
+    232405, 232491, 232596, 232685, 232775, 232862, 232947, 233032, 233165,
+    233312, 233325, 233345, 233360, 233374, 233385, 233400, 233412, 233436,
+    233456, 181370, 181273, 181282, 181289, 233466, 181313, 181324, 233475,
+    233493, 233505, 233520, 233533, 233540, 233555, 233567, 233579, 233594,
+    233620, 233651, 233681, 233705, 233742, 233772, 233806, 233840, 233882,
+    233456, 181370, 233952, 181282, 181289, 233466, 181313, 181324, 233475,
+    233962, 233974, 233988, 234000, 234007, 234019, 234033, 234044, 234063,
+    234083, 234092, 234104, 234116, 234123, 234133, 234143, 234155, 234172,
+    234190, 234201, 234213, 234224, 234231, 234242, 234253, 234260, 234273,
+    234293, 234306, 234321, 234334, 234341, 234354, 234369, 234381, 234400,
+    233493, 233505, 234434, 233533, 233540, 233555, 233567, 233579, 233594,
+    234445, 234455, 234469, 234480, 234487, 234497, 234506, 234514, 234527,
+    234547, 234561, 234571, 234580, 234593, 234602, 234616, 234633, 234664,
+    234680, 234691, 234701, 234713, 234735, 234746, 234756, 234769, 234790,
+    234807, 234813, 234822, 234830, 234837, 234843, 234851, 234859, 234874,
+    234885, 234901, 234921, 234939, 234955, 234972, 234988, 235001, 235025,
+    235050, 235057, 235067, 234830, 235076, 235082, 235091, 235099, 235114,
+    235125, 235227, 235327, 235436, 235536, 235637, 235728, 235823, 235999,
+    236170, 236179, 236188, 236200, 236213, 236170, 236221, 236231, 236246,
+    236261, 236279, 236298, 236321, 236343, 236361, 236382, 236402, 236427,
+    236454, 236454, 236457, 236454, 236454, 236454, 236454, 236454, 236454,
+    236461, 236468, 236475, 236490, 236497, 236510, 228190, 228197, 236517,
+    236532, 236542, 236550, 236560, 236576, 236532, 236586, 236595, 236610,
+    236629, 236633, 236640, 236645, 236629, 236650, 236654, 236658, 236665,
+    236672, 236680, 236689, 236645, 236697, 236706, 236716, 236721, 236732,
+    236755, 236763, 236771, 236777, 236790, 236795, 236803, 236808, 236817,
+    236830, 236860, 236892, 236921, 236960, 236991, 237023, 237053, 237108,
+    237167, 237176, 237185, 236777, 236790, 237193, 237202, 237208, 237219,
+    237232, 237242, 237252, 237263, 237270, 237270, 237279, 237288, 237307,
+    237326, 237333, 237342, 237349, 237356, 237326, 237362, 237369, 237380,
+    237393, 237412, 237431, 237447, 237460, 237476, 237494, 237510, 237531,
+    237556, 237573, 237594, 237613, 237629, 237651, 237668, 237686, 237724,
+    237326, 237754, 237760, 237349, 237766, 237778, 237792, 237808, 237832,
+    237860, 237868, 237879, 237887, 237895, 237860, 237902, 237910, 237922,
+    237936, 237941, 237945, 237950, 206916, 237957, 237962, 237969, 237982,
+    237993, 238011, 238032, 238051, 238070, 238090, 238109, 238135, 238171,
+    238217, 238225, 238236, 238252, 238259, 238268, 238277, 238293, 238310,
+    238333, 238340, 238349, 238357, 238362, 238333, 238368, 238375, 238389,
+    238405, 238430, 238457, 238474, 238490, 238519, 238542, 238567, 238600,
+    238641, 238703, 238769, 238829, 238895, 238950, 239001, 239057, 239137,
+    239222, 239234, 239247, 239258, 239265, 239278, 239291, 239307, 239329,
+    239351, 239359, 239369, 239378, 239383, 239383, 239389, 239396, 239405,
+    239417, 239454, 239495, 239542, 239606, 239642, 239683, 239718, 239774,
+    239838, 239875, 239916, 239963, 240027, 240063, 240104, 240139, 240195,
+    240259, 240293, 240331, 240375, 240436, 240469, 240507, 240539, 240592,
+    240653, 240671, 240689, 240699, 240724, 240737, 240753, 240781, 240811,
+    240837, 240852, 240866, 240875, 240900, 240913, 240926, 240953, 240985,
+    241007, 241026, 241046, 241057, 241081, 241095, 241112, 241135, 241159,
+    241176, 241192, 241208, 241218, 241242, 241256, 241270, 241292, 241318,
+    241335, 241344, 241357, 241370, 241380, 241387, 241396, 241404, 241421,
+    241432, 241454, 241478, 241506, 241528, 241553, 241572, 241590, 241630,
+    241664, 241680, 241699, 241716, 241735, 241749, 241767, 241785, 241819,
+    241845, 241863, 241880, 241896, 241915, 241930, 241945, 241962, 241998,
+    242022, 242039, 241699, 242054, 242082, 242096, 242115, 242135, 242169,
+    242195, 242214, 241880, 242229, 242257, 242271, 242287, 242306, 242342,
+    242372, 242384, 242400, 242416, 242429, 242439, 242451, 242462, 242482,
+    242496, 242501, 242507, 242513, 242520, 242496, 242535, 242545, 242556,
+    242579, 242588, 242598, 242606, 242623, 242633, 242640, 242648, 242658,
+    242674, 242687, 242700, 242711, 242724, 242674, 242736, 242750, 242778,
+    242804, 242864, 242934, 243000, 243064, 243122, 243186, 243252, 243367,
+    243481, 243493, 243505, 243516, 243523, 243534, 243544, 243553, 243568,
+    243585, 243493, 243598, 243516, 243523, 243610, 243621, 243630, 243647,
+    243668, 243884, 244118, 244347, 244577, 244785, 245002, 245213, 245520,
+    245852, 246067, 246298, 246530, 246769, 246976, 247194, 247403, 247712,
+    248042, 248060, 248079, 248093, 248103, 248120, 248140, 248152, 248182,
+    248204, 248212, 248220, 183688, 248230, 248240, 248249, 248258, 183734,
+    248271, 248337, 248403, 248467, 248548, 248610, 248670, 248741, 248844,
+    248950, 248962, 248981, 248996, 249024, 249039, 249053, 249068, 249094,
+    249126, 249154, 249178, 249204, 249247, 249278, 249305, 249336, 249376,
+    249423, 249449, 249475, 249503, 249552, 249580, 249606, 249634, 249675,
+    249728, 249739, 249750, 201907, 249763, 249776, 249788, 249800, 201968,
+    249816, 249931, 250058, 250178, 250317, 250420, 250526, 250629, 250817,
+    250979, 250987, 250987, 250994, 250979, 251001, 250987, 251010, 251023,
+    251034, 251043, 251055, 251068, 251075, 251083, 251094, 251110, 251129,
+    251146, 251330, 251518, 251688, 251895, 252078, 252252, 252446, 252713,
+    252977, 252981, 252986, 252989, 252993, 252997, 253001, 253004, 253009,
+    253016, 253024, 253033, 253041, 253051, 253060, 253072, 253080, 253096,
+    253115, 253115, 253118, 253122, 253129, 253115, 253132, 253135, 253142,
+    253149, 253160, 253172, 253186, 253194, 253149, 253205, 253217, 253235,
+    253255, 253259, 253264, 253269, 253280, 253255, 253284, 253288, 253296,
+    253304, 253331, 253360, 253389, 253425, 253454, 253480, 253507, 253551,
+    253599, 253611, 253622, 253634, 253656, 253599, 253670, 253685, 253712,
+    253729, 253738, 253748, 253755, 253762, 253773, 253786, 253793, 253806,
+    253821, 253826, 253834, 253843, 253850, 253856, 253862, 253871, 253888,
+    253909, 253916, 253924, 251068, 253931, 253939, 253944, 253948, 253962,
+    253974, 253981, 253986, 253993, 254003, 254010, 254016, 254020, 254029,
+    254048, 254056, 254064, 254072, 254088, 254095, 54954, 254103, 208727,
+    254120, 254134, 254146, 254160, 254170, 254184, 254194, 254213, 254245,
+    254269, 254289, 254318, 254347, 254369, 254388, 254405, 254426, 254459,
+    254488, 254496, 254504, 254514, 254524, 254531, 254541, 254550, 254569,
+    254578, 254601, 254618, 254636, 254655, 254669, 254687, 254703, 254729,
+    254755, 254758, 254764, 254768, 254775, 254755, 254779, 254784, 254799,
+    254816, 254823, 253924, 254833, 254843, 254852, 254862, 254868, 254877,
+    254894, 254899, 254908, 254768, 254916, 254922, 254930, 254942, 254962,
+    254984, 254998, 255018, 255035, 255054, 255071, 255087, 255107, 255139,
+    255176, 255192, 255208, 255219, 255235, 255250, 255264, 255282, 255302,
+    255320, 255328, 255337, 255348, 255358, 255367, 255378, 255393, 255416,
+    255441, 255447, 255452, 255458, 255441, 255441, 255462, 255470, 255485,
+    255500, 255507, 255515, 255523, 255533, 255550, 255558, 255565, 255582,
+    255597, 255605, 255611, 255624, 255634, 255597, 255641, 255652, 255671,
+    255694, 255706, 255713, 255724, 255740, 255747, 255763, 255774, 255793,
+    255812, 255818, 255825, 255836, 255843, 255850, 255857, 255865, 255881,
+    255892, 255898, 255903, 255909, 255919, 255925, 255931, 255937, 255952,
+    255967, 255977, 255987, 255997, 256011, 256021, 256031, 256041, 256060,
+    256079, 256086, 256094, 256107, 256117, 256079, 256126, 256133, 256152,
+    256163, 256195, 256236, 256270, 256310, 256341, 256371, 256407, 256463,
+    256529, 256563, 256602, 256635, 256684, 256721, 256752, 256785, 256847,
+    256910, 256918, 256925, 256929, 256936, 256910, 256945, 256951, 256966,
+    256983, 257008, 257037, 257067, 257098, 257121, 257146, 257165, 257210,
+    257255, 257274, 257295, 257313, 257341, 257363, 257383, 257400, 257435,
+    257473, 257478, 257484, 257489, 257473, 257473, 257496, 257503, 257518,
+    257529, 257535, 257541, 257548, 257555, 257529, 257561, 257571, 257588,
+    257599, 257691, 257766, 257850, 257941, 258013, 258093, 258162, 258294,
+    258447, 258470, 258494, 258520, 258563, 258586, 258609, 258633, 258677,
+    258729, 258777, 258832, 258897, 258974, 259023, 259073, 259120, 259224,
+    259314, 259417, 259502, 259592, 259698, 259791, 259885, 259976, 260113,
+    260295, 260300, 260309, 260317, 260295, 260295, 260324, 260328, 260335,
+    260346, 260353, 260361, 260367, 260377, 260382, 260361, 260390, 260405,
+    260418, 260424, 260435, 260443, 260418, 260418, 260451, 260456, 260464,
+    260476, 260493, 260509, 260525, 260541, 260558, 260572, 260584, 260604,
+    260657, 260663, 260657, 260671, 260657, 260657, 260657, 260682, 260692,
+    260712, 107346, 260717, 260724, 260728, 260712, 260732, 260740, 260753,
+    260760, 260766, 260774, 260782, 260787, 260760, 260792, 260801, 260815,
+    260823, 260833, 260849, 260860, 260883, 260901, 260920, 260939, 260975,
+    261005, 261011, 261018, 261026, 261033, 261005, 261037, 261045, 261058,
+    261067, 261254, 261449, 261653, 261901, 262082, 262267, 262457, 262773,
+    263154, 263162, 263172, 263180, 263187, 263196, 263204, 263217, 263236,
+    263251, 263260, 263271, 263280, 263302, 263317, 263329, 263338, 263354,
+    263388, 263398, 263410, 263423, 263440, 263450, 263461, 263471, 263489,
+    263517, 263547, 263578, 263604, 263635, 263664, 263692, 263715, 263761,
+    263813, 263822, 263813, 263832, 263857, 263813, 263867, 263878, 263897,
+    263924, 263933, 263942, 263954, 263967, 263924, 263975, 263984, 221422,
+    263997, 264012, 264032, 264050, 264075, 264093, 264111, 264138, 264178,
+    264209, 264240, 264271, 264298, 264335, 264363, 264394, 264414, 264446,
+    264493, 264523, 264555, 264582, 264618, 264647, 264677, 264692, 264725,
+    264774, 264782, 264789, 264797, 264807, 264774, 264817, 264826, 264839,
+    264862, 264871, 264879, 264890, 264807, 264897, 264906, 264920, 264935,
+    264958, 264975, 264989, 264890, 265007, 265026, 265043, 265070, 265100,
+    265134, 265195, 265254, 265311, 265382, 265436, 265499, 265570, 265658,
+    265753, 265798, 265834, 265871, 265941, 265967, 265999, 266041, 266112,
+    266168, 266226, 266272, 266323, 266393, 266429, 266480, 266532, 266620,
+    266695, 266729, 266773, 266807, 266862, 266892, 266921, 266966, 267040,
+    267093, 267180, 267275, 267345, 267463, 267536, 267605, 267690, 267828,
+    26156, 267947, 26156, 26161, 26156, 26156, 26156, 267953, 267962,
+    267985, 267998, 267998, 26161, 268010, 268023, 26187, 268036, 268057,
+    268076, 268099, 268116, 268138, 268154, 268173, 268197, 268225, 268253,
+    268294, 268311, 268337, 263280, 268360, 268385, 268408, 263338, 268427,
+    268475, 268491, 268508, 268523, 268542, 268557, 268570, 268581, 268617,
+    268653, 268672, 268692, 268710, 268732, 268750, 268766, 268780, 268819,
+    268858, 268890, 268921, 268957, 269005, 269036, 269067, 269095, 269138,
+    269187, 269234, 269285, 269339, 269408, 269457, 269499, 269541, 269619,
+    269700, 269739, 269781, 269830, 269890, 269928, 269965, 270001, 270056,
+    270122, 270165, 270216, 270269, 270338, 270383, 270423, 270467, 270533,
+    270622, 270665, 270718, 270772, 270841, 270889, 270932, 270973, 271041,
+    271126, 271165, 271209, 271258, 271321, 271365, 271405, 271448, 271518,
+    271602, 271611, 271621, 271634, 271653, 271602, 271662, 271673, 271694,
+    271717, 271743, 271772, 271798, 271834, 271856, 271879, 271899, 271937,
+    271981, 272010, 272042, 272071, 272110, 272135, 272161, 272184, 272225,
+    272272, 272283, 272296, 272313, 272335, 272272, 272349, 272362, 271694,
+    272387, 272432, 272482, 272541, 272629, 272674, 272718, 272760, 272822,
+    272895, 272909, 272925, 272941, 272966, 272895, 272983, 272999, 273027,
+    273053, 273064, 273075, 273085, 273095, 273053, 273106, 273121, 273143,
+    273165, 273200, 273231, 273269, 273308, 273341, 273375, 273411, 273454,
+    273500, 273535, 273566, 273604, 273643, 273676, 273710, 273746, 273789,
+    273835, 273849, 273867, 273889, 273920, 273937, 273955, 273974, 274004,
+    274034, 274042, 274051, 274058, 274065, 274073, 274082, 274090, 274103,
+    274116, 274132, 274150, 274168, 274196, 274216, 274233, 274251, 274285,
+    274324, 274368, 274422, 274470, 274518, 274563, 274603, 274644, 274701,
+    274773, 274777, 274783, 274788, 274793, 274797, 274801, 274805, 274812,
+    274819, 274825, 274833, 274788, 274840, 274848, 274856, 274865, 274878,
+    274899, 274906, 274912, 274918, 274925, 274934, 274941, 274949, 274962,
+    274977, 274977, 274977, 274982, 274977, 274977, 274977, 274992, 275001,
+    274977, 274977, 274977, 274982, 274977, 274977, 274977, 274992, 275001,
+    275010, 275017, 109748, 109758, 109765, 275027, 275034, 275043, 109803,
+    275067, 275071, 275077, 275082, 275087, 275067, 275091, 275095, 275102,
+    275111, 275117, 275077, 275082, 275125, 275132, 275138, 275145, 275158,
+    275173, 275177, 275182, 275187, 275192, 275173, 275196, 275200, 275209,
+    275218, 275177, 275182, 275187, 275224, 275231, 275237, 275246, 275261,
+    275276, 275286, 275293, 275302, 275309, 275315, 275322, 275331, 275348,
+    275367, 275405, 275440, 275482, 275528, 275562, 275590, 275620, 275678,
+    275752, 275800, 275846, 275903, 275980, 276020, 276063, 276104, 276163,
+    276244, 276290, 276343, 276399, 276460, 276502, 276547, 276591, 276661,
+    276747, 276847, 276964, 277063, 277198, 277299, 277395, 277489, 277651,
+    277826, 277844, 277861, 277873, 277889, 277905, 277921, 277940, 277964,
+    277990, 277997, 278004, 278016, 278021, 278029, 278036, 278043, 278053,
+    278067, 278075, 278083, 278092, 278108, 278067, 278117, 278128, 278149,
+    278174, 278183, 278193, 278203, 278220, 278174, 278230, 278242, 278264,
+    278290, 278290, 278298, 278306, 278316, 278290, 278324, 278332, 278341,
+    278356, 278359, 278362, 278365, 278356, 278356, 278372, 278375, 278362,
+    278380, 278390, 278401, 278407, 278418, 278429, 278438, 278448, 278460,
+    278476, 278483, 278490, 278498, 278505, 278476, 278512, 278519, 278528,
+    278541, 278549, 278558, 278567, 278575, 278541, 278583, 278591, 278601,
+    278615, 278622, 278627, 278633, 278643, 278648, 278654, 278666, 278675,
+    278686, 278696, 278704, 278713, 278725, 278733, 278742, 278757, 278769,
+    278783, 278783, 278804, 278824, 278783, 278783, 278845, 278865, 278894,
+    278921, 278942, 278963, 278982, 278997, 279017, 279037, 279055, 279092,
+    279123, 279136, 279148, 279163, 279179, 279123, 279192, 279204, 279230,
+    279258, 279279, 279299, 279316, 279335, 279356, 279372, 279391, 279417,
+    279258, 279279, 279299, 279316, 279335, 279356, 279372, 279391, 279417,
+    279453, 279589, 279732, 279864, 280050, 280182, 280300, 280417, 280593,
+    280838, 280852, 280873, 280889, 280902, 280922, 280939, 280960, 280992,
+    281024, 281035, 281048, 281062, 281069, 281081, 281094, 281113, 281141,
+    281177, 281190, 281203, 281215, 281225, 281239, 281251, 281266, 281292,
+    281322, 281333, 281339, 281349, 281354, 281363, 281374, 281384, 281402,
+    281418, 281424, 281434, 281442, 281449, 281460, 281467, 281477, 281492,
+    281509, 281518, 281531, 281542, 281552, 281566, 281576, 281589, 281607,
+    281627, 281636, 281646, 281653, 281660, 281627, 281667, 281671, 281686,
+    281703, 281719, 281739, 281752, 281771, 281787, 281803, 281818, 281846,
+    281880, 281899, 281922, 281938, 281960, 281979, 281998, 282016, 282047,
+    282084, 282109, 282136, 282156, 282181, 282201, 282225, 282248, 282283,
+    282322, 282334, 282342, 282355, 282365, 282377, 282385, 282403, 282421,
+    282322, 282334, 282342, 282355, 282365, 282377, 282385, 282403, 282421,
+    253821, 253826, 253834, 282450, 282463, 253856, 282476, 253871, 282487,
+    282519, 282530, 282539, 282546, 282554, 282562, 282573, 282579, 282601,
+    282619, 282634, 282654, 282666, 282685, 282704, 282717, 282734, 282760,
+    282784, 282800, 282822, 282835, 282855, 282871, 282885, 282903, 282930,
+    282955, 282972, 282988, 283013, 283044, 283061, 283077, 283093, 283126,
+    283162, 283178, 283195, 283211, 283236, 283253, 283268, 283282, 283308,
+    283338, 283383, 283430, 283479, 283551, 283595, 283637, 283681, 283756,
+    283843, 283858, 283871, 283884, 283897, 283910, 283923, 283937, 283965,
+    283991, 284009, 284025, 284041, 284057, 284073, 284089, 284106, 284137,
+    284166, 284172, 284172, 284178, 284188, 284166, 284166, 284195, 284208,
+    284219, 284238, 284264, 284290, 284324, 284345, 284367, 284387, 284430,
+    284469, 284481, 284495, 284511, 284530, 284545, 284559, 209971, 284574,
+    284592, 284602, 284614, 284627, 284649, 284592, 284660, 284673, 284707,
+    284727, 284747, 284773, 284792, 284814, 284831, 284851, 284876, 284924,
+    284967, 284976, 284985, 284993, 285004, 285012, 285022, 285031, 285053,
+    285071, 285081, 285093, 285102, 285115, 285071, 285124, 285136, 285159,
+    285180, 285192, 285205, 285216, 285223, 285232, 285243, 285251, 285262,
+    285277, 117911, 285293, 285302, 285315, 275027, 285322, 285330, 285339,
+    285354, 285375, 285393, 285405, 285424, 285435, 285447, 285460, 285472,
+    285490, 285517, 285540, 285565, 285599, 285620, 285635, 285654, 285687,
+    285720, 285783, 285852, 285924, 286018, 286071, 286117, 286173, 286282,
+    286370, 286385, 286399, 286411, 286422, 286437, 286452, 286465, 286480,
+    286505, 286653, 286794, 286933, 287087, 287229, 287367, 287504, 287755,
+    237860, 237868, 237879, 237887, 237895, 288014, 237902, 288024, 288038,
+    237326, 237333, 288058, 237349, 237356, 288071, 237362, 237369, 288080,
+    288099, 288104, 288110, 288118, 288125, 288131, 288137, 288143, 288158,
+    65790, 65804, 65820, 65833, 65852, 65875, 65889, 65904, 65930,
+    288171, 288186, 288202, 288216, 288232, 288249, 288268, 288285, 288315,
+    288360, 288430, 288506, 288593, 288690, 288772, 288841, 288913, 289023,
+    289148, 289148, 289155, 289162, 289172, 289148, 289178, 289184, 289199,
+    289224, 289224, 289224, 289232, 289224, 289224, 289239, 289249, 289270,
+    289287, 289294, 289303, 289308, 289318, 289324, 289331, 289338, 289318,
+    289349, 289364, 289382, 289396, 289413, 289427, 289445, 289461, 289483,
+    289500, 289518, 289538, 289549, 289574, 289588, 289605, 289618, 289650,
+    289679, 289698, 289718, 289732, 289751, 289768, 289792, 289811, 289841,
+    289870, 289908, 289956, 290001, 290049, 290086, 290124, 290161, 290217,
+    290294, 290294, 290304, 290310, 290317, 290294, 290328, 290337, 290352,
+    290363, 290378, 290393, 290411, 290434, 290447, 290462, 290477, 290513,
+    290545, 290557, 290570, 290578, 290545, 290545, 290585, 290594, 290607,
+    290630, 290634, 290639, 290645, 290630, 290630, 290630, 290650, 290657,
+    290664, 290634, 290639, 290645, 290664, 290670, 290677, 290684, 290701,
+    290716, 290716, 290716, 290724, 290716, 290716, 290716, 290737, 290752,
+    290767, 290780, 290794, 290803, 290819, 290831, 290844, 290865, 290903,
+    290928, 290945, 290962, 290977, 290996, 291010, 291026, 291050, 291092,
+    291124, 291141, 291156, 291170, 291186, 291207, 291229, 291256, 291300,
+    291348, 291385, 291431, 291471, 291523, 291585, 291638, 291683, 291772,
+    291888, 291895, 291904, 291912, 291919, 291888, 291925, 291935, 291952,
+    291967, 291973, 291981, 291986, 291993, 292002, 292011, 292018, 292037,
+    292048, 292053, 292057, 292061, 292066, 292053, 292070, 292074, 292083,
+    292090, 292098, 292104, 292110, 292117, 292123, 292135, 292144, 292151,
+    292166, 292177, 292185, 292192, 292166, 292205, 292166, 292212, 292223,
+    292240, 292246, 292252, 292259, 292263, 292269, 292276, 292285, 292300,
+    292313, 292334, 292355, 292375, 292395, 292414, 292434, 292455, 292485,
+    292511, 292533, 292555, 292575, 292590, 292609, 292629, 292650, 292689,
+    292720, 292725, 292730, 292736, 292720, 292720, 292743, 292751, 292766,
+    292783, 292797, 292812, 292828, 292843, 292783, 292857, 292873, 292897,
+    292927, 292933, 292939, 292947, 292725, 292927, 292957, 292965, 292980,
+    293001, 293016, 293032, 293048, 293076, 293097, 293112, 293130, 293162,
+    293203, 293222, 293237, 293253, 293275, 293291, 293307, 293322, 293348,
+    293380, 293389, 293400, 293410, 293380, 293424, 293434, 293444, 293459,
+    293471, 293477, 293482, 293488, 293477, 293477, 293477, 293501, 293510,
+    293471, 293477, 293482, 293488, 293521, 293532, 293544, 293558, 293580,
+    293604, 293610, 293610, 293615, 293610, 293628, 293610, 293610, 293634,
+    293647, 293665, 293683, 293700, 293731, 293745, 293764, 293781, 293811,
+    293847, 293855, 293863, 293873, 293889, 293899, 293908, 293920, 293945,
+    293958, 293979, 293999, 294018, 294043, 294062, 294083, 294107, 294137,
+    294181, 294199, 294216, 294231, 294253, 294268, 294284, 294305, 294337,
+    294365, 294471, 294571, 294648, 294762, 294857, 294945, 295050, 295218,
+    295371, 295380, 295389, 293873, 295401, 295410, 295420, 293920, 295432,
+    295449, 295578, 295706, 295831, 295987, 296099, 296205, 296313, 296490,
+    296683, 296692, 296702, 296711, 296727, 296683, 296735, 296745, 296762,
+    296777, 296788, 296794, 296803, 296813, 296823, 296794, 296833, 296850,
+    296869, 296876, 296876, 296883, 296869, 296869, 296887, 296894, 237982,
+    296909, 296917, 296925, 296883, 296933, 296909, 296940, 296947, 296962,
+    296973, 296981, 296989, 296998, 297011, 296973, 297017, 297029, 297050,
+    297071, 297086, 297102, 297120, 297145, 297159, 297174, 297191, 297231,
+    297263, 297286, 297308, 297332, 297353, 297375, 297398, 297417, 297445,
+    297473, 297481, 297490, 297497, 297505, 297516, 297525, 297535, 297555,
+    297569, 297591, 297615, 297637, 297668, 297690, 297712, 297732, 297769,
+    297817, 297825, 297832, 297838, 297854, 297817, 297861, 297868, 297881,
+    297894, 297913, 297935, 297951, 297979, 297995, 298015, 298033, 298064,
+    298094, 298122, 298148, 298175, 298206, 298227, 298249, 298277, 298320,
+    298373, 298377, 298382, 298385, 298373, 298389, 298393, 298397, 298402,
+    298409, 298415, 298421, 298428, 298438, 298446, 298460, 298474, 298493,
+    298508, 298508, 298508, 298513, 298508, 298508, 298508, 298520, 298529,
+    298538, 298542, 298547, 298385, 298553, 298558, 298563, 298572, 298585,
+    298596, 298604, 298612, 234116, 298622, 298630, 234143, 234155, 298637,
+    298652, 298542, 298658, 298665, 298672, 298652, 298677, 298687, 298700,
+    298711, 298757, 298812, 298878, 298951, 298998, 299036, 299083, 299151,
+    299248, 299256, 299264, 299272, 299279, 299288, 299296, 299307, 299323,
+    299349, 299355, 299365, 254768, 299373, 299349, 299380, 299390, 299413,
+    299434, 299440, 299450, 299461, 299474, 299486, 207378, 207386, 207395,
+    299503, 299509, 299516, 299526, 299539, 299549, 299565, 299574, 299585,
+    299594, 299694, 299783, 299844, 299938, 300025, 300107, 300180, 300317,
+    300478, 300486, 300494, 300500, 300507, 300478, 300514, 300521, 300534,
+    300549, 300597, 300649, 300690, 300772, 300814, 300855, 300907, 300989,
+    301078, 301095, 301112, 301127, 301152, 301168, 301184, 301202, 301238,
+    301269, 301285, 301304, 301317, 301336, 301359, 301375, 301386, 301408,
+    301436, 301520, 301604, 301701, 301801, 301896, 301970, 302045, 302171,
+    302303, 302313, 302326, 302336, 302349, 302354, 296794, 296833, 296850,
+    302364, 302313, 302379, 302392, 302408, 302423, 302438, 302452, 302479,
+    302509, 302522, 302531, 302545, 302561, 302575, 302591, 302603, 302621,
+    302646, 302662, 302674, 302691, 302710, 302727, 302746, 302761, 302782,
+    302810, 302817, 302821, 302826, 302833, 302833, 302838, 302844, 302855,
+    302866, 302929, 302990, 303054, 303121, 303184, 303243, 303303, 303397,
+    303502, 303554, 303591, 303627, 303675, 303713, 303753, 303794, 303853,
+    303920, 303934, 303946, 303960, 303979, 304000, 304015, 304028, 304048,
+    304068, 304082, 304094, 304108, 304127, 304148, 304163, 304176, 304196,
+    239351, 281333, 278401, 304216, 239383, 239383, 304224, 304231, 239405,
+    304243, 304260, 304278, 304290, 304303, 304243, 304320, 304335, 304371,
+    237895, 304399, 304415, 304429, 304446, 304463, 304474, 304486, 304502,
+    304514, 304518, 304526, 304531, 304550, 304555, 304560, 304566, 304579,
+    304592, 304605, 304620, 304635, 304663, 304678, 304691, 304704, 304732,
+    304760, 304765, 304775, 304781, 304801, 304807, 304813, 304820, 304834,
+    304848, 304855, 304866, 304781, 304873, 304848, 304879, 304886, 304900,
+    304914, 304920, 304927, 304931, 292057, 304914, 304941, 304947, 304960,
+    304969, 304975, 29292, 304982, 304989, 304995, 305000, 305005, 305016,
+    305023, 305038, 305054, 305067, 305086, 305101, 305114, 305127, 305153,
+    305171, 305184, 305200, 305213, 305232, 305246, 305258, 305269, 305299,
+    305325, 305342, 305362, 305377, 305393, 305409, 305424, 305439, 305467,
+    305493, 305504, 305524, 305537, 305553, 305566, 305578, 305594, 305614,
+    305634, 305646, 305664, 305677, 305693, 305705, 305718, 305731, 305755,
+    305773, 305783, 305793, 305802, 305824, 305839, 305850, 305862, 305882,
+    305906, 305923, 305942, 305958, 305983, 306001, 306015, 306030, 306053,
+    306080, 306092, 306108, 306121, 306137, 306153, 306165, 306178, 306204,
+    306226, 306239, 306256, 306266, 306285, 306297, 306309, 306321, 306341,
+    306354, 306365, 306379, 306390, 306406, 306417, 306427, 306440, 306464,
+    306488, 306502, 306518, 306533, 306558, 306574, 306588, 306605, 306639,
+    306659, 306677, 306698, 306713, 306738, 306753, 306764, 306776, 306800,
+    306824, 306836, 306860, 306879, 306901, 306919, 306933, 306944, 306966,
+    307004, 307019, 34894, 307031, 307056, 307077, 307094, 307108, 307133,
+    307174, 307186, 307199, 307215, 307234, 307245, 307255, 307268, 307288,
+    307314, 307329, 307345, 307364, 307386, 307400, 307413, 307429, 307452,
+    307481, 307494, 307509, 307521, 307543, 307557, 307570, 307581, 307603,
+    307623, 307638, 307659, 307677, 307699, 307720, 307735, 307751, 307783,
+    307811, 307823, 307835, 307844, 307857, 307869, 307880, 307891, 307913,
+    307935, 307954, 307971, 307983, 308005, 308017, 308028, 308042, 308066,
+    306080, 306092, 306108, 306121, 306137, 306153, 306165, 306178, 306204,
+    308094, 308356, 308644, 308964, 309306, 309575, 309834, 310087, 310449,
+    310898, 310914, 310932, 310944, 310966, 310983, 310998, 311014, 311045,
+    311074, 311093, 311114, 311129, 311154, 311174, 311192, 311211, 311245,
+    311277, 307823, 307835, 311300, 306558, 311337, 311360, 311381, 306639,
+    311394, 311409, 311426, 311439, 311464, 311479, 311492, 311504, 311526,
+    311546, 311567, 311589, 311612, 311631, 311654, 311675, 311696, 311733,
+    311770, 311779, 34894, 311789, 311799, 311808, 311816, 311824, 311838,
+    311848, 311865, 311888, 311903, 311916, 311937, 311960, 311979, 312001,
+    312027, 312036, 295389, 312049, 312062, 312070, 295420, 312080, 312093,
+    312110, 312120, 253924, 312128, 312135, 312142, 254862, 254868, 312151,
+    312166, 312182, 312199, 312216, 312235, 312252, 312268, 312284, 312322,
+    312356, 312359, 312363, 312368, 312356, 312378, 304927, 312383, 312388,
+    312395, 312405, 312415, 312426, 312439, 312450, 312459, 312468, 312484,
+    312507, 312590, 312655, 312751, 312854, 312916, 312989, 313078, 313210,
+    313346, 313362, 313379, 313394, 313431, 313449, 313465, 313482, 313510,
+    313549, 313577, 313604, 313635, 313677, 313707, 313735, 313762, 313799,
+    313849, 313877, 313904, 313935, 313977, 314007, 314035, 314062, 314099,
+    314149, 314164, 314180, 314195, 314213, 314231, 314246, 314260, 314285,
+    314310, 314329, 314346, 314362, 314395, 314414, 314430, 314445, 314471,
+    314508, 314524, 314541, 314557, 314576, 314588, 314604, 314619, 314647,
+    314673, 314682, 314693, 314704, 314717, 314727, 314736, 314748, 314764,
+    314782, 314816, 314857, 314887, 314966, 315023, 315073, 315110, 315211,
+    315308, 315341, 315379, 315412, 315482, 315538, 315589, 315626, 315731,
+    315826, 315871, 315908, 315949, 316001, 316046, 316083, 316128, 316209,
+    316297, 316355, 316418, 316482, 316566, 316624, 316682, 316750, 316863,
+    316977, 317000, 317024, 317045, 317082, 317106, 317128, 317145, 317181,
+    317219, 317253, 317288, 317321, 317367, 317398, 317427, 317456, 317524,
+    317582, 317615, 317647, 317679, 317728, 317758, 317788, 317817, 317889,
+    317945, 317959, 317975, 317989, 318002, 318019, 318032, 318048, 318078,
+    318106, 318133, 318162, 318191, 318237, 318266, 318298, 318333, 318397,
+    318461, 318493, 318527, 318559, 318611, 318644, 318672, 318704, 318760,
+    318829, 318975, 319137, 319294, 319502, 319652, 319794, 319946, 320179,
+    320446, 320476, 320504, 320533, 320578, 320607, 320633, 320662, 320708,
+    320775, 320793, 320812, 320829, 320866, 320886, 320904, 320920, 320952,
+    320996, 321018, 321038, 321055, 321107, 321128, 321151, 321171, 321206,
+    321251, 321286, 321318, 321349, 321398, 321432, 321470, 321503, 321559,
+    321623, 321643, 321669, 321691, 321737, 321759, 321780, 321792, 321820,
+    321864, 321884, 321906, 321926, 321957, 321978, 321998, 322014, 322044,
+    322082, 322189, 322304, 322435, 322580, 322701, 322803, 322893, 323059,
+    323277, 323300, 323321, 323338, 323381, 323406, 323429, 323450, 323487,
+    323537, 323575, 323614, 323651, 323697, 323730, 323763, 323793, 323855,
+    323911, 323973, 324033, 324104, 324201, 324258, 324312, 324368, 324481,
+    324613, 324650, 324686, 324722, 324771, 324803, 324837, 324867, 324933,
+    324987, 325006, 325030, 325050, 325102, 325126, 325146, 325172, 325217,
+    325267, 325311, 325347, 325385, 325446, 325485, 325512, 325549, 325607,
+    316977, 325652, 325667, 317045, 317082, 317106, 317128, 317145, 325688,
+    325737, 325775, 325818, 325860, 325930, 325974, 326009, 326042, 326105,
+    326191, 326222, 326259, 326290, 326333, 326366, 326398, 326428, 326478,
+    326539, 326559, 326584, 326605, 326639, 326661, 326684, 326700, 326730,
+    326766, 326789, 326812, 326834, 326877, 326902, 326925, 326942, 326978,
+    327022, 327053, 327083, 327121, 327203, 327236, 327270, 327298, 327365,
+    327455, 327499, 327541, 327587, 327643, 327688, 327726, 327766, 327839,
+    327926, 327958, 328003, 328036, 328067, 328103, 328131, 328154, 328203,
+    328245, 328279, 328314, 328348, 328382, 328424, 328455, 328481, 328534,
+    328592, 328701, 328810, 328939, 329077, 329189, 329294, 329394, 329542,
+    329739, 329759, 329773, 329792, 329829, 329851, 329872, 329883, 329917,
+    329967, 330075, 330194, 330317, 330474, 330582, 330691, 330790, 330992,
+    331177, 331207, 331229, 331250, 331296, 331325, 331356, 331375, 331426,
+    331478, 331494, 331510, 331526, 331562, 331589, 331616, 331644, 331694,
+    331743, 331762, 331779, 331794, 331834, 331858, 331876, 331891, 331916,
+    331951, 331978, 332005, 332027, 332070, 332098, 332125, 332153, 332203,
+    332247, 332283, 332311, 332346, 332401, 332426, 332462, 332502, 332571,
+    332646, 332665, 332686, 332706, 332740, 332761, 332781, 332795, 332827,
+    332873, 332895, 332919, 332943, 332986, 333011, 333035, 333053, 333093,
+    333135, 333152, 333169, 333188, 333225, 333243, 333035, 333261, 333296,
+    333323, 333352, 333385, 333416, 333483, 333520, 333553, 333590, 333665,
+    333733, 333762, 333785, 333805, 333851, 333873, 333898, 333920, 333954,
+    333992, 334007, 334029, 334049, 334077, 334095, 334118, 334137, 334168,
+    334201, 334225, 334254, 334276, 334307, 334335, 334346, 334358, 334394,
+    334438, 334595, 334732, 334892, 335038, 335185, 335340, 335465, 335695,
+    335972, 335991, 336013, 336031, 336065, 336086, 336106, 336120, 336146,
+    336194, 336219, 336244, 336267, 336304, 336331, 336358, 336382, 336415,
+    336476, 336487, 336501, 336512, 336531, 336546, 336557, 336571, 336597,
+    336627, 336648, 336662, 336683, 336717, 336740, 336762, 336777, 336808,
+    336851, 336874, 336895, 336927, 336973, 336994, 337014, 337040, 337088,
+    337134, 337159, 337189, 337211, 337245, 337275, 337301, 337315, 337347,
+    337397, 337514, 337648, 337792, 337961, 338080, 338191, 338282, 338472,
+    338687, 338742, 338792, 338842, 338918, 338968, 339016, 339063, 339147,
+    339237, 339261, 339288, 339319, 339374, 339396, 339416, 339439, 339483,
+    339546, 339687, 339818, 339977, 340176, 340300, 340429, 340555, 340789,
+    341061, 341085, 341106, 341123, 341169, 341191, 341213, 341237, 341278,
+    341332, 341358, 341381, 341411, 341460, 341486, 341512, 341541, 341587,
+    341635, 341655, 341672, 341692, 341741, 341769, 341790, 341806, 341842,
+    341892, 341913, 341936, 341956, 341996, 342019, 342041, 342056, 342088,
+    342126, 342147, 342162, 342182, 342219, 342241, 342262, 342278, 342308,
+    342355, 342387, 342421, 342466, 342545, 342578, 342615, 342648, 342715,
+    342771, 342792, 342811, 342828, 342859, 342880, 342903, 342915, 342948,
+    342985, 343004, 343025, 343051, 343085, 343111, 343136, 343163, 343213,
+    343264, 343298, 343317, 343336, 343370, 343390, 343414, 343435, 343469,
+    343507, 343601, 343695, 343798, 343958, 344042, 344127, 344207, 344361,
+    344547, 344642, 344742, 344847, 345013, 345099, 345185, 345269, 345423,
+    345602, 345625, 345646, 345666, 345706, 345728, 345753, 345776, 345810,
+    345848, 345868, 345887, 345903, 345934, 345953, 345971, 345985, 346006,
+    346035, 346056, 346081, 346104, 346144, 346164, 346185, 346211, 346245,
+    346295, 346336, 346372, 346404, 346450, 346478, 346506, 346538, 346600,
+    346660, 346700, 346733, 346764, 346813, 346840, 346869, 346901, 346967,
+    347025, 347100, 347175, 347249, 347367, 347432, 347501, 347565, 347694,
+    347824, 347920, 347998, 348076, 348164, 348238, 348308, 348382, 348476,
+    348592, 348640, 348679, 348710, 348774, 348813, 348856, 348892, 348941,
+    349019, 349055, 349087, 349113, 349168, 349202, 349237, 349268, 349316,
+    349385, 349407, 349431, 349449, 349483, 349502, 349523, 349547, 349592,
+    349627, 349650, 349675, 349694, 349731, 349751, 349773, 349798, 349844,
+    349880, 349925, 349961, 349991, 350040, 350074, 350111, 350142, 350185,
+    350243, 350249, 350258, 17319, 350266, 350274, 350283, 350288, 350299,
+    350312, 350321, 350331, 350341, 350354, 350362, 350370, 350381, 350395,
+    350411, 350419, 350425, 17319, 350266, 350431, 350438, 350443, 350454,
+    350467, 350484, 350499, 350513, 350529, 350545, 350564, 350577, 350605,
+    350629, 350651, 350673, 350691, 350719, 350738, 350754, 350768, 350794,
+    350824, 350842, 350864, 350876, 350901, 350917, 350931, 350949, 350966,
+    350993, 350993, 350993, 183589, 351000, 350993, 351008, 351017, 351036,
+    351053, 351066, 351079, 351095, 351111, 351053, 351125, 351139, 351169,
+    351201, 351216, 351231, 351247, 351272, 351300, 351315, 351331, 351363,
+    351395, 351405, 351405, 351415, 351395, 351395, 351395, 351434, 351455,
+    351474, 351489, 351509, 351528, 351553, 351575, 351593, 351611, 351639,
+    351667, 351684, 351698, 351709, 351737, 351754, 351773, 351787, 351803,
+    351836, 351867, 351890, 351911, 351954, 351980, 352011, 352031, 352061,
+    352104, 352118, 352133, 352150, 352172, 352188, 352202, 352215, 352236,
+    352260, 352304, 352352, 352399, 352445, 352499, 352545, 352585, 352651,
+    352724, 352827, 352942, 353062, 353210, 353315, 353420, 353526, 353707,
+    353901, 353935, 353973, 354003, 354049, 354088, 354134, 354169, 354239,
+    354298, 354312, 354326, 354342, 354352, 354365, 354380, 354396, 354421,
+    354447, 354467, 354490, 354500, 354533, 354555, 354574, 354600, 354645,
+    354677, 354698, 354722, 354733, 354769, 354792, 354812, 354839, 354885,
+    354918, 354970, 355033, 355082, 355162, 355221, 355280, 355343, 355453,
+    355544, 355589, 355625, 355664, 355734, 355775, 355816, 355846, 355911,
+    355980, 356029, 356073, 356116, 356186, 356229, 356272, 356319, 356399,
+    356472, 356517, 356561, 356604, 356662, 356702, 356743, 356783, 356861,
+    356946, 356995, 357039, 357088, 357146, 357193, 357238, 357287, 357366,
+    357452, 357495, 357534, 357570, 357622, 357665, 357704, 357739, 357807,
+    357868, 357933, 357995, 358046, 358125, 358184, 358245, 358300, 358387,
+    358462, 358510, 358559, 358608, 358669, 358712, 358754, 358796, 358874,
+    358959, 359011, 359070, 359125, 359192, 359243, 359295, 359340, 359414,
+    359506, 359558, 359607, 359656, 359723, 359775, 359823, 359870, 359959,
+    360036, 360086, 360135, 360184, 360251, 360299, 360345, 360394, 360471,
+    360556, 360583, 360606, 360628, 360662, 360685, 360708, 360727, 360765,
+    360796, 360830, 360859, 360892, 360931, 360960, 360991, 361020, 361062,
+    361108, 361123, 361136, 361152, 361177, 361190, 361207, 361223, 361246,
+    361269, 361294, 361306, 361324, 361337, 361354, 361364, 361380, 361403,
+    361425, 361436, 361457, 361472, 361497, 361510, 361530, 361542, 361562,
+    361592, 361644, 361699, 361761, 361830, 361881, 361933, 361981, 362065,
+    362155, 362166, 362178, 17428, 362193, 362207, 362221, 362235, 362253,
+    292720, 292725, 292730, 292736, 292720, 292720, 292743, 362277, 292766,
+    362294, 362300, 362307, 362314, 362294, 362294, 362322, 362331, 362349,
+    362367, 362395, 362425, 362446, 362492, 362517, 362537, 362565, 362612,
+    362674, 362696, 362710, 361152, 362727, 362745, 362762, 362782, 362818,
+    362854, 362898, 362947, 363001, 363062, 363100, 363135, 363178, 363249,
+    363333, 363355, 363378, 363405, 363439, 363463, 363477, 363502, 363530,
+    363564, 363580, 363595, 363610, 363644, 363660, 363674, 363692, 363719,
+    363749, 363766, 363783, 363801, 363841, 363860, 363878, 363909, 363945,
+    363983, 364002, 364030, 364059, 364099, 364130, 364148, 364165, 364201,
+    364245, 364263, 364287, 364311, 364327, 364350, 364376, 364400, 364444,
+    364488, 364506, 364529, 39430, 364546, 364562, 364584, 39490, 39520,
+    39646, 364607, 364621, 364634, 364641, 364651, 364666, 39691, 39712,
+    364680, 364706, 364741, 364774, 364799, 364826, 364853, 364881, 364927,
+    364979, 364983, 364988, 364993, 364979, 364979, 364999, 365003, 365012,
+    365019, 365029, 365038, 364993, 365029, 365047, 365056, 365065, 365082,
+    365101, 365115, 365132, 365143, 365153, 365169, 365183, 365200, 365220,
+    365242, 365253, 365264, 365274, 365284, 365242, 365294, 365303, 365317,
+    365335, 365344, 365354, 365362, 365370, 365335, 365378, 365385, 365397,
+    206921, 206921, 206921, 206921, 206921, 206921, 206921, 206921, 206921,
+    365413, 365417, 365422, 365427, 365433, 365437, 365441, 365446, 365455,
+    365462, 365470, 365478, 365427, 365486, 365494, 365502, 365515, 365530,
+    312356, 312359, 256925, 365549, 365556, 365563, 365573, 365579, 203508,
+    365589, 365608, 365627, 365642, 365660, 365681, 365699, 365724, 365758,
+    365787, 365850, 365915, 365958, 366032, 366084, 366137, 366186, 366258,
+    366351, 366363, 366376, 366384, 366395, 366406, 366420, 366436, 366457,
+    366476, 366491, 366508, 366521, 366534, 366553, 366570, 366584, 366612,
+    366640, 366658, 366678, 366694, 366716, 366736, 366753, 366768, 366796,
+    366830, 366846, 366869, 366885, 366895, 366915, 366937, 366957, 366981,
+    367013, 367023, 367030, 367037, 367047, 367068, 367076, 367097, 367108,
+    367013, 367023, 367030, 367037, 367047, 367068, 367076, 367097, 367108,
+    367140, 367144, 367148, 367151, 367158, 367165, 367172, 367177, 367189,
+    367202, 367217, 367232, 367246, 367267, 367280, 367293, 367306, 367330,
+    367354, 367370, 367387, 367410, 367427, 367445, 367457, 367472, 367494,
+    367518, 367532, 367552, 367564, 367593, 367605, 367617, 367629, 367649,
+    367673, 367811, 367969, 368120, 368313, 368443, 368582, 368727, 368945,
+    369175, 369204, 369241, 369268, 369294, 369321, 369346, 369380, 369436,
+    369473, 369497, 369520, 369541, 369560, 369581, 369604, 369633, 369679,
+    369719, 369792, 369877, 369959, 370060, 370137, 370215, 370290, 370418,
+    370535, 370539, 370545, 370550, 370558, 370562, 370566, 370570, 370576,
+    370582, 370596, 370609, 370616, 370627, 370638, 370649, 370664, 370687,
+    370708, 370716, 370725, 370732, 370743, 370753, 370761, 370765, 370781,
+    370797, 370817, 370836, 370855, 370866, 370885, 370903, 370922, 370948,
+    370981, 371047, 371118, 371188, 371264, 371321, 371376, 371442, 371564,
+    371679, 371746, 371824, 371906, 371982, 372050, 372114, 372185, 372317,
+    372451, 372512, 372582, 372642, 372724, 372786, 372842, 372906, 373023,
+    373164, 373229, 373306, 373355, 373404, 373460, 373520, 373579, 373675,
+    373798, 373847, 373900, 373938, 373993, 374040, 374090, 374133, 374207,
+    374290, 374296, 374303, 374311, 374318, 374290, 374323, 374331, 374348,
+    374363, 374372, 374382, 374393, 374405, 374363, 374413, 374424, 374444,
+    374462, 374472, 374484, 374496, 374521, 374530, 374540, 374559, 374600,
+    374620, 374658, 374692, 374730, 374779, 374814, 374850, 374892, 374981,
+    375056, 375075, 375096, 375116, 375135, 375152, 375170, 375191, 375230,
+    375267, 375287, 375309, 375330, 375346, 375366, 375384, 375405, 375453,
+    375492, 375515, 375537, 375565, 375592, 375616, 375639, 375662, 375688,
+    375718, 375752, 375793, 375833, 375881, 375918, 375957, 375996, 376051,
+    376119, 376204, 376290, 376390, 376493, 376578, 376667, 376764, 376926,
+    377107, 377125, 377147, 377170, 377198, 377216, 377233, 377257, 377290,
+    377323, 377332, 377340, 377349, 377365, 377373, 377382, 377388, 377407,
+    377424, 377453, 377489, 377532, 377587, 377624, 377656, 377696, 377763,
+    377833, 377907, 377973, 378039, 378113, 378187, 378255, 378332, 378443,
+    378570, 378582, 378593, 378603, 378616, 378570, 378593, 378631, 378652,
+    378669, 378674, 378680, 378687, 378697, 378703, 378709, 378714, 378723,
+    378732, 378745, 378759, 378772, 378791, 378804, 378820, 378832, 378854,
+    378878, 378886, 378895, 378905, 299279, 378918, 378927, 378935, 378947,
+    378959, 378965, 378973, 378981, 378992, 378999, 379006, 379012, 379022,
+    379032, 379044, 379066, 379080, 379096, 379113, 379126, 379140, 379167,
+    379197, 379204, 379215, 379223, 379233, 379243, 379250, 379263, 379278,
+    379299, 379308, 379316, 379325, 379233, 379332, 379342, 379354, 379371,
+    379392, 379435, 379484, 379530, 379562, 379604, 379642, 379674, 379724,
+    379778, 379815, 379854, 379890, 379914, 379948, 379982, 380013, 380065,
+    380124, 380130, 380142, 380151, 380162, 380174, 380184, 380196, 380210,
+    380226, 380235, 380244, 380252, 380265, 380272, 380279, 109783, 380286,
+    380301, 380321, 380344, 380361, 380398, 380415, 380433, 380448, 380482,
+    380518, 380541, 380567, 380587, 380627, 380647, 380668, 380686, 380723,
+    380762, 380783, 380802, 380821, 380855, 380870, 380883, 380901, 380940,
+    380976, 380993, 381010, 381027, 381058, 381074, 381089, 381108, 381149,
+    381191, 381210, 381231, 381247, 381269, 381285, 381301, 381316, 381351,
+    381385, 381410, 381434, 381455, 381501, 381521, 381544, 381565, 381598,
+    381645, 381720, 381803, 381879, 381956, 382026, 382092, 382160, 382277,
+    382398, 382487, 382580, 382678, 382814, 382900, 382979, 383073, 383231,
+    383396, 383403, 383414, 383423, 383430, 383441, 383448, 383460, 383481,
+    383502, 383532, 383564, 383599, 383627, 383655, 383680, 383698, 383741,
+    383792, 383804, 383817, 20031, 383826, 383835, 20070, 20077, 20090,
+    383841, 383860, 383883, 383901, 383923, 383940, 383953, 383968, 383992,
+    384018, 384060, 384097, 384125, 384177, 384209, 384232, 384261, 384312,
+    384365, 384378, 384393, 384403, 384420, 384430, 384437, 384445, 384459,
+    384475, 384506, 384546, 384586, 384626, 384657, 384683, 384710, 384750,
+    384799, 384805, 384812, 384822, 384835, 384843, 384849, 384855, 384872,
+    384893, 384905, 384916, 384931, 384953, 384965, 384976, 384988, 385014,
+    74567, 74573, 74573, 385042, 74567, 74567, 385055, 385061, 257588,
+    385072, 385111, 385152, 385200, 385270, 385307, 385349, 385393, 385485,
+    385557, 385568, 385580, 385588, 385604, 385616, 385628, 385636, 385653,
+    385668, 385730, 385792, 385844, 385914, 385970, 386025, 386072, 386143,
+    386231, 386303, 386384, 386472, 386554, 386627, 386698, 386762, 386874,
+    386977, 387018, 387057, 387094, 387149, 387193, 387232, 387265, 387318,
+    387390, 387424, 387464, 387501, 387562, 387592, 387625, 387656, 387716,
+    387777, 387788, 387805, 387822, 387832, 387849, 387863, 387877, 387894,
+    387909, 387918, 387928, 387935, 387942, 387952, 387960, 387969, 387986,
+    388005, 388020, 388035, 388046, 388068, 388005, 388079, 388091, 388114,
+    388143, 388153, 388165, 79498, 388173, 388182, 388165, 388191, 388206,
+    388223, 388239, 388259, 388276, 388292, 388308, 388323, 388340, 388369,
+    388400, 388415, 388431, 388445, 388458, 388480, 388495, 388513, 388540,
+    388584, 388595, 388609, 388618, 388626, 388636, 388609, 388646, 388662,
+    388680, 388685, 388680, 388691, 388680, 388680, 388698, 388707, 388716,
+    388737, 388756, 388775, 388790, 388809, 388828, 388847, 388867, 388892,
+    388933, 388950, 388968, 388981, 389000, 389017, 389034, 389052, 389075,
+    389114, 389120, 389114, 388691, 388680, 389114, 389127, 388707, 389136,
+    389159, 389299, 389446, 389575, 389731, 389860, 389984, 390118, 390303,
+    390515, 390515, 390515, 390520, 390515, 390515, 390515, 390527, 390536,
+    390547, 390570, 390592, 390620, 390647, 390671, 390694, 390717, 390743,
+    390773, 390786, 390800, 390813, 390829, 390841, 390854, 390869, 390890,
+    390915, 390947, 390980, 391019, 391068, 391102, 391132, 391165, 391229,
+    391291, 391320, 391354, 391392, 391438, 391468, 391494, 391522, 391581,
+    391660, 391671, 391680, 391690, 391697, 391707, 391718, 391727, 391748,
+    391771, 391788, 391812, 391834, 391856, 391876, 391894, 391922, 391975,
+    392036, 392070, 392102, 392140, 392168, 392204, 392237, 392272, 392340,
+    392409, 392424, 392441, 392460, 392475, 392498, 392513, 392532, 392564,
+    392596, 392617, 392636, 392648, 392673, 392682, 392691, 392700, 392717,
+    392734, 392769, 392806, 392848, 392894, 392926, 392954, 392992, 393056,
+    393120, 393160, 393213, 393262, 393330, 393378, 393422, 393470, 393554,
+    393630, 393677, 393737, 393784, 393853, 393886, 393941, 393980, 394050,
+    394140, 394175, 394217, 394251, 394302, 394325, 394359, 394385, 394431,
+    394488, 394530, 394568, 394613, 394668, 394710, 394754, 394786, 394839,
+    394910, 394922, 394934, 394943, 394956, 394910, 394967, 394978, 394998,
+    395020, 395067, 395114, 395160, 395200, 395245, 395287, 395325, 395384,
+    395463, 395471, 395478, 395484, 395495, 395495, 395478, 395502, 395512,
+    395522, 395531, 395540, 395548, 395555, 395569, 395577, 395587, 395604,
+    395625, 395635, 395646, 395655, 395663, 395678, 395687, 395698, 395716,
+    395738, 395754, 395769, 395780, 395795, 395738, 395811, 395826, 395848,
+    395874, 395886, 395897, 395909, 395919, 395933, 395950, 395965, 395987,
+    396013, 396034, 396051, 396070, 396107, 396130, 396147, 396165, 396197,
+    396236, 396275, 396308, 396330, 396379, 396417, 396457, 396487, 396539,
+    396601, 236542, 396615, 396624, 396640, 396653, 396663, 396672, 396691,
+    396718, 396763, 396821, 396877, 396941, 396991, 397042, 397103, 397212,
+    397307, 397354, 397395, 397448, 397498, 397542, 397589, 397638, 397709,
+    397797, 397849, 397894, 397944, 398005, 398054, 398113, 398159, 398235,
+    398339, 398379, 398414, 398457, 398515, 398552, 398594, 398632, 398692,
+    398773, 398811, 398847, 398878, 398924, 398957, 398995, 399038, 399114,
+    399188, 399375, 399577, 399762, 399939, 400116, 400295, 400474, 400745,
+    401047, 401056, 401065, 401071, 401078, 401088, 401097, 401108, 401117,
+    401128, 401149, 401169, 401184, 401200, 401220, 401241, 401262, 401288,
+    401316, 401340, 401363, 401381, 401400, 401423, 401447, 401471, 401500,
+    401531, 401544, 401552, 401561, 401577, 401587, 401595, 401604, 401642,
+    401669, 401680, 401692, 401704, 401715, 401726, 401738, 401749, 401769,
+    401797, 401805, 387928, 401812, 401822, 401797, 401830, 401839, 401856,
+    401873, 401892, 401908, 401926, 401951, 401873, 401966, 401983, 402013,
+    401873, 401892, 401908, 402049, 401951, 401873, 402068, 401983, 402013,
+    402083, 402140, 402193, 402249, 402315, 402362, 402416, 402462, 402535,
+    402644, 402680, 402717, 402753, 402796, 402828, 402862, 402891, 402939,
+    403006, 403030, 403056, 403078, 403106, 403126, 403149, 403170, 403209,
+    403254, 403317, 403387, 403448, 403545, 403598, 403656, 403705, 403803,
+    403910, 403919, 260435, 403928, 403939, 403948, 403958, 403968, 403986,
+    404004, 404024, 404052, 404071, 404108, 404135, 404166, 404189, 404235,
+    404302, 404311, 404318, 404330, 404337, 404302, 404346, 404356, 404375,
+    404390, 404396, 404406, 404411, 404421, 404390, 404406, 404429, 404440,
+    404453, 404470, 404489, 404509, 404532, 404558, 404578, 404596, 404633,
+    404667, 236790, 404672, 404686, 404696, 404701, 404706, 404714, 404725,
+    404734, 404751, 404767, 404781, 404803, 404819, 404836, 404854, 404880,
+    404910, 404930, 404949, 404966, 404991, 405010, 405030, 405051, 405080,
+    405113, 405126, 405138, 405151, 405170, 405113, 405182, 405197, 405225,
+    405257, 405272, 405283, 405291, 405316, 405331, 405345, 405354, 405366,
+    405382, 405397, 405414, 405423, 405448, 405467, 405482, 405491, 405505,
+    405521, 405539, 405553, 405562, 405581, 405597, 405616, 405630, 405652,
+    405672, 405677, 405686, 405692, 405699, 405709, 405719, 405725, 405738,
+    405755, 405755, 405755, 405761, 405755, 405771, 405755, 405778, 405789,
+    405808, 405828, 405848, 405861, 405880, 405900, 405918, 405931, 405955,
+    405991, 406008, 406021, 406032, 406057, 406070, 406088, 406103, 406126,
+    406160, 406174, 406189, 406202, 406221, 406234, 406249, 406259, 406279,
+    406316, 406321, 406326, 406332, 406339, 406345, 406349, 406356, 406369,
+    406386, 406400, 406412, 406422, 406438, 406448, 406461, 406474, 406504,
+    406538, 406551, 406565, 406575, 406594, 406607, 406619, 406632, 406656,
+    406682, 406689, 406697, 406703, 406716, 406724, 406731, 406739, 406754,
+    406775, 406783, 406326, 406791, 406798, 406806, 406814, 406823, 406369,
+    406838, 406849, 406860, 284511, 406876, 406887, 406896, 406908, 406926,
+    406946, 407092, 407247, 407394, 407545, 407675, 407803, 407932, 408137,
+    408388, 408546, 408691, 408850, 409019, 409172, 409321, 409458, 409670,
+    409898, 410026, 410153, 410274, 410425, 410547, 410672, 410798, 410973,
+    411172, 411240, 411317, 411371, 411468, 411531, 411590, 411650, 411752,
+    411868, 411887, 411893, 411910, 411923, 411945, 411963, 411983, 412014,
+    412059, 412082, 412102, 412126, 412157, 412180, 412202, 412222, 412256,
+    412294, 412320, 412337, 412351, 412388, 412404, 412431, 412446, 412471,
+    412499, 412509, 412518, 412526, 412533, 412541, 412550, 412559, 412578,
+    412595, 412601, 412607, 53978, 412615, 412622, 412631, 412636, 412647,
+    412662, 412675, 412697, 412713, 412732, 412747, 412760, 412773, 412803,
+    412843, 412862, 412886, 412908, 412930, 412951, 412970, 412996, 413045,
+    413104, 413113, 413128, 413137, 413147, 413161, 413170, 412636, 413181,
+    413202, 413222, 413246, 413260, 413276, 413301, 413322, 413340, 413366,
+    413396, 413419, 413446, 413463, 413482, 413510, 413534, 413555, 413584,
+    413617, 413637, 413661, 413678, 413691, 413716, 413740, 413762, 413790,
+    413827, 413849, 413864, 413889, 413914, 413943, 413963, 413980, 414008,
+    414046, 414103, 414175, 414246, 414325, 414383, 414442, 414505, 414594,
+    414698, 414821, 414954, 415078, 415217, 415333, 415442, 415560, 415755,
+    415929, 416121, 416331, 416529, 416760, 416960, 417147, 417328, 417599,
+    417952, 417958, 417965, 53978, 417975, 417980, 417990, 417995, 418008,
+    418025, 418176, 418339, 418504, 418670, 418830, 418971, 419104, 419352,
+    419640, 419665, 419681, 419704, 419720, 419739, 419764, 419781, 419811,
+    419845, 419871, 419889, 419913, 419930, 419950, 419976, 419994, 420025,
+    420060, 420065, 420071, 420075, 420079, 420085, 420094, 420103, 420120,
+    420135, 420143, 420153, 420165, 420178, 420185, 420193, 420200, 420219,
+    420238, 420249, 420260, 420270, 420277, 420286, 420296, 420306, 420321,
+    420338, 420349, 420360, 420370, 420380, 420391, 420360, 420402, 420418,
+    420436, 420446, 420446, 420455, 420462, 420472, 420482, 420490, 420505,
+    420522, 420540, 420559, 420576, 420589, 420522, 420606, 420623, 420655,
+    420693, 420714, 420737, 420758, 420774, 420693, 420794, 420812, 420848,
+    420890, 420909, 420923, 420942, 420967, 420988, 421007, 421030, 421069,
+    421104, 421111, 421119, 183688, 421129, 421137, 183711, 421145, 421162,
+    421179, 421212, 421255, 421295, 421340, 421371, 421404, 421436, 421483,
+    421540, 421627, 421720, 421822, 421948, 422038, 422126, 422204, 422328,
+    422520, 422551, 422579, 422609, 422640, 422666, 422699, 422727, 422779,
+    422827, 422841, 422861, 422877, 422902, 422918, 422932, 422944, 422991,
+    423031, 423051, 423071, 423095, 423123, 423145, 423167, 423186, 423225,
+    423273, 423283, 423292, 423303, 423319, 423328, 423337, 423351, 423378,
+    423401, 423422, 423442, 423463, 423482, 423501, 423520, 423544, 423590,
+    423634, 423659, 423680, 423705, 423730, 423748, 423765, 423787, 423831,
+    423879, 423903, 423921, 423938, 423966, 423981, 423996, 424016, 424056,
+    424104, 424119, 424138, 424158, 424186, 424208, 424226, 424247, 424289,
+    424327, 424345, 424367, 424390, 424421, 424446, 424467, 424484, 424514,
+    424540, 424569, 424595, 424615, 424640, 424663, 424683, 424706, 424744,
+    424784, 424888, 424988, 425083, 425227, 425312, 425401, 425488, 425651,
+    425833, 425846, 425858, 425872, 425891, 425903, 424467, 424484, 424514,
+    425915, 425923, 420153, 425933, 420178, 425915, 425946, 425956, 420219,
+    425969, 425978, 425990, 425996, 426010, 425969, 426018, 426029, 426043,
+    426063, 426073, 426083, 426092, 426105, 426117, 426128, 426136, 426153,
+    426180, 54911, 426190, 426200, 54937, 426180, 426207, 54962, 54983,
+    426217, 426235, 426253, 426269, 426285, 426217, 426302, 426322, 426352,
+    426385, 426397, 426409, 426422, 426429, 426442, 426455, 426464, 426486,
+    426507, 426517, 426532, 426546, 426556, 426567, 426577, 426585, 426600,
+    426619, 426667, 426699, 426730, 426769, 426808, 426837, 426865, 426904,
+    426959, 426980, 427007, 427030, 427061, 427081, 427100, 427117, 427149,
+    427189, 427244, 427278, 427317, 427372, 427414, 427450, 427489, 427537,
+    427598, 427611, 427628, 427643, 427668, 427680, 427691, 427713, 427749,
+    426507, 427769, 427781, 427793, 427803, 426507, 427811, 427828, 427855,
+    427880, 427769, 427896, 427914, 427933, 427945, 427961, 427984, 428022,
+    428056, 428093, 428138, 428183, 428241, 428289, 428329, 428379, 428458,
+    428552, 428693, 428832, 428963, 429126, 429276, 429412, 429553, 429782,
+    430061, 430138, 430222, 430304, 430422, 430497, 430570, 430663, 430798,
+    430949, 430975, 431002, 431032, 431054, 431077, 427811, 431102, 431155,
+    431206, 431219, 431234, 431249, 431262, 431206, 431273, 431293, 431323,
+    431351, 431370, 431390, 431412, 431438, 431351, 431454, 431478, 431524,
+    431560, 431591, 431623, 431657, 431702, 431560, 431735, 431764, 431823,
+    431874, 431884, 431894, 431911, 426556, 431874, 431918, 431929, 426600,
+    431948, 431963, 431978, 432000, 432016, 432033, 432048, 432068, 432094,
+    432122, 432140, 432158, 432183, 432202, 432222, 432240, 432263, 432292,
+    432323, 432358, 432401, 432441, 432490, 432527, 432555, 432590, 432644,
+    432703, 432731, 432767, 432806, 432846, 432875, 432899, 432923, 432966,
+    433026, 433068, 433103, 433143, 433195, 433226, 433251, 433287, 433351,
+    433422, 433437, 433453, 433479, 433504, 433422, 433518, 433534, 433560,
+    433582, 433593, 433604, 433612, 433622, 433630, 420193, 420200, 433645,
+    433654, 433654, 433671, 433688, 433654, 433654, 433654, 433692, 433717,
+    433744, 433756, 433767, 433778, 433786, 433797, 433809, 433819, 433840,
+    433855, 76533, 433862, 433871, 433881, 433890, 433896, 433904, 433919,
+    433942, 433953, 433966, 433981, 434000, 434011, 434023, 434033, 434053,
+    434071, 434087, 434104, 433871, 433881, 433890, 433896, 434115, 434145,
+    434167, 434184, 434203, 434215, 434226, 434236, 434243, 434252, 434283,
+    434306, 434314, 434322, 434331, 434338, 434345, 434352, 434363, 434376,
+    434389, 434389, 434389, 434394, 434389, 434389, 434389, 434404, 434411,
+    434418, 434431, 434444, 434394, 434454, 434418, 434466, 434481, 434501,
+    434523, 434541, 434562, 434573, 434593, 434608, 434627, 434637, 434656,
+    434671, 434680, 434687, 434698, 434705, 434712, 434721, 434729, 434748,
+    434765, 434793, 434821, 434843, 434877, 434898, 434923, 434937, 434962,
+    435011, 435025, 435037, 435049, 435064, 435077, 435091, 435103, 435120,
+    435137, 435159, 435178, 435197, 435239, 435258, 435279, 435298, 435328,
+    435367, 435424, 435483, 435542, 435622, 435670, 435727, 435779, 435853,
+    435957, 435986, 436007, 436028, 436053, 436077, 436100, 436123, 436155,
+    436184, 436206, 436225, 436244, 436287, 436300, 436315, 436337, 436377,
+    436427, 436490, 436552, 436610, 436698, 436753, 436815, 436874, 436966,
+    437060, 437083, 437111, 437134, 437180, 437205, 437230, 437258, 437294,
+    437338, 437498, 437682, 437878, 438095, 438264, 438425, 438611, 438904,
+    439214, 439256, 439301, 439345, 439391, 439434, 439476, 439513, 439564,
+    439645, 439645, 439648, 439651, 439645, 439645, 439658, 439661, 439666,
+    439669, 439681, 439698, 439718, 439737, 439669, 439759, 439773, 439803,
+    439839, 440012, 440178, 440330, 440544, 440711, 440874, 441041, 441289,
+    441630, 441787, 441945, 442090, 442286, 442441, 442605, 442761, 443018,
+    443316, 443321, 443326, 443329, 443333, 443316, 443337, 443341, 443346,
+    443353, 443361, 443368, 443376, 443386, 443353, 443393, 443400, 443413,
+    443428, 443436, 63580, 443448, 443455, 443461, 443468, 443475, 443492,
+    443513, 443527, 443551, 63588, 443560, 443575, 443594, 443609, 443642,
+    443676, 443692, 443712, 443727, 443746, 443760, 443775, 443790, 443815,
+    443844, 34668, 443870, 443897, 443922, 443946, 443967, 443982, 444014,
+    444050, 444073, 444093, 444113, 444138, 444157, 444176, 444196, 444231,
+    444272, 444298, 444321, 444344, 444372, 444394, 444416, 444439, 444477,
+    444521, 444559, 444600, 444639, 444697, 444734, 444770, 444807, 444863,
+    444933, 444942, 444955, 444967, 444986, 443455, 444994, 445003, 445022,
+    445047, 445063, 445085, 445104, 445135, 445148, 445161, 445176, 445208,
+    445246, 445265, 445290, 445312, 445346, 445362, 445378, 445396, 445431,
+    445472, 445500, 445522, 445552, 445592, 445619, 445640, 445658, 445693,
+    445737, 445755, 445779, 445802, 445833, 445849, 445864, 445885, 445924,
+    445979, 445988, 445996, 237349, 446004, 237326, 446014, 446021, 446040,
+    446053, 446069, 446091, 446105, 446121, 446136, 446151, 446167, 446197,
+    446217, 446233, 446255, 446269, 446288, 446303, 446323, 446337, 446365,
+    446399, 446408, 237760, 446418, 446434, 446442, 446453, 237369, 288080,
+    446462, 446480, 446505, 446530, 446564, 446580, 446600, 446618, 446643,
+    446680, 446692, 446705, 446714, 446733, 446744, 446758, 446770, 446784,
+    446806, 446814, 446823, 446836, 446843, 446851, 446860, 446866, 446877,
+    446894, 446912, 446926, 446942, 446955, 446971, 446982, 446999, 447022,
+    447049, 447065, 447088, 447104, 447120, 447139, 447151, 447173, 447213,
+    447243, 447263, 447280, 447295, 447323, 447334, 447350, 447363, 447389,
+    447425, 447441, 447462, 447482, 447504, 447516, 447533, 447550, 447580,
+    447602, 447619, 447641, 447660, 447682, 447692, 447708, 447726, 447758,
+    447780, 447792, 447812, 447824, 447843, 447780, 447853, 447870, 447896,
+    447934, 447952, 447973, 447986, 448002, 448019, 448037, 448051, 448073,
+    448103, 448120, 448145, 448168, 448192, 448103, 448211, 448232, 448253,
+    448282, 448298, 448322, 446530, 448335, 448351, 446600, 448370, 448397,
+    448434, 448454, 448478, 448500, 448519, 448537, 448559, 448579, 448611,
+    448649, 448658, 448667, 448676, 448680, 448649, 448688, 448696, 448711,
+    448736, 448765, 448800, 448834, 448871, 448903, 448928, 448971, 449047,
+    449095, 449105, 449116, 449127, 449134, 449144, 449155, 449170, 449185,
+    449202, 449212, 449221, 449231, 449241, 449202, 449250, 449260, 449274,
+    446680, 446692, 449287, 449296, 446733, 446680, 446758, 446770, 446784,
+    449309, 449316, 449324, 449332, 449339, 449346, 449355, 449363, 449378,
+    449393, 449410, 449429, 449446, 449462, 449478, 449494, 449511, 449533,
+    449557, 449575, 449598, 449614, 449636, 449652, 449669, 449683, 449709,
+    449741, 449762, 449788, 449807, 449832, 449851, 449871, 449888, 449917,
+    449952, 449972, 449993, 450009, 450025, 450042, 450061, 450076, 450102,
+    450128, 450163, 450210, 450269, 450321, 450356, 450392, 450427, 450483,
+    68841, 450545, 450551, 450558, 450565, 68841, 450571, 450579, 68925,
+    450598, 450614, 450623, 450637, 450647, 450662, 450677, 450694, 450725,
+    450751, 450766, 450781, 450792, 450805, 450815, 450826, 450838, 450861,
+    450882, 450891, 450902, 450912, 450919, 450927, 450939, 450950, 450972,
+    450994, 451006, 451020, 451033, 451043, 451054, 451069, 451083, 451108,
+    451133, 450545, 451142, 451156, 221401, 451133, 451166, 451177, 68925,
+    451200, 451221, 451243, 451270, 451294, 451200, 451312, 451334, 451367,
+    451400, 451409, 451418, 451427, 451440, 451400, 451448, 451457, 451476,
+    451499, 451503, 451509, 451514, 451519, 451519, 451523, 451527, 451534,
+    451541, 451552, 451562, 451514, 451572, 451582, 451591, 451601, 451618,
+    451641, 451658, 451675, 451698, 451717, 451738, 451762, 451791, 451852,
+    451890, 451910, 451930, 451956, 451978, 452002, 452029, 452061, 452125,
+    104638, 104647, 104657, 104665, 104681, 104690, 452166, 452182, 104734,
+    452212, 452235, 452257, 452274, 452302, 452324, 452345, 452364, 452398,
+    452436, 452464, 452484, 452506, 452543, 452562, 452587, 452610, 452645,
+    452693, 452703, 452713, 452721, 452735, 452745, 452755, 452764, 452778,
+    452796, 452815, 452833, 452849, 452886, 452905, 452923, 452941, 452971,
+    453002, 453010, 453018, 453030, 453043, 453050, 453058, 453064, 453087,
+    453102, 453119, 453138, 453153, 453169, 453190, 453210, 453225, 453268,
+    453303, 453317, 453333, 453349, 453371, 453385, 453398, 453413, 453441,
+    453465, 453486, 453502, 453521, 453549, 453573, 453590, 453606, 453635,
+    453668, 453724, 453790, 453848, 453924, 453975, 454027, 454076, 454184,
+    454292, 454411, 454534, 454662, 454801, 454920, 455044, 455159, 455352,
+    455571, 455656, 455743, 455828, 455943, 456016, 456097, 456165, 456292,
+    456439, 456447, 456457, 456471, 456478, 456439, 456491, 456502, 456527,
+    456546, 456561, 456582, 456606, 456631, 456655, 456673, 456692, 456737,
+    456776, 456787, 456800, 395909, 456817, 456776, 456833, 456847, 456875,
+    456897, 456904, 456908, 456915, 456921, 456915, 456915, 456915, 456915,
+    456928, 456934, 456944, 456952, 456962, 456974, 456981, 456988, 457009,
+    457030, 457076, 457118, 457153, 457220, 457263, 457303, 457345, 457413,
+    457491, 457498, 457510, 457519, 457530, 457543, 457551, 457559, 457581,
+    457603, 457610, 456944, 456952, 457621, 457633, 457641, 456988, 457649,
+    457674, 457722, 457790, 457844, 457908, 457960, 458001, 458047, 458133,
+    458225, 458265, 458318, 458360, 458413, 458457, 458498, 458538, 458618,
+    458714, 458724, 458738, 458749, 458762, 458777, 458788, 458799, 458823,
+    458851, 458859, 458867, 204369, 458874, 458851, 458881, 458888, 458905,
+    458922, 458943, 458965, 458984, 459012, 459033, 459058, 459078, 459125,
+    459170, 459185, 459206, 459224, 459240, 459170, 459255, 459269, 459299,
+    459335, 459378, 459422, 459473, 459510, 459554, 459600, 459650, 459728,
+    459816, 459830, 459850, 459865, 459887, 459816, 459899, 459917, 459952,
+    459989, 460000, 460016, 460033, 460058, 460076, 460096, 460112, 460146,
+    460190, 460291, 460403, 460501, 460591, 460686, 460782, 460904, 461097,
+    461282, 461303, 461329, 461348, 461367, 461388, 461409, 461431, 461465,
+    461501, 461525, 461555, 461579, 461598, 461621, 461645, 461669, 461717,
+    461765, 461791, 461822, 461845, 461870, 461896, 461922, 461947, 461988,
+    462038, 462071, 462109, 462139, 462175, 462208, 462241, 462273, 462322,
+    462380, 462391, 462402, 462412, 462422, 462380, 462432, 462442, 462462,
+    462482, 462514, 462543, 462571, 462608, 462636, 462664, 462693, 462739,
+    462792, 462816, 462847, 462871, 462911, 462943, 462974, 463015, 463086,
+    463160, 463205, 463250, 463293, 463335, 463370, 463412, 463461, 463528,
+    463622, 463732, 463854, 463960, 464100, 464207, 464312, 464420, 464570,
+    464744, 464842, 464932, 465004, 465101, 465174, 465254, 465339, 465470,
+    465639, 465649, 465657, 465663, 465670, 465639, 465679, 465686, 465701,
+    465714, 465723, 465734, 465742, 465758, 465769, 465780, 465786, 465701,
+    465804, 465810, 117921, 465815, 465825, 465810, 465830, 465838, 465847,
+    465866, 465900, 465926, 465947, 465987, 466013, 466039, 466066, 466112,
+    466173, 466182, 466191, 466199, 466219, 466241, 466260, 466276, 466311,
+    466338, 466345, 466352, 466359, 466372, 466380, 466388, 466394, 466405,
+    466338, 466345, 466418, 466359, 466372, 466380, 466426, 466433, 466446,
+    466459, 466466, 466473, 466481, 466488, 466494, 466500, 466507, 466528,
+    466547, 466555, 466563, 466577, 466590, 466598, 466607, 466618, 466637,
+    466662, 466669, 466676, 466685, 466698, 466662, 466707, 466714, 466721,
+    466732, 466745, 466764, 466780, 466805, 466828, 466848, 466868, 466900,
+    466929, 466945, 466967, 466986, 467014, 467040, 467063, 467086, 467121,
+    467153, 467174, 467193, 467211, 467230, 467250, 467270, 467288, 467311,
+    467334, 467357, 467378, 467397, 467412, 467433, 467454, 467472, 467505,
+    467534, 467552, 467565, 467584, 467594, 467610, 467623, 467635, 467657,
+    467534, 467552, 467565, 467584, 467594, 467610, 467623, 467635, 467657,
+    467679, 467707, 467728, 467750, 467769, 467792, 467812, 467835, 467876,
+    467913, 467927, 467948, 467964, 467977, 467998, 468015, 468036, 468066,
+    468096, 425923, 468105, 468116, 468129, 468137, 210056, 468144, 468163,
+    468178, 468187, 468197, 468206, 468213, 468222, 468232, 468250, 468273,
+    468290, 468296, 468302, 468307, 468302, 468290, 468317, 468326, 468337,
+    468348, 468358, 468367, 468376, 468389, 468348, 468398, 468411, 468428,
+    468443, 468443, 468453, 468463, 468443, 468443, 468443, 468482, 468498,
+    468514, 468541, 468566, 468589, 468614, 468637, 468663, 468691, 468715,
+    468514, 468541, 468566, 468589, 468614, 468637, 468663, 468691, 468715,
+    468755, 468789, 468834, 468872, 468927, 468967, 469001, 469040, 469097,
+    469164, 469200, 469248, 469288, 469340, 469382, 469418, 469456, 469507,
+    469572, 469609, 469657, 469705, 469757, 469802, 469839, 469880, 469935,
+    469996, 470085, 470176, 470276, 470379, 470461, 470554, 470655, 470811,
+    470987, 471051, 471133, 471218, 471321, 471394, 471461, 471536, 471650,
+    471784, 471797, 471812, 471827, 471852, 471784, 471863, 471880, 471922,
+    471962, 471978, 471996, 472014, 472042, 471962, 472056, 472076, 472121,
+    472164, 472174, 472183, 472194, 472204, 472220, 472237, 472252, 472268,
+    472289, 472300, 472308, 472318, 472328, 472344, 472361, 472377, 472395,
+    472415, 472427, 472438, 472451, 472464, 472486, 472506, 472525, 472547,
+    472571, 472578, 472582, 472586, 472590, 472596, 472600, 472609, 472618,
+    472627, 472644, 472657, 472668, 472681, 472694, 472708, 472727, 472749,
+    472771, 472792, 472812, 472832, 472848, 472870, 472888, 472912, 472951,
+    472982, 472997, 473012, 473025, 473040, 473055, 473070, 473088, 473108,
+    473128, 473138, 473145, 473152, 473159, 473168, 473175, 473187, 473199,
+    473211, 473219, 473225, 473230, 473235, 473242, 473247, 473257, 473267,
+    473277, 473285, 473290, 472586, 473296, 473285, 473302, 473312, 473323,
+    473332, 473343, 473351, 473360, 473376, 473343, 473385, 473398, 473412,
+    473424, 473469, 473506, 473539, 473592, 473627, 473664, 473704, 473764,
+    473826, 473834, 473843, 473851, 473862, 473862, 473869, 473880, 473896,
+    473906, 473914, 473922, 473930, 473940, 473946, 473953, 473963, 473978,
+    473989, 474000, 474011, 474022, 474035, 474044, 474054, 474067, 474085,
+    474099, 474107, 474120, 474133, 474149, 474162, 474175, 212620, 474185,
+    474196, 474216, 474239, 474263, 474288, 474308, 474331, 474355, 474389,
+    474099, 474107, 474415, 474133, 474428, 474437, 474446, 474464, 474491,
+    474521, 474531, 474539, 474545, 474552, 474562, 474573, 474585, 474604,
+    474621, 474634, 474645, 474662, 474679, 474699, 474711, 474726, 474749,
+    474778, 474787, 474787, 474793, 474787, 474806, 474787, 474814, 474825,
+    474778, 474787, 474787, 474793, 474787, 474842, 474787, 474814, 474825,
+    474851, 183580, 350993, 474861, 183580, 183608, 474880, 474892, 474915,
+    474930, 466669, 474940, 474952, 474968, 474976, 474986, 474995, 210079,
+    475016, 475024, 260361, 253122, 475034, 475041, 260361, 475049, 475062,
+    475075, 475090, 475106, 61407, 475113, 475127, 475143, 475164, 475186,
+    475208, 475229, 475263, 475288, 475325, 475345, 475366, 475390, 475419,
+    475454, 475474, 475497, 475521, 475558, 475573, 475592, 475615, 475644,
+    475677, 475696, 475722, 475745, 475767, 475782, 475802, 475824, 475851,
+    475892, 475903, 475913, 475925, 475892, 475939, 475947, 475961, 475977,
+    475989, 475997, 476005, 476012, 476016, 476025, 476035, 476042, 476057,
+    476072, 476097, 476121, 476142, 476165, 476186, 476213, 476235, 476271,
+    475939, 476314, 476322, 476330, 476338, 476322, 476345, 476351, 476361,
+    476381, 476387, 476395, 476404, 476411, 476417, 476424, 476430, 476441,
+    476454, 476463, 476472, 476479, 476472, 476454, 476472, 476492, 476505,
+    476530, 476579, 476627, 476671, 476732, 476782, 476822, 476858, 476922,
+    257529, 477001, 477010, 477016, 257555, 257529, 477023, 257571, 477033,
+    477048, 477067, 477093, 477107, 477123, 477144, 477164, 477186, 477222,
+    477252, 477269, 477287, 477301, 477323, 477338, 477353, 477368, 477396,
+    477432, 477451, 477477, 477498, 477514, 477539, 477556, 477577, 477605,
+    477637, 477644, 477653, 477659, 477653, 477669, 477674, 477680, 477695,
+    477714, 477722, 477729, 477745, 477761, 477714, 477769, 477784, 477807,
+    477841, 477848, 477856, 477871, 477881, 477894, 477912, 477926, 477954,
+    477982, 477991, 478003, 478016, 478029, 478044, 478054, 478065, 478088,
+    478109, 478121, 478136, 478153, 478166, 478184, 478197, 478212, 478242,
+    478270, 478285, 478303, 478323, 478339, 478360, 478376, 478394, 478427,
+    478458, 478466, 478474, 478483, 478491, 478497, 478506, 478513, 478523,
+    478533, 478547, 478547, 478559, 478566, 478577, 478589, 478601, 478618,
+    478637, 478654, 478654, 478669, 478679, 478693, 478708, 478723, 478743,
+    478765, 478773, 478782, 478794, 478801, 478765, 478812, 478824, 478847,
+    478862, 478879, 478897, 478917, 478939, 478957, 478974, 478993, 479027,
+    479055, 479073, 479092, 479117, 479133, 479154, 479172, 479195, 479240,
+    479273, 479277, 479282, 182033, 479273, 479273, 479285, 479288, 479293,
+    479300, 479308, 479317, 479325, 479335, 479300, 479344, 479354, 479367,
+    479382, 479391, 479382, 479403, 479410, 479420, 479432, 479443, 479462,
+    479483, 479493, 479502, 479510, 479517, 479483, 479502, 479525, 479540,
+    479555, 479568, 479580, 479591, 479601, 479555, 479580, 479612, 479630,
+    479648, 479687, 479725, 479764, 479785, 479823, 479861, 479900, 479952,
+    480011, 480034, 480054, 480066, 480081, 480011, 480104, 480117, 480135,
+    480151, 480159, 480168, 480175, 480151, 480151, 480168, 480188, 480203,
+    480218, 480273, 480339, 480395, 480467, 480525, 480581, 480642, 480740,
+    480834, 480853, 480869, 480879, 480898, 480915, 480930, 480947, 480971,
+    481001, 481019, 481031, 481048, 481082, 481095, 481108, 481122, 481151,
+    481187, 481193, 481201, 481211, 481218, 481225, 481231, 481237, 208727,
+    481248, 481265, 481286, 481311, 481324, 481343, 481359, 481380, 481400,
+    481435, 481444, 481452, 481457, 481452, 481467, 481479, 481487, 481502,
+    481523, 481529, 481537, 481544, 481554, 481523, 481560, 481568, 481589,
+    481604, 481684, 481774, 481878, 481981, 482059, 482141, 482203, 482327,
+    482451, 482498, 482551, 482608, 482687, 482734, 482787, 482840, 482927,
+    482997, 483046, 483100, 483157, 483227, 483272, 483313, 483360, 483452,
+    483533, 483562, 483598, 483633, 483682, 483723, 483764, 483798, 483869,
+    483933, 483962, 483994, 483633, 484025, 484058, 484088, 484114, 484168,
+    484215, 484240, 484270, 484302, 484348, 484380, 484409, 484437, 484499,
+    484542, 484568, 484597, 484630, 484676, 484707, 484736, 484762, 484820,
+    484865, 484905, 484956, 485010, 485073, 485110, 485153, 485199, 485273,
+    485356, 485388, 485423, 485465, 485514, 485546, 485581, 485616, 485686,
+    485739, 485789, 485850, 485908, 485984, 486028, 486085, 486139, 486231,
+    486314, 486345, 486382, 486429, 486481, 486514, 486546, 486577, 486639,
+    486690, 486735, 486791, 486849, 486934, 486973, 487014, 487047, 487129,
+    487221, 487253, 487288, 487328, 487377, 487409, 487445, 487478, 487543,
+    487611, 487640, 487675, 487712, 487758, 487789, 487823, 487850, 487898,
+    487947, 487972, 488000, 488035, 488084, 488107, 488136, 488164, 488214,
+    488257, 488288, 488324, 488371, 488423, 488457, 488492, 488525, 488613,
+    488689, 488717, 488750, 488773, 488819, 488847, 488878, 488914, 488980,
+    489035, 489056, 489078, 489100, 489131, 489164, 489195, 489231, 489298,
+    489356, 489372, 489386, 489399, 489419, 489436, 489448, 489458, 489474,
+    489498, 489514, 489528, 489541, 489561, 489578, 489590, 489600, 489616,
+    489640, 489656, 489670, 489683, 489703, 489720, 489732, 489742, 489758,
+    489782, 489801, 489819, 489836, 489862, 489862, 489880, 489897, 489922,
+    489980, 490094, 490218, 490338, 490486, 490594, 490718, 490826, 491012,
+    491237, 491359, 491498, 491643, 491812, 491937, 492075, 492202, 492400,
+    492641, 492653, 492666, 492677, 492641, 492641, 492641, 492684, 492707,
+    492730, 492754, 492778, 492798, 492814, 492730, 492836, 492858, 492896,
+    492936, 492963, 492990, 493013, 493032, 492936, 493057, 493082, 493123,
+    493166, 493448, 493738, 494000, 494296, 494563, 494826, 495081, 495519,
+    495975, 496013, 496042, 496066, 496115, 496144, 496172, 496203, 496253,
+    496310, 496321, 496330, 496339, 496349, 496357, 496365, 496374, 496389,
+    496404, 496425, 496446, 496461, 496483, 496504, 496522, 496539, 496573,
+    496609, 496623, 496639, 496653, 496678, 496692, 496706, 496719, 496749,
+    496785, 496803, 496816, 496825, 496847, 496863, 496880, 496894, 496924,
+    496952, 496966, 496979, 496992, 497003, 497015, 497030, 497043, 497060,
+    497075, 497091, 497111, 497123, 497157, 497178, 497195, 497212, 497250,
+    497292, 497310, 497326, 497341, 497357, 497374, 497391, 497406, 497432,
+    497464, 497482, 497500, 497520, 497557, 497577, 497596, 497618, 497660,
+    497699, 497713, 497727, 497744, 497771, 497787, 497802, 497820, 497855,
+    497878, 497894, 497906, 497914, 497933, 294268, 497947, 497960, 497973,
+    498001, 498018, 498032, 498041, 498061, 498076, 498093, 498107, 498121,
+    498150, 498157, 498165, 498171, 498179, 498150, 498186, 498193, 498205,
+    295371, 295380, 295389, 293873, 295401, 295410, 295420, 293920, 295432,
+    498221, 498257, 498296, 498329, 498390, 498428, 498467, 498495, 498540,
+    498611, 498678, 498743, 498804, 498902, 498966, 499034, 499090, 499181,
+    499282, 499312, 499344, 499373, 499410, 499442, 499474, 499505, 499541,
+    499604, 499640, 499675, 499712, 499761, 499797, 499828, 499861, 499919,
+    499992, 500031, 500070, 500112, 500164, 500192, 500223, 500259, 500310,
+    500370, 500445, 500532, 500610, 500715, 500790, 500868, 500949, 501059,
+    501179, 501207, 501235, 501269, 501318, 501346, 501374, 501402, 501441,
+    501505, 501536, 501564, 501595, 501629, 501660, 501689, 501717, 501757,
+    501813, 501846, 501883, 501922, 501995, 502031, 502065, 502100, 502149,
+    502220, 502271, 502329, 502383, 502486, 502539, 502590, 502636, 502705,
+    502791, 502839, 502881, 502929, 503007, 503053, 503104, 503138, 503189,
+    503276, 503324, 503366, 503414, 503492, 503538, 503589, 503623, 503674,
+    503763, 503772, 503783, 503791, 503810, 503819, 503829, 503837, 503852,
+    503867, 503911, 503954, 504003, 504060, 504108, 504155, 504200, 504257,
+    504349, 504397, 504441, 504487, 504547, 504588, 504627, 504670, 504742,
+    504820, 504847, 504871, 504894, 504930, 504953, 504979, 505001, 505035,
+    505077, 505141, 505213, 505284, 505371, 505439, 505502, 505565, 505654,
+    505757, 505918, 506090, 506259, 506485, 506636, 506785, 506934, 507181,
+    507478, 507502, 507532, 507561, 507589, 507617, 507644, 507672, 507712,
+    507752, 507793, 507832, 507872, 507925, 507965, 508005, 508044, 508098,
+    508166, 508192, 508214, 508233, 508255, 508279, 508302, 508322, 508359,
+    508395, 508471, 508542, 508604, 508698, 508776, 508851, 508921, 509038,
+    509167, 509220, 509270, 509323, 509386, 509437, 509489, 509532, 509593,
+    509670, 509695, 509726, 509745, 509770, 509794, 509820, 509844, 509874,
+    509916, 509946, 509980, 510017, 510075, 510113, 510152, 510177, 510224,
+    510300, 510335, 510375, 510422, 510468, 510505, 510540, 510575, 510641,
+    510723, 510819, 510927, 511035, 511159, 511273, 511370, 511464, 511604,
+    511774, 511863, 511945, 512021, 512116, 512197, 512276, 512352, 512477,
+    512651, 512687, 512722, 512762, 512814, 512853, 512891, 512921, 512968,
+    513030, 513063, 513093, 513128, 513183, 513214, 513247, 513279, 513338,
+    513412, 513620, 513847, 514051, 514306, 514511, 514698, 514885, 515187,
+    515555, 515591, 515628, 515669, 515721, 515753, 515788, 515816, 515865,
+    515936, 515960, 515990, 516024, 516058, 516090, 516114, 516148, 516182,
+    516216, 516253, 516294, 516333, 516382, 516416, 516447, 516484, 516543,
+    516622, 516672, 516734, 516783, 516853, 516905, 516954, 517006, 517092,
+    517180, 517260, 517358, 517445, 517569, 517660, 517736, 517819, 517964,
+    518119, 518145, 518172, 518199, 518239, 518263, 518291, 518313, 518344,
+    518401, 518441, 518477, 518512, 518567, 518601, 518633, 518665, 518720,
+    518774, 518806, 518838, 518862, 518899, 518925, 518953, 518973, 519002,
+    519054, 519082, 519109, 519136, 519179, 519205, 519231, 519254, 519284,
+    519332, 519370, 519415, 519457, 519509, 519567, 519604, 519637, 519682,
+    519793, 519838, 519898, 519948, 520022, 520069, 520120, 520180, 520254,
+    520342, 520495, 520659, 520851, 521077, 521230, 521376, 521531, 521768,
+    522027, 522043, 522066, 522088, 522113, 522130, 522154, 522167, 522190,
+    522222, 522244, 522265, 522285, 522319, 522338, 522359, 522378, 522413,
+    522452, 522509, 522577, 522641, 522732, 522788, 522844, 522898, 523003,
+    523110, 523182, 523262, 523333, 523421, 523488, 523550, 523598, 523705,
+    523811, 523872, 523946, 524010, 524101, 524166, 524226, 524282, 524370,
+    524478, 524529, 524605, 524661, 524728, 524779, 524831, 524885, 524974,
+    525093, 525140, 525188, 525230, 525290, 525332, 525378, 525416, 525474,
+    525576, 525617, 525660, 525696, 525747, 525786, 525822, 525853, 525907,
+    525984, 526025, 526068, 526104, 526155, 526194, 526230, 526261, 526315,
+    526392, 526427, 526460, 526498, 526547, 526585, 526622, 526650, 526692,
+    526746, 526781, 526818, 526857, 526912, 526948, 526992, 527023, 527076,
+    527153, 527183, 527205, 527227, 527255, 527280, 527304, 527326, 527353,
+    527403, 527436, 527475, 527513, 527571, 527608, 527637, 527671, 527722,
+    527770, 527786, 527802, 527821, 527838, 527854, 527870, 527884, 527903,
+    527925, 527985, 528049, 528110, 528179, 528240, 528292, 528338, 528415,
+    528517, 528619, 528736, 528830, 528942, 529056, 529151, 529244, 529381,
+    529543, 529582, 529629, 529670, 529732, 529773, 529814, 529869, 529922,
+    530011, 530050, 530101, 530150, 530193, 530245, 530286, 530337, 530405,
+    530486, 530524, 530561, 530601, 530644, 530680, 530716, 530746, 530796,
+    530857, 530884, 530915, 530939, 530982, 531015, 531044, 531059, 531085,
+    531130, 531190, 531245, 531309, 531412, 531454, 531510, 531554, 531618,
+    531712, 531732, 531758, 531783, 531817, 531841, 531857, 531882, 531915,
+    531959, 531994, 532022, 532046, 532080, 532115, 532147, 532179, 532227,
+    532276, 532337, 532406, 532472, 532566, 532629, 532692, 532762, 532865,
+    533003, 533037, 533073, 533098, 533129, 533159, 533188, 533214, 533250,
+    533301, 533351, 533404, 533454, 533518, 533574, 533626, 533677, 533738,
+    533838, 533925, 534004, 534077, 534163, 534241, 534317, 534390, 534509,
+    534682, 534722, 534765, 534807, 534867, 534906, 534943, 534976, 535024,
+    535098, 535122, 535148, 535175, 535209, 535232, 535266, 535287, 535326,
+    535382, 535413, 535440, 535472, 535518, 535546, 535576, 535605, 535658,
+    535731, 535778, 535823, 535878, 535933, 535978, 536023, 536059, 536116,
+    536213, 536252, 536296, 536344, 536399, 536457, 536497, 536531, 536579,
+    536670, 536694, 536720, 536747, 536781, 536806, 536840, 536861, 536900,
+    536950, 536980, 537009, 537049, 537092, 537127, 537154, 537177, 537218,
+    537273, 537307, 537339, 537376, 537419, 537457, 537492, 537519, 537562,
+    537617, 537642, 537670, 537704, 537747, 537773, 537797, 537827, 537867,
+    537904, 538075, 538247, 538444, 538706, 538874, 539045, 539222, 539565,
+    539908, 539952, 539990, 540034, 540092, 540130, 540166, 540213, 540285,
+    540358, 540420, 540470, 540542, 540621, 540669, 540718, 540783, 540884,
+    541001, 541063, 541121, 541172, 541251, 541301, 541353, 541402, 541482,
+    541579, 541637, 541696, 541767, 541861, 541917, 541974, 542026, 542106,
+    542203, 542273, 542346, 542440, 542553, 542619, 542692, 542763, 542898,
+    543024, 543077, 543135, 543187, 543269, 543320, 543373, 543422, 543497,
+    543592, 543653, 543708, 543754, 543818, 543870, 543925, 543973, 544036,
+    544141, 544191, 544236, 544276, 544331, 544386, 544443, 544496, 544576,
+    544667, 544711, 544754, 544789, 544844, 544882, 544925, 544960, 545017,
+    545097, 545144, 545191, 545228, 545294, 545344, 545387, 545427, 545479,
+    545548, 545557, 545567, 545578, 545585, 545548, 545593, 545604, 545625,
+    545640, 545657, 545675, 545692, 545714, 545726, 545743, 545604, 545763,
+    545791, 545867, 545964, 546064, 546194, 546277, 546351, 546428, 546567,
+    546704, 546744, 546790, 546826, 546857, 546898, 546936, 546967, 547032,
+    547101, 547148, 547199, 547254, 547308, 547356, 547402, 547453, 547519,
+    547589, 547652, 547721, 547794, 547880, 547944, 548006, 548070, 548175,
+    548293, 548302, 548310, 548323, 548330, 548342, 548352, 548365, 548385,
+    548410, 548420, 548429, 548440, 548459, 548471, 548480, 548489, 548503,
+    548521, 548531, 548544, 548556, 548563, 548574, 548583, 548591, 548605,
+    548616, 548658, 548711, 548758, 548819, 548871, 548918, 548968, 549041,
+    549127, 549208, 549306, 549399, 549524, 549617, 549701, 549790, 549927,
+    550068, 550124, 550182, 550241, 550305, 550368, 550419, 550477, 550571,
+    550678, 550716, 550752, 550786, 550832, 550861, 550893, 550927, 550981,
+    551051, 551093, 551153, 551217, 551281, 551339, 551382, 551442, 551523,
+    551611, 551636, 551655, 551677, 551702, 551725, 551749, 551774, 551806,
+    551854, 551908, 551974, 552044, 552109, 552170, 552229, 552291, 552392,
+    552512, 552624, 552745, 552858, 553003, 553115, 553225, 553337, 553518,
+    553727, 553776, 553825, 553872, 553939, 553980, 554020, 554070, 554150,
+    554239, 554291, 554349, 554400, 554467, 554508, 554551, 554600, 554686,
+    554779, 554839, 554900, 554954, 555019, 555078, 555133, 555175, 555233,
+    555324, 555423, 555524, 555640, 555753, 555852, 555945, 556047, 556217,
+    556390, 556510, 556614, 556734, 556864, 556976, 557095, 557209, 557390,
+    557559, 557593, 557627, 557666, 557706, 557744, 557777, 557812, 557868,
+    557929, 557995, 558056, 558119, 558198, 558266, 558326, 558392, 558492,
+    558600, 558631, 558660, 558688, 558737, 558768, 558796, 558823, 558864,
+    558912, 558981, 559060, 559138, 559226, 559298, 559369, 559444, 559548,
+    559674, 559721, 559767, 559806, 559879, 559923, 559971, 560017, 560078,
+    560156, 560197, 560241, 560284, 560336, 560382, 560424, 560465, 560539,
+    560612, 560715, 560834, 560954, 561086, 561197, 561297, 561397, 561588,
+    561766, 561821, 561894, 561952, 562049, 562105, 562157, 562216, 562300,
+    562408, 562501, 562576, 562648, 562744, 562829, 562915, 563010, 563140,
+    563272, 563309, 563359, 563408, 563461, 563500, 563543, 563592, 563652,
+    563730, 563779, 563823, 563863, 563918, 563962, 564006, 564050, 564118,
+    564217, 564260, 564299, 564343, 564416, 564463, 564505, 564562, 564632,
+    564711, 564784, 564875, 564959, 565062, 565144, 565215, 565296, 565448,
+    565611, 565635, 565654, 565676, 565704, 565726, 565749, 565772, 565808,
+    565858, 565903, 565953, 565994, 566049, 566093, 566133, 566177, 566245,
+    566338, 566383, 566432, 566469, 566524, 566565, 566605, 566648, 566714,
+    566801, 566845, 566888, 566924, 566970, 567010, 567049, 567089, 567153,
+    567231, 567268, 567303, 567341, 567396, 567433, 567472, 567506, 567558,
+    567614, 567662, 567713, 567754, 567818, 567864, 567908, 567955, 568019,
+    568095, 568126, 568161, 568199, 568263, 568298, 568334, 568364, 568414,
+    568467, 568543, 568614, 568700, 568842, 568917, 568998, 569068, 569194,
+    569322, 569409, 569495, 569612, 569751, 569848, 569943, 570040, 570188,
+    570351, 570408, 570457, 570512, 570573, 570633, 570689, 570733, 570812,
+    570917, 570994, 571064, 571156, 571262, 571343, 571424, 571505, 571638,
+    571805, 571880, 571955, 572046, 572149, 572228, 572308, 572391, 572512,
+    572683, 572760, 572833, 572925, 573028, 573109, 573187, 573266, 573395,
+    573570, 573643, 573711, 573799, 573902, 573979, 574057, 574136, 574261,
+    574434, 574510, 574590, 574663, 574784, 574854, 574923, 574995, 575119,
+    575277, 575306, 575345, 575383, 575438, 575474, 575506, 575536, 575580,
+    575657, 575681, 575714, 575744, 575787, 575816, 575843, 575866, 575906,
+    575976, 576041, 576133, 576231, 576355, 576424, 576494, 576559, 576676,
+    576821, 576946, 577071, 577212, 577363, 577460, 577579, 577709, 577919,
+    578167, 578204, 578239, 578276, 578328, 578369, 578412, 578441, 578487,
+    578556, 578590, 578619, 578653, 578696, 578727, 578756, 578787, 578835,
+    578907, 578940, 578970, 579004, 579050, 579077, 579104, 579131, 579172,
+    579243, 579290, 579331, 579365, 579426, 579471, 579514, 579562, 568019,
+    579636, 579698, 579762, 579826, 579899, 579968, 580025, 580080, 580174,
+    580281, 580325, 580366, 580412, 580464, 580508, 580548, 580584, 580649,
+    580720, 580761, 580815, 580858, 580913, 580959, 581000, 581040, 581096,
+    581170, 581233, 581292, 581339, 581412, 581474, 581533, 581585, 581662,
+    581754, 581810, 581865, 581914, 581984, 582036, 582089, 582142, 582212,
+    582328, 582346, 582365, 582383, 582410, 582430, 582447, 582461, 582483,
+    582512, 582516, 582521, 582524, 582528, 582532, 582536, 582540, 582545,
+    582552, 582559, 582565, 582576, 582586, 582595, 582608, 582617, 582630,
+    260712, 107346, 582643, 582648, 260728, 260712, 260732, 582655, 260753,
+    582662, 582675, 582690, 582699, 582718, 582730, 582744, 582759, 582783,
+    582801, 582815, 582831, 582848, 582864, 582801, 582877, 582891, 582910,
+    582937, 582955, 582970, 582991, 583013, 583030, 583048, 583065, 583087,
+    260760, 260766, 583120, 583126, 260787, 260760, 260792, 583134, 260815,
+    583142, 583148, 583157, 583163, 583157, 583157, 583176, 583185, 583198,
+    583219, 583229, 583241, 583250, 583241, 583241, 583265, 583277, 583293,
+    583317, 583327, 583334, 583340, 583362, 583379, 583398, 583413, 583449,
+    583489, 583513, 583529, 583539, 583555, 583567, 583587, 583606, 583630,
+    583662, 583689, 583708, 583721, 583740, 583755, 583778, 583800, 583827,
+    583862, 583869, 583157, 583163, 583157, 583862, 583879, 583889, 583904,
+    583925, 583950, 583529, 583968, 583987, 584003, 584026, 584047, 584073,
+    584105, 584122, 584137, 584148, 584164, 584105, 584181, 584195, 584225,
+    584251, 584258, 584266, 584273, 584281, 584251, 584288, 584300, 584314,
+    584324, 584326, 367148, 584329, 584324, 584336, 582521, 584341, 584346,
+    584355, 584371, 584386, 584399, 584421, 584355, 584433, 584445, 584468,
+    584495, 584502, 584510, 584519, 584532, 584542, 584550, 54017, 584558,
+    584575, 584581, 584588, 584519, 584532, 584596, 54009, 54017, 74894,
+    584495, 584502, 584510, 584519, 584532, 584542, 584550, 54017, 584558,
+    584575, 584581, 584588, 584519, 584603, 584596, 584611, 584624, 74894,
+    584639, 584642, 584647, 584651, 584639, 584659, 584665, 584669, 584679,
+    584689, 584693, 584705, 584711, 584718, 584723, 584728, 584734, 584751,
+    584764, 584772, 584779, 584786, 584793, 584800, 584808, 584814, 584827,
+    584838, 473285, 473290, 472586, 584844, 473285, 473302, 473312, 473323,
+    584849, 473343, 473351, 473152, 584858, 473343, 473385, 473398, 473412,
+    584866, 584913, 584961, 584988, 585040, 585069, 585107, 585146, 585184,
+    585229, 585257, 585286, 585305, 585339, 585363, 585388, 585411, 585454,
+    585500, 585531, 585557, 585585, 585625, 585653, 585684, 585714, 585762,
+    585812, 585834, 585853, 585875, 585900, 585919, 585936, 585957, 585990,
+    586031, 586061, 586090, 586119, 586168, 586194, 586222, 586246, 586290,
+    586333, 586382, 586428, 586476, 586549, 586595, 586640, 586680, 586755,
+    586841, 586841, 586841, 586848, 586841, 586841, 586841, 586860, 586841,
+    586870, 586877, 586885, 586892, 586900, 586870, 586908, 586915, 586927,
+    586941, 586958, 586973, 586985, 586973, 587001, 587015, 587030, 587060,
+    587080, 277844, 587097, 587107, 587126, 587141, 587155, 587172, 587196,
+    587214, 587288, 587380, 587480, 587601, 587677, 587749, 587821, 587969,
+    588130, 588144, 588153, 588166, 588173, 588182, 588197, 588205, 588220,
+    588237, 588252, 588263, 251068, 588278, 588292, 588308, 588318, 588335,
+    588354, 588403, 588451, 588488, 588528, 588575, 588628, 588669, 588736,
+    588798, 588809, 588819, 588827, 588834, 588798, 588809, 588844, 588335,
+    588863, 588872, 588882, 588893, 588903, 588911, 588919, 588924, 588935,
+    588946, 588972, 588995, 589020, 589045, 589066, 589089, 589106, 589135,
+    589174, 589181, 589189, 589196, 589203, 589210, 589218, 589228, 589245,
+    589260, 589266, 589273, 589281, 589291, 589298, 589306, 589311, 589322,
+    589335, 589343, 589352, 589362, 589375, 589335, 589382, 589387, 589404,
+    589427, 589453, 589478, 589503, 589543, 589568, 589589, 589611, 589655,
+    589709, 589724, 589738, 589755, 589780, 589796, 589812, 589831, 589877,
+    589909, 589922, 589934, 589949, 589971, 589981, 589992, 590007, 590033,
+    290630, 590059, 590064, 590067, 290630, 590071, 590075, 590078, 590083,
+    590090, 590097, 590103, 590112, 590122, 590131, 590144, 590151, 590168,
+    590179, 590195, 590207, 590221, 590234, 590179, 590253, 456847, 590266,
+    590292, 590302, 590315, 590330, 590342, 590355, 590367, 590379, 590399,
+    590431, 590443, 590454, 590469, 590481, 590491, 590500, 590511, 590533,
+    227831, 590561, 590571, 590583, 590599, 590606, 590615, 590624, 590641,
+    590670, 590696, 590722, 590744, 590772, 590797, 590815, 590842, 590892,
+    590936, 590971, 591003, 591031, 591053, 591077, 591104, 591135, 591192,
+    591263, 591297, 591330, 591363, 591405, 591436, 591467, 591492, 591546,
+    591597, 591606, 591614, 591626, 591642, 78060, 591650, 591658, 591677,
+    591702, 591720, 591741, 591763, 591782, 591799, 591816, 591834, 591863,
+    227831, 590561, 590571, 590583, 591898, 590606, 590615, 590624, 227858,
+    591907, 592056, 592207, 592377, 592576, 592719, 592869, 593002, 593226,
+    593476, 593567, 593661, 593766, 593893, 593974, 594047, 594123, 594251,
+    594439, 594452, 594466, 594488, 594516, 594531, 594543, 594558, 594578,
+    594606, 594648, 594688, 594724, 594776, 594817, 594856, 594902, 594968,
+    595042, 595123, 595203, 595280, 595375, 595456, 595528, 595616, 595752,
+    595900, 595984, 596074, 596176, 596303, 596388, 596463, 596538, 596668,
+    596837, 596843, 596850, 596855, 596837, 596837, 596850, 596863, 596871,
+    596883, 596927, 596963, 596991, 597010, 597039, 596963, 597081, 597134,
+    597198, 597208, 597220, 597233, 597243, 597198, 597254, 597266, 597282,
+    597298, 597307, 597322, 597336, 597298, 597346, 597354, 597364, 597377,
+    597390, 83145, 597399, 597412, 83170, 597425, 597434, 597441, 597467,
+    597484, 597497, 597509, 597524, 597534, 597549, 597563, 597577, 597603,
+    597633, 597642, 597650, 597660, 597667, 597633, 597674, 597684, 597699,
+    597714, 597726, 597737, 597750, 597760, 597714, 597770, 597783, 597801,
+    597819, 597829, 597839, 597850, 597858, 597819, 597866, 597877, 597893,
+    597909, 597924, 597940, 597958, 597968, 597987, 598008, 598023, 598053,
+    374290, 374296, 598085, 598096, 598112, 598120, 598132, 598141, 598166,
+    598187, 598197, 598209, 598218, 598237, 598249, 598259, 598273, 598295,
+    598314, 598330, 598348, 598365, 598381, 598397, 598416, 598438, 598472,
+    598506, 598524, 598536, 598551, 598573, 598587, 598602, 598623, 598650,
+    299503, 598682, 598687, 598691, 598698, 598701, 299565, 299574, 299585,
+    598707, 598727, 598750, 598772, 598787, 598807, 598826, 598844, 598882,
+    420238, 598913, 598926, 420270, 420277, 420286, 598933, 420306, 268057,
+    598944, 598960, 598980, 598999, 599015, 599030, 599045, 599065, 599087,
+    599115, 599144, 599171, 599196, 599209, 599236, 599265, 599295, 599329,
+    599369, 599401, 599431, 599459, 599475, 599505, 599537, 599570, 599607,
+    599650, 599678, 599702, 599716, 599747, 599768, 599794, 599814, 599844,
+    599890, 599921, 599948, 599965, 599999, 600023, 600052, 600075, 600108,
+    600157, 600214, 600261, 600293, 600348, 600391, 600435, 600475, 600541,
+    600621, 600645, 600667, 600690, 600721, 600745, 600768, 600791, 600829,
+    600872, 600884, 600896, 600909, 600928, 600939, 600950, 600965, 600982,
+    601005, 601023, 601044, 601065, 601092, 601109, 601129, 601151, 601177,
+    601209, 601412, 601635, 601842, 602082, 602291, 602482, 602667, 602977,
+    299503, 603324, 603332, 603342, 603361, 68841, 450571, 603368, 68925,
+    603391, 603409, 603433, 603455, 603493, 603510, 603526, 603544, 603592,
+    603620, 603633, 603646, 603667, 603697, 603716, 603729, 603744, 603773,
+    603794, 603816, 603841, 603863, 603898, 603794, 603917, 603935, 603974,
+    604011, 604109, 604198, 604274, 604404, 604479, 604544, 604620, 604780,
+    604941, 605068, 605191, 605302, 605457, 605564, 605664, 605768, 605954,
+    606165, 606267, 606376, 606471, 606604, 606692, 606775, 606864, 607034,
+    607196, 607294, 607378, 607473, 607581, 607669, 607752, 607814, 607958,
+    608136, 608175, 608224, 608278, 608329, 608364, 608404, 608440, 608523,
+    608606, 608626, 608649, 608666, 608694, 608712, 608731, 608751, 608799,
+    608829, 608877, 608934, 608998, 609063, 609108, 609156, 609198, 609287,
+    609380, 609422, 609474, 609529, 609583, 609625, 609667, 609705, 609780,
+    609867, 609882, 609909, 609930, 609952, 609971, 609987, 610013, 610053,
+    610088, 610097, 610111, 610121, 610135, 610143, 610153, 610166, 610188,
+    610204, 610215, 610227, 610237, 610247, 610256, 610269, 610280, 610295,
+    610314, 610322, 610329, 610342, 610358, 610367, 610378, 610391, 610402,
+    610417, 610427, 610437, 610447, 610455, 610464, 610470, 610477, 610497,
+    610517, 610529, 610529, 610540, 610559, 610571, 610582, 610592, 610608,
+    610624, 610657, 610687, 610714, 610756, 610787, 610819, 610845, 610879,
+    610929, 610987, 611049, 611105, 611183, 611243, 611298, 611354, 611431,
+    611540, 611706, 611893, 612062, 612277, 612452, 612605, 612761, 613021,
+    613330, 613420, 613510, 613600, 613709, 613795, 613880, 613958, 614076,
+    614206, 614318, 614423, 614525, 614649, 614749, 614850, 614941, 615078,
+    615229, 615239, 615249, 615258, 615275, 615285, 615294, 615302, 615316,
+    615330, 615337, 615344, 615354, 615361, 615330, 615372, 615381, 615398,
+    615411, 615423, 615436, 615450, 615466, 615482, 615493, 615508, 615534,
+    615556, 615560, 615570, 204369, 615578, 615556, 615584, 615590, 615603,
+    615618, 615676, 615739, 615797, 615872, 615934, 615989, 616043, 616126,
+    616235, 616239, 278490, 616244, 616251, 616235, 616256, 616262, 616273,
+    616235, 616282, 616293, 616305, 616251, 616235, 616321, 616330, 616273,
+    616347, 616361, 616379, 616387, 616403, 616414, 616429, 616445, 616473,
+    616496, 616515, 616537, 616552, 616571, 616589, 616615, 616628, 616650,
+    616686, 616708, 616733, 616751, 616773, 616794, 616823, 616839, 616864,
+    616903, 616916, 616928, 616945, 616916, 616916, 616957, 616975, 616997,
+    617015, 617024, 617033, 617046, 617054, 617054, 617062, 617076, 617094,
+    617108, 617122, 617133, 617149, 617159, 617122, 617169, 617185, 617205,
+    617221, 617231, 617242, 617249, 617259, 617269, 617280, 617286, 617299,
+    617319, 617342, 617368, 617392, 617426, 617454, 617478, 617500, 617537,
+    617572, 617598, 617621, 617644, 617675, 617698, 617720, 617737, 617772,
+    617807, 617830, 617855, 617873, 617904, 617931, 617952, 617971, 618016,
+    618049, 618075, 618105, 618131, 618174, 618200, 618227, 618249, 618286,
+    618339, 618363, 618381, 618406, 618425, 618449, 618469, 618496, 618554,
+    618605, 618626, 618650, 618680, 618714, 618737, 618758, 618782, 618824,
+    618865, 618882, 618901, 618916, 618935, 618953, 618969, 618989, 619027,
+    619064, 619087, 619101, 619118, 619140, 619161, 619184, 619200, 619224,
+    619263, 619275, 619284, 619290, 619303, 619314, 619319, 619328, 619350,
+    619368, 619373, 619379, 619386, 619396, 619403, 619409, 619414, 619425,
+    619434, 619444, 619454, 619462, 619469, 619480, 619490, 619496, 619507,
+    583142, 619522, 619529, 619538, 619545, 619556, 619568, 619575, 583198,
+    619596, 619603, 619611, 619618, 619625, 474539, 619631, 619638, 619651,
+    619664, 619681, 619696, 619710, 619723, 619737, 619753, 619775, 619815,
+    619849, 619867, 619883, 619710, 619899, 619913, 619930, 619952, 619992,
+    620030, 620049, 620068, 620084, 620100, 620117, 620140, 620159, 620191,
+    620227, 620251, 620267, 620280, 620299, 620314, 620332, 620348, 620371,
+    620401, 619867, 619883, 619710, 619899, 619913, 619930, 619952, 619992,
+    620424, 620499, 620588, 620671, 620783, 620858, 620938, 621003, 621126,
+    621276, 621350, 621436, 621522, 621640, 621714, 621795, 621860, 621987,
+    622135, 622140, 622145, 622148, 622152, 622156, 622160, 622164, 622169,
+    622176, 622187, 622196, 622205, 622215, 622226, 622239, 622246, 622259,
+    622274, 622281, 622289, 622295, 622299, 622274, 622309, 622318, 622333,
+    622350, 622364, 622381, 622391, 622408, 622429, 622445, 622458, 622477,
+    622513, 622526, 622537, 622546, 622553, 622568, 622580, 622592, 622603,
+    622626, 622642, 622652, 622663, 622670, 622685, 622700, 379263, 622709,
+    622738, 622746, 233520, 233533, 622752, 622738, 233567, 233579, 622764,
+    622787, 622795, 622804, 622811, 622818, 622787, 622828, 622837, 622848,
+    622867, 622878, 622888, 622899, 622912, 622922, 622934, 622940, 622955,
+    622867, 622878, 622888, 622979, 623002, 623023, 623046, 623062, 623088,
+    623127, 623152, 623178, 623206, 623237, 623257, 623282, 623302, 623325,
+    623364, 623394, 623432, 623464, 623513, 623556, 623591, 623628, 623674,
+    623739, 623756, 623776, 623787, 623806, 623821, 623838, 623854, 623879,
+    623904, 623914, 623930, 623941, 623957, 623967, 623982, 623997, 624021,
+    624045, 624141, 624224, 624316, 624418, 624505, 624577, 624669, 624808,
+    624988, 624999, 625008, 625020, 625037, 625048, 625057, 625069, 625087,
+    625103, 625165, 625232, 625288, 625370, 625426, 625480, 625542, 625654,
+    625784, 625845, 625909, 625968, 626056, 626110, 626164, 626229, 626328,
+    626452, 626464, 626478, 626495, 626511, 626526, 626535, 626550, 626585,
+    626626, 626662, 626692, 626724, 626758, 626783, 626807, 626838, 626911,
+    626972, 626979, 626985, 626991, 626995, 627002, 627009, 627016, 627027,
+    627038, 627038, 627044, 627038, 627038, 627038, 627038, 627038, 627038,
+    627049, 627067, 627086, 627100, 627124, 627139, 627154, 627167, 627186,
+    627207, 627231, 627253, 627268, 627292, 627312, 627337, 627361, 627385,
+    627423, 627429, 627435, 627441, 627448, 627448, 627454, 627462, 627477,
+    627488, 627509, 627526, 627545, 627576, 627594, 627610, 627635, 627677,
+    627719, 627723, 627728, 627732, 627719, 627739, 627743, 627745, 627748,
+    627753, 627777, 627799, 627822, 627847, 627870, 627892, 627920, 627964,
+    627992, 627997, 628004, 628009, 627992, 628017, 628022, 628025, 628029,
+    628035, 628059, 628079, 628095, 628111, 628134, 628157, 628176, 628202,
+    628234, 628338, 628451, 628569, 628719, 628830, 628933, 629040, 629210,
+    629396, 629404, 629413, 629425, 629442, 629461, 629481, 629495, 629518,
+    629545, 629554, 629559, 629567, 629574, 629581, 629590, 629597, 629608,
+    629621, 629633, 629641, 629652, 629662, 629672, 629684, 629694, 629708,
+    74826, 74834, 629724, 74852, 74859, 74866, 74875, 74881, 74894,
+    629731, 629740, 629750, 629758, 629766, 629774, 629784, 629791, 629807,
+    629823, 629829, 629835, 629840, 629847, 629823, 629853, 629860, 629869,
+    629882, 629895, 629910, 629918, 629931, 629949, 629966, 629982, 630006,
+    630036, 630045, 630053, 630063, 630070, 630077, 630086, 630091, 630108,
+    630123, 630142, 630161, 630179, 630207, 630222, 630237, 630252, 630291,
+    630328, 630346, 630366, 630384, 630415, 630431, 630447, 630463, 630494,
+    630529, 630684, 630842, 631015, 631199, 631334, 631493, 631643, 631893,
+    632144, 632284, 632416, 632561, 632680, 632815, 632942, 633063, 633259,
+    633482, 633504, 633536, 633564, 633604, 633627, 633650, 633672, 633712,
+    633746, 633756, 630053, 633766, 633776, 633786, 633794, 633802, 633815,
+    633826, 633845, 633865, 633878, 633897, 633913, 633930, 633944, 477954,
+    633975, 633980, 633987, 633992, 633996, 634001, 634005, 634009, 634016,
+    634025, 634031, 634038, 234480, 634048, 634025, 234506, 234514, 634056,
+    634069, 634075, 634083, 633992, 634089, 634094, 634099, 634104, 634113,
+    634120, 634129, 634135, 634140, 634144, 634151, 634159, 634168, 634181,
+    367140, 367144, 634196, 634199, 634206, 634210, 634214, 634218, 634225,
+    634232, 634256, 634279, 634299, 634333, 634354, 634376, 634399, 634429,
+    634477, 634482, 634487, 634495, 634502, 634507, 634513, 634521, 634532,
+    634541, 634567, 634603, 634629, 634657, 634679, 634711, 634735, 634771,
+    634806, 634852, 634915, 634984, 635063, 635109, 635156, 635201, 635283,
+    635382, 635412, 635439, 635479, 635505, 635535, 635565, 635594, 635627,
+    635682, 635921, 636160, 636380, 636665, 636900, 637119, 637359, 637723,
+    638171, 638188, 638206, 638223, 638240, 638258, 638275, 638292, 638321,
+    638355, 638538, 638751, 638959, 639179, 639359, 639541, 639709, 639984,
+    640283, 640341, 640405, 640461, 640519, 640567, 640621, 640668, 640747,
+    640844, 640970, 641099, 641199, 641347, 641436, 641538, 641627, 641778,
+    641950, 642055, 642155, 642291, 642433, 642546, 642645, 642747, 642932,
+    643134, 643217, 643319, 643416, 643543, 643634, 643722, 643804, 643946,
+    644102, 644113, 644125, 644130, 644144, 644149, 644154, 644168, 644182,
+    644190, 644210, 644226, 406032, 644241, 644257, 644278, 644293, 644316,
+    644357, 644376, 644393, 644411, 644426, 644450, 644477, 644497, 644542,
+    644592, 644611, 644629, 644647, 644665, 644686, 644714, 644736, 644782,
+    644828, 644835, 644843, 644851, 644858, 644867, 644874, 644881, 644892,
+    644901, 644918, 644932, 73048, 644946, 644965, 644982, 644999, 645023,
+    645051, 645057, 645066, 645073, 645086, 645086, 645094, 645104, 645119,
+    645132, 645142, 645152, 645163, 645170, 645179, 645188, 645196, 645211,
+    645234, 645247, 645263, 645279, 645290, 645304, 645317, 645328, 645348,
+    645371, 645392, 645412, 279316, 645429, 645450, 645466, 645485, 645511,
+    645547, 645559, 645567, 282355, 645580, 645592, 645600, 645618, 645636,
+    645665, 645673, 296925, 296883, 645681, 645665, 645688, 645695, 645708,
+    645719, 645724, 645729, 645734, 645738, 645744, 645749, 645757, 645762,
+    645785, 645793, 645804, 645815, 645822, 645833, 645844, 645856, 645866,
+    645884, 645890, 645901, 645907, 645911, 645915, 645921, 645927, 645938,
+    645947, 645953, 645959, 645965, 645947, 645978, 645984, 645991, 646004,
+    646017, 646023, 221386, 221394, 646030, 646036, 646036, 646042, 646036,
+    646051, 646062, 646074, 646087, 646100, 646111, 646122, 646138, 646163,
+    646179, 292070, 646186, 646192, 646198, 646192, 646192, 646192, 646192,
+    646205, 646213, 406316, 646220, 646227, 646234, 646242, 646249, 646262,
+    646271, 646276, 582643, 582648, 645911, 646271, 646282, 646290, 646297,
+    646304, 646306, 646309, 646313, 646304, 646304, 646317, 646320, 646325,
+    646332, 646362, 646394, 646427, 646460, 646490, 646520, 646547, 646580,
+    646621, 646640, 646659, 646678, 646689, 646707, 646726, 646744, 646770,
+    646805, 646813, 646821, 646831, 646813, 646813, 646841, 646851, 646866,
+    646879, 646890, 646899, 646908, 646924, 646936, 646944, 646958, 646979,
+    646996, 647010, 647021, 647031, 647039, 647052, 647065, 647074, 647093,
+    647114, 647129, 647144, 647156, 647167, 647182, 647197, 647209, 647228,
 };

@@ -35,8 +35,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "tracks", PDA_TRACKS_PERM_FILE, "GPS Tracks",
-    "Let %s read your GPS tracks? They show where you have been. You can change this in the "
-    "app's Info.",
+    "Allow %s to read your GPS tracks? They show where you've been. You can change this later in the app's Info.",
     asks};
 
 int pda_tracks_perm(const char *id)

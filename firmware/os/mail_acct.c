@@ -20,7 +20,7 @@ const mail_preset_t mail_presets[] = {
     {"Yahoo", "imap.mail.yahoo.com", 993, MAIL_SEC_TLS, "smtp.mail.yahoo.com", 465, MAIL_SEC_TLS,
      true, "Use an app password (Account security > Generate app password)."},
     {"Other", "", 993, MAIL_SEC_TLS, "", 465, MAIL_SEC_TLS, true,
-     "Enter the servers your mail provider gives for IMAP and SMTP."},
+     "Enter your mail provider's IMAP and SMTP servers."},
 };
 const int mail_preset_count = (int)(sizeof(mail_presets) / sizeof(mail_presets[0]));
 

@@ -126,8 +126,7 @@ static void lock_draw(ui_form_t *f)
     ui_draw_text_centered(&ui_font_std, ui_rect(0, top + 44, w, 14), date, fg);
     draw_padlock(w / 2, top + 70, fg, bg);
     ui_draw_text_centered(&ui_font_bold, ui_rect(0, top + 120, w, 16), "Locked", fg);
-    const char *hint = fprint_usable() ? "Touch the fingerprint reader, or tap Unlock "
-                                         "and enter the password."
+    const char *hint = fprint_usable() ? "Touch the fingerprint reader, or tap Unlock and enter your password."
                                        : "Tap Unlock and enter your password.";
     int y = top + 142;
     ui_text_wrap(&ui_font_std, hint, w - 24, hint_line, &y);

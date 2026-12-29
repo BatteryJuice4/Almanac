@@ -179,7 +179,7 @@ bool xs_connect(const xf_site_t *site, char *why, int cap)
     xs_close();
     s->ended[0] = 0;
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        snprintf(why, (size_t)cap, "%s", "Wi-Fi is not connected: turn it on in Settings > Wi-Fi.");
+        snprintf(why, (size_t)cap, "%s", "Not connected to Wi-Fi. Connect in Settings > Wi-Fi.");
         return false;
     }
     s->site = *site;

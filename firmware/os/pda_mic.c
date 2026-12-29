@@ -29,7 +29,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "mic", PDA_MIC_PERM_FILE, "Microphone",
-    "Let %s listen to the microphone while it is open? You can change this in the app's Info.",
+    "Allow %s to use the microphone while it's open? You can change this later in the app's Info.",
     asks};
 
 int pda_mic_perm(const char *id)

@@ -52,9 +52,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "records", PDA_RECORDS_PERM_FILE, "Records",
-    "Let %s read and change your calendar, contacts, to-dos and expenses? It could send them "
-    "elsewhere. "
-    "You can change this in the app's Info.",
+    "Allow %s to read and change your calendar, contacts, to-dos and expenses? It could share them. You can change this later in the app's Info.",
     asks};
 
 int pda_records_perm(const char *id)

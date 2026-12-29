@@ -244,9 +244,9 @@ const char *jpeg_error_text(int rc)
 {
     switch (rc) {
     case JPEG_OK: return "";
-    case JPEG_EOPEN: return "The photo could not be read from the card.";
-    case JPEG_EKIND: return "This kind of JPEG cannot be shown (progressive or unusual).";
+    case JPEG_EOPEN: return "Couldn't read the photo from the SD card.";
+    case JPEG_EKIND: return "This JPEG type isn't supported (progressive or uncommon).";
     case JPEG_EMEM: return "Not enough memory to show this photo.";
-    default: return "The photo is damaged or is not a JPEG.";
+    default: return "The photo is damaged or isn't a JPEG.";
     }
 }

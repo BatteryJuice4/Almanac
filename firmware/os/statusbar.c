@@ -299,8 +299,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "status", SB_PERM_FILE, "Title Row",
-    "Let %s show its icons beside the battery and Wi-Fi in the launcher? You can change this in the "
-    "app's Info and in Quick Buttons.",
+    "Allow %s to show icons next to the battery and Wi-Fi on the home screen? You can change this later in the app's Info and in Quick Buttons.",
     asks};
 
 int sb_perm(const char *id)

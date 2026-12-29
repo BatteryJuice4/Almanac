@@ -55,8 +55,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "background", REMIND_PERM_FILE, "Background",
-    "Let %s run for a few seconds now and then while the Almanac is off? It uses a little "
-    "of the battery. You can change this in the app's Info.",
+    "Allow %s to run briefly in the background while Almanac is off? This uses a little battery. You can change this later in the app's Info.",
     asks};
 
 int remind_perm(const char *id)

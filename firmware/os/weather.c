@@ -468,19 +468,19 @@ static bool start_service(weather_t *w, wx_service_t s)
     case WX_SVC_OWM:
         weather_key(s, key, sizeof(key));
         if (!wx_url_owm(false, p->lat, p->lon, key, w->url, sizeof(w->url))) {
-            fail(w, key[0] ? "The OpenWeatherMap key isn't valid" : "No OpenWeatherMap key set");
+            fail(w, key[0] ? "Invalid OpenWeatherMap key" : "No OpenWeatherMap key");
             return false;
         }
         return ask(w, STEP_OWM_NOW, "application/json", NULL);
     case WX_SVC_PIRATE:
         weather_key(s, key, sizeof(key));
         if (!wx_url_pirate(p->lat, p->lon, key, w->url, sizeof(w->url))) {
-            fail(w, key[0] ? "The Pirate Weather key isn't valid" : "No Pirate Weather key set");
+            fail(w, key[0] ? "Invalid Pirate Weather key" : "No Pirate Weather key");
             return false;
         }
         return ask(w, STEP_PIRATE, "application/json", NULL);
     default:
-        fail(w, "No weather service chosen");
+        fail(w, "No weather service selected");
         return false;
     }
 }
@@ -491,7 +491,7 @@ weather_state_t weather_refresh(weather_t *w, const weather_place_t *p, bool for
     w->error[0] = '\0';
     wx_service_t s = weather_service();
     if (s == WX_SVC_NONE) {
-        fail(w, "No weather service chosen");
+        fail(w, "No weather service selected");
         return w->state;
     }
     /* MET Norway: a copy that has not expired is not asked for again (its terms) */
@@ -503,7 +503,7 @@ weather_state_t weather_refresh(weather_t *w, const weather_place_t *p, bool for
         return w->state;
     }
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        fail(w, "Wi-Fi is not connected");
+        fail(w, "Not connected to Wi-Fi");
         return w->state;
     }
     w->want = *p;
@@ -687,15 +687,15 @@ static void answered(weather_t *w)
         return;
     }
     if (r->err) {
-        fail(w, r->err == HTTP_E_TIMEOUT   ? "No answer from the service"
-                : r->err == HTTP_E_TOO_BIG ? "The answer was too big"
-                : r->err <= HTTP_E_PROTO   ? "The service's answer wasn't understood"
+        fail(w, r->err == HTTP_E_TIMEOUT   ? "The service isn't responding"
+                : r->err == HTTP_E_TOO_BIG ? "The response was too large"
+                : r->err <= HTTP_E_PROTO   ? "Couldn't read the service's response"
                                            : mail_net_error_text(r->err));
         return;
     }
     if (r->status == 401 || r->status == 403) {
-        fail(w, wx_service_needs_key(w->svc) ? "The service refused the key"
-                                             : "The service refused the request");
+        fail(w, wx_service_needs_key(w->svc) ? "The service rejected the key"
+                                             : "The service rejected the request");
         return;
     }
     switch (w->step) {
@@ -768,7 +768,7 @@ static void answered(weather_t *w)
     }
     char msg[64];
     if (r->status == 200) {
-        snprintf(msg, sizeof(msg), "The service's answer wasn't understood");
+        snprintf(msg, sizeof(msg), "Couldn't read the service's response");
     } else {
         snprintf(msg, sizeof(msg), "The service answered %d; try again later", r->status);
     }

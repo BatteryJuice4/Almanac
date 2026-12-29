@@ -299,7 +299,7 @@ static bool start_output(void)
 {
     if (aout_current() == AOUT_NONE || aout_current() == AOUT_MODULE) {
         snprintf(s->err, sizeof(s->err), "%s",
-                 "Music plays on the built-in speaker, headphones or Bluetooth headphones.");
+                 "Music plays through the built-in speaker, headphones or Bluetooth headphones.");
         return false;
     }
     if (audio_playing()) {
@@ -578,7 +578,7 @@ const media_tags_t *media_now(void)
 
 const char *media_error(void)
 {
-    return s ? s->err : "There is no memory for the player.";
+    return s ? s->err : "Not enough memory to play.";
 }
 
 /* ---- From the outputs ----------------------------------------------------------------------- */

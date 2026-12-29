@@ -28,8 +28,7 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "bluetooth", PDA_BLE_PERM_FILE, "Bluetooth",
-    "Let %s connect to Bluetooth devices near you, such as sensors? You can change this in the "
-    "app's Info.",
+    "Allow %s to connect to nearby Bluetooth devices, such as sensors? You can change this later in the app's Info.",
     asks};
 
 static const uint8_t k_base[16] = {0, 0, 0, 0, 0x00, 0x00, 0x10, 0x00,
@@ -180,7 +179,7 @@ int pda_ble_scan(const char *service)
     }
     if (hal_bt_state() == HAL_BT_OFF) {
         if (ui_alert(UI_ALERT_CONFIRM, "Bluetooth",
-                     "Bluetooth is off. Turn it on to look for devices?", "Turn On|Cancel") != 0) {
+                     "Bluetooth is off. Turn it on to scan for devices?", "Turn On|Cancel") != 0) {
             return PDA_E_DENIED;
         }
         bt_set_enabled(true);

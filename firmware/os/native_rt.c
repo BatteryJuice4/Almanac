@@ -132,7 +132,7 @@ uintptr_t native_rt_load_bin(const char *dir, const char *native, char *err, int
     hal_fs_entry_t st;
     if (hal_fs_stat(path, &st) < 0) {
         snprintf(err, (size_t)cap,
-                 "It wasn't made for this device's processor (%s): there is no %s in it.",
+                 "This app wasn't built for this device's processor (%s). It doesn't include %s.",
                  native_bin_machine_name(machine), file);
         return 0;
     }

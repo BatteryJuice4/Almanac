@@ -30,7 +30,7 @@ wait 20
 check telnet_warning_$THEME
 tap 42 221
 wait 50
-term has Wi-Fi is not connected
+term has Not connected to Wi-Fi.
 wifi join HomeNet secret123
 wait 20
 type \n

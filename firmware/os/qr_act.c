@@ -164,7 +164,7 @@ static bool hand_to(const os_app_t *app, beam_store_fn store, const qr_alm_t *hd
     }
     int p = prefix ? (int)strlen(prefix) : 0;
     if (p + n > QR_JOINED_MAX) {
-        ui_alert(UI_ALERT_ERROR, TITLE, "This code holds too much to keep.", "OK");
+        ui_alert(UI_ALERT_ERROR, TITLE, "This code has too much data to save.", "OK");
         return false;
     }
     memset(h, 0, sizeof(*h));
@@ -196,7 +196,7 @@ static bool to_target(const char *name, const qr_alm_t *hdr, const char *prefix,
 {
     const target_t *t = target(name);
     if (!t) {
-        ui_alert(UI_ALERT_ERROR, TITLE, "This device cannot keep that kind of code.", "OK");
+        ui_alert(UI_ALERT_ERROR, TITLE, "This type of code can't be saved on this device.", "OK");
         return false;
     }
     return hand_to(t->app, t->store, hdr, prefix, body, n);
@@ -235,7 +235,7 @@ static bool offer_wifi(const char *s, int n)
 {
     qr_wifi_t w;
     if (!qr_parse_wifi(s, n, &w)) {
-        ui_alert(UI_ALERT_ERROR, TITLE, "This Wi-Fi code could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, TITLE, "Couldn't read this Wi-Fi code.", "OK");
         return false;
     }
     char name[40], msg[160];
@@ -430,7 +430,7 @@ static bool offer(const char *s, int n)
         return false;
     }
     if (n > QR_TEXT_MAX) {
-        ui_alert(UI_ALERT_ERROR, TITLE, "This code holds too much to read.", "OK");
+        ui_alert(UI_ALERT_ERROR, TITLE, "This code has too much data to read.", "OK");
         return false;
     }
     char show[100], msg[200];
@@ -442,7 +442,7 @@ static bool offer(const char *s, int n)
         char *vcard = os_app_alloc((size_t)cap);
         int vn = vcard ? qr_mecard_to_vcard(s, n, vcard, cap) : -1;
         if (vn < 0) {
-            ui_alert(UI_ALERT_ERROR, TITLE, "This contact code could not be read.", "OK");
+            ui_alert(UI_ALERT_ERROR, TITLE, "Couldn't read this contact code.", "OK");
             return false;
         }
         return offer_contact(s, n, vcard, vn);
@@ -458,11 +458,11 @@ static bool offer(const char *s, int n)
         }
         int rc = qr_parse_almanac(s, n, a);
         if (rc == QR_ENEWER) {
-            ui_alert(UI_ALERT_INFO, TITLE, "This code is for a newer Almanac.", "OK");
+            ui_alert(UI_ALERT_INFO, TITLE, "This code is for a newer version of Almanac.", "OK");
             return false;
         }
         if (rc != QR_OK) {
-            ui_alert(UI_ALERT_ERROR, TITLE, "This Almanac code could not be read.", "OK");
+            ui_alert(UI_ALERT_ERROR, TITLE, "Couldn't read this Almanac code.", "OK");
             return false;
         }
         if (a->parts > 1) {
@@ -494,8 +494,7 @@ static bool offer(const char *s, int n)
         }
         if (k == 7 && strncasecmp(s, "otpauth", 7) == 0) { /* a secret: never a plain memo */
             ui_alert(UI_ALERT_INFO, TITLE,
-                     "This code holds the secret for two-step login codes. Install an "
-                     "authenticator app to use it.",
+                     "This code is for two-step verification. Install an authenticator app to use it.",
                      "OK");
             return false;
         }

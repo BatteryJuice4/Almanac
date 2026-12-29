@@ -189,23 +189,23 @@ const char *mail_net_error_text(int err)
 {
     switch (err) {
     case HAL_NET_E_NO_NET:
-        return "Wi-Fi is not connected";
+        return "Not connected to Wi-Fi";
     case HAL_NET_E_DNS:
-        return "Server name not found";
+        return "Server not found";
     case HAL_NET_E_CONNECT:
         return "Can't reach the server";
     case HAL_NET_E_TIMEOUT:
-        return "No answer from the server";
+        return "The server isn't responding";
     case HAL_NET_E_TLS:
         return "Secure connection failed";
     case HAL_NET_E_CERT:
         return "The server's certificate isn't trusted";
     case HAL_NET_E_CERT_NAME:
-        return "The certificate is for another server";
+        return "The certificate is for a different server";
     case HAL_NET_E_CERT_DATE:
-        return "Certificate expired, or the clock is wrong";
+        return "Certificate expired, or the device's clock is wrong";
     case HAL_NET_E_CLOSED:
-        return "The connection was lost";
+        return "Connection lost";
     case HAL_NET_E_BUSY:
         return "Too many connections";
     case HAL_NET_E_MEM:
@@ -434,11 +434,11 @@ static bool smtp_prepare(char *from, int fcap)
     const mail_acct_t *a = acct();
     int n = mstore_read(a->id, MBOX_OUTBOX, S.outbox[S.out_i], A->msg, MSG_CAP);
     if (n < 0) {
-        msg_failed("The message file couldn't be read.");
+        msg_failed("Couldn't read the message file.");
         return false;
     }
     if (n >= MSG_CAP - 1) {
-        msg_failed("The message is too big to send.");
+        msg_failed("This message is too large to send.");
         return false;
     }
     char v[1024], name[96];
@@ -465,7 +465,7 @@ static bool smtp_prepare(char *from, int fcap)
                 snprintf(A->rcpt[S.n_rcpt++], sizeof(A->rcpt[0]), "%s", email);
     }
     if (!S.n_rcpt) {
-        msg_failed("The message has no recipients.");
+        msg_failed("This message has no recipients.");
         return false;
     }
     /* DATA: CRLF line ends, a leading '.' doubled, the Bcc field left out. */
@@ -560,7 +560,7 @@ static void smtp_reply(int code, const char *text)
     switch (S.step) {
     case S_GREET:
         if (code != 220) {
-            fail("The mail server refused: %.70s", text);
+            fail("The mail server rejected it: %.70s", text);
             return;
         }
         S.caps = 0;
@@ -569,7 +569,7 @@ static void smtp_reply(int code, const char *text)
         break;
     case S_EHLO:
         if (cls != 2) {
-            fail("The mail server refused: %.70s", text);
+            fail("The mail server rejected it: %.70s", text);
         } else if (acct()->smtp_sec == MAIL_SEC_STARTTLS && !S.tls_done) {
             S.step = S_STARTTLS;
             sendf("STARTTLS\r\n");
@@ -579,7 +579,7 @@ static void smtp_reply(int code, const char *text)
         break;
     case S_STARTTLS:
         if (code != 220) {
-            fail("The mail server has no secure connection");
+            fail("The mail server doesn't support secure connections");
             return;
         }
         S.step = S_TLS;
@@ -588,7 +588,7 @@ static void smtp_reply(int code, const char *text)
     case S_AUTH_USER:
     case S_AUTH_PASS: {
         if (code != 334) {
-            fail("Wrong user name or password");
+            fail("Incorrect user name or password");
             return;
         }
         char b[200];
@@ -600,7 +600,7 @@ static void smtp_reply(int code, const char *text)
     }
     case S_AUTH:
         if (code != 235) {
-            fail("Wrong user name or password (an app password may be needed)");
+            fail("Incorrect user name or password (you may need an app password)");
             return;
         }
         smtp_next_msg();
@@ -1027,9 +1027,9 @@ static void imap_body_next(void)
     }
     fresh_t *f = &A->fresh[S.fresh_i];
     S.status.done = S.fetched;
-    set_status(MAIL_CHECKING, "Getting %d of %d...", S.fetched + 1, S.n_fresh);
+    set_status(MAIL_CHECKING, "Downloading %d of %d...", S.fetched + 1, S.n_fresh);
     if (mstore_create(a->id, MBOX_INBOX, f->uid, &S.w) < 0) {
-        fail("Can't write to the memory card");
+        fail("Can't write to the SD card");
         return;
     }
     S.w_open = true;
@@ -1080,7 +1080,7 @@ static void imap_done(bool ok, const char *text)
     switch (S.step) {
     case I_STARTTLS:
         if (!ok) {
-            fail("The mail server has no secure connection");
+            fail("The mail server doesn't support secure connections");
             return;
         }
         S.step = I_TLS;
@@ -1088,7 +1088,7 @@ static void imap_done(bool ok, const char *text)
         break;
     case I_LOGIN:
         if (!ok) {
-            fail("Wrong user name or password (an app password may be needed)");
+            fail("Incorrect user name or password (you may need an app password)");
             return;
         }
         S.caps = 0;
@@ -1122,7 +1122,7 @@ static void imap_done(bool ok, const char *text)
         break;
     case I_SELECT:
         if (!ok) {
-            fail("The server's Inbox can't be opened");
+            fail("Can't open the Inbox on the server");
             return;
         }
         if (st->uidvalidity && S.uidvalidity && st->uidvalidity != S.uidvalidity) {
@@ -1230,7 +1230,7 @@ static bool imap_line(const char *line, int len, bool partial)
         const char *u = line + 2;
         if (S.step == I_GREET) {
             if (!strncasecmp(u, "BYE", 3)) {
-                fail("The mail server refused: %.60s", server_text(u + 3));
+                fail("The mail server rejected it: %.60s", server_text(u + 3));
                 return false;
             }
             if (!strncasecmp(u, "OK", 2) || !strncasecmp(u, "PREAUTH", 7)) {

@@ -1187,9 +1187,7 @@ static void wapp_event(const evt_t *e)
             alerts_dialog();
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Weather",
-                     "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather "
-                     "Service, OpenWeatherMap or Pirate Weather. Tap a day for its hours. The "
-                     "last forecast is kept on the card.",
+                     "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather Service, OpenWeatherMap or Pirate Weather. Tap a day to see it by hour. The last forecast is saved on the SD card.",
                      "OK");
         }
         break;

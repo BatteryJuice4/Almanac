@@ -1238,7 +1238,7 @@ int ui_choose_find(const char *title, const char *hint, const char **items, int 
             ui_widget_draw(&f, &w[1], false);
             ui_fb_fill_rect(note.x, note.y, note.w, note.h, ui_role(UI_ROLE_FORM_BG));
             ui_text_draw_trunc(&ui_font_small, note.x, note.y,
-                               more             ? "There are more: type part of the name."
+                               more             ? "More items available. Type part of the name."
                                : !list.count ? "Nothing found."
                                                 : "",
                                note.w, ui_role(UI_ROLE_TEXT));

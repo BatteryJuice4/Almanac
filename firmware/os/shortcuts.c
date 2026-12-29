@@ -49,7 +49,7 @@ const char *shortcuts_check(const char *code)
 {
     int n = (int)strlen(code), chars = utf8_count(code, n);
     if (chars < 2) {
-        return "A shortcut has two letters or more.";
+        return "Shortcuts need at least 2 letters.";
     }
     for (int i = 0; i < n;) {
         int l;

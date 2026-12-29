@@ -410,14 +410,14 @@ static void rec_stop_tapped(void)
     }
     if (s_full) {
         ui_alert(UI_ALERT_WARNING, "Macro",
-                 "The macro got too long; the steps after it filled up were not kept.", "OK");
+                 "The macro is full. Later steps weren't saved.", "OK");
     }
     char name[MACRO_NAME_MAX + 1] = "";
     for (;;) {
         if (ui_prompt("Save Macro", "Name:", name, sizeof(name)) && name[0]) {
             break;
         }
-        if (ui_alert(UI_ALERT_CONFIRM, "Discard Macro", "Throw away what was recorded?",
+        if (ui_alert(UI_ALERT_CONFIRM, "Discard Macro", "Discard the recording?",
                      "Discard|Back") == 0) {
             return;
         }
@@ -425,7 +425,7 @@ static void rec_stop_tapped(void)
     char path[96];
     macro_path(name, true, path, sizeof(path));
     if (!macro_write(path, name, s_buf, s_len)) {
-        ui_alert(UI_ALERT_ERROR, "Macro", "The macro could not be saved on the memory card.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Macro", "Couldn't save the macro to the SD card.", "OK");
         return;
     }
     if (s_back) {
@@ -676,7 +676,7 @@ bool macro_play(const char *path, bool real_speed)
     hal_fs_close(fd);
     if (n < 0 || more) {
         ui_alert(UI_ALERT_ERROR, "Macro",
-                 n < 0 ? "Couldn't read the macro." : "The macro is too long to play.", "OK");
+                 n < 0 ? "Couldn't read the macro." : "This macro is too long to play.", "OK");
         return false;
     }
     s_buf[n] = '\0';
@@ -790,7 +790,7 @@ bool macro_observe(const evt_t *e)
             (e->type == EVT_PEN_DOWN || e->type == EVT_KEY_DOWN || e->type == EVT_CHAR)) {
             play_end();
             ui_alert(UI_ALERT_INFO, "Macro Stopped",
-                     "The macro stopped because the screen was tapped or a button pressed.", "OK");
+                     "Macro stopped because the screen was tapped or a button was pressed.", "OK");
             return true;
         }
         return false;

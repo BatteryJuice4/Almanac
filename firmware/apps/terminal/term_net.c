@@ -86,7 +86,7 @@ void tnet_connect(const term_host_t *h)
     }
     char t[120];
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        term_say("[Wi-Fi is not connected: turn it on in Settings > Wi-Fi.]");
+        term_say("[Not connected to Wi-Fi. Connect in Settings > Wi-Fi.]");
         term_flush();
         return;
     }

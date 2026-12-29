@@ -389,10 +389,10 @@ static void finish(store_get_t *g)
     }
     if (r->err) {
         snprintf(g->error, sizeof(g->error),
-                 r->err == HTTP_E_TOO_BIG   ? "It is too big."
-                 : r->err == HTTP_E_TIMEOUT ? "The source didn't answer."
+                 r->err == HTTP_E_TOO_BIG   ? "The file is too large."
+                 : r->err == HTTP_E_TIMEOUT ? "The source didn't respond."
                  : r->err == HTTP_E_MEM     ? "The SD card is full or read-only."
-                                            : "The source couldn't be reached.");
+                                            : "Couldn't reach the source.");
         g->state = STORE_GET_FAILED;
     } else if (r->status != 200) {
         snprintf(g->error, sizeof(g->error), "The source answered %d.", r->status);
@@ -408,7 +408,7 @@ bool store_get(store_get_t *g, const char *url, char *buf, int cap, const char *
     g->fd = -1;
     g->state = STORE_GET_FAILED;
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        snprintf(g->error, sizeof(g->error), "Wi-Fi is not connected.");
+        snprintf(g->error, sizeof(g->error), "Not connected to Wi-Fi.");
         return false;
     }
     http_opts_t o = {.req_buf = g->req,

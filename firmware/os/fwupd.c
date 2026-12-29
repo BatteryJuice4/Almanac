@@ -219,7 +219,7 @@ static void keep(void)
 static bool joined(void)
 {
     if (!net_enabled() || hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        return failed("Wi-Fi is not connected.");
+        return failed("Not connected to Wi-Fi.");
     }
     return true;
 }
