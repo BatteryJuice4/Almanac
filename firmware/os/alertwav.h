@@ -14,9 +14,10 @@
 
 /* Its length in ms; 0 if this player can't play it. */
 uint32_t alertwav_ms(const char *path);
-/* Starts it (stopping one already playing). volume 0..100. False if it can't (not a WAV
- * it reads, no memory, the output would not start). */
-bool alertwav_play(const char *path, bool loop, int volume);
+/* Starts it (stopping one already playing). loop_ms: 0 plays it once; else it starts again
+ * at its end until it has played that long (a ringtone, an alarm). volume 0..100. False if
+ * it can't (not a WAV it reads, no memory, the output would not start). */
+bool alertwav_play(const char *path, uint32_t loop_ms, int volume);
 void alertwav_stop(void);
 bool alertwav_playing(void);
 

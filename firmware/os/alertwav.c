@@ -24,7 +24,8 @@ typedef struct {
     int16_t stash[STASH_MAX]; /* decoded: mono samples, or left-right pairs */
     wav_info_t w;
     int fd;
-    bool on, loop, draining;
+    bool on, draining;
+    uint32_t loop_frames;  /* starts again at its end until this many are sent; 0: once */
     uint32_t src;          /* the next frame of the file to decode */
     int stash_n, stash_at; /* frames in the stash, and the next one */
     uint32_t step, frac;   /* 16.16: file frames per output frame, and where between two */
@@ -124,7 +125,7 @@ static bool next_frame(void)
 {
     if (s->stash_at >= s->stash_n) {
         if (!refill()) {
-            if (!s->loop || s->w.samples == 0) {
+            if (!s->loop_frames || s->sent >= s->loop_frames || s->w.samples == 0) {
                 return false;
             }
             s->src = 0; /* a ringtone: from the start again */
@@ -215,7 +216,7 @@ static void pump(void)
     }
 }
 
-bool alertwav_play(const char *path, bool loop, int volume)
+bool alertwav_play(const char *path, uint32_t loop_ms, int volume)
 {
     alertwav_stop();
     if (!path || !path[0] || !area()) {
@@ -238,7 +239,7 @@ bool alertwav_play(const char *path, bool loop, int volume)
     memset(s, 0, sizeof(*s));
     s->w = w;
     s->fd = fd;
-    s->loop = loop;
+    s->loop_frames = loop_ms > 0 ? (loop_ms > 600000u ? 600000u : loop_ms) * 48u : 0; /* 48 kHz */
     s->on = true;
     s->step = (uint32_t)(((uint64_t)w.rate << 16) / 48000u);
     s->frac = 65536u; /* the first frame is read before the first sample */
@@ -247,7 +248,7 @@ bool alertwav_play(const char *path, bool loop, int volume)
         s->prev[1] = s->cur[1];
         s->frac = 0;
     }
-    LOG_I(TAG, "playing %s%s", path, loop ? " (until stopped)" : "");
+    LOG_I(TAG, "playing %s%s", path, loop_ms ? " (again and again)" : "");
     pump();
     return s->on;
 }

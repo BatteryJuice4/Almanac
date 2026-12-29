@@ -21,9 +21,7 @@
 /* Around 2 to 4 kHz, where small piezos are loudest. */
 static const hal_tone_t s_tick[] = {{4000, 8, false}};
 static const hal_tone_t s_nudge[] = {{0, 20, true}}; /* the tick of a device with no sound */
-static const hal_tone_t s_alarm[] = {{3000, 120, true}, {0, 80, true},  {3000, 120, true},
-                                     {0, 80, true},     {3000, 120, true}, {0, 900, false}};
-/* Messages and rings are named sounds (os/alertsnd.h): "standard" is the pair they had. */
+/* Messages, rings and alarms are named sounds (os/alertsnd.h): "standard" is what they had. */
 #define SND_CALL (-2) /* not one of pda.h's */
 #define RING_MS  100000
 
@@ -169,7 +167,11 @@ static void play_row(int what, const hal_tone_t *t, int n, int times, const char
         how &= ~SND_SOUND;
     }
     bool rec = (how & SND_SOUND) && wav && wav[0] && snd_out() == HAL_TONE_SPEAKER &&
-               alertwav_play(wav, rings && times > 1, volume);
+               alertwav_play(wav,
+                             !rings || times <= 1        ? 0
+                             : what == PDA_SOUND_ALARM ? SND_ALARM_MS
+                                                       : RING_MS,
+                             volume);
     hal_tone_t out[HAL_TONES_MAX];
     int ms = 0, used = rec ? SND_SOUND : 0;
     for (int i = 0; i < n; i++) {
@@ -189,7 +191,9 @@ static void play_row(int what, const hal_tone_t *t, int n, int times, const char
     }
     uint64_t len = (uint64_t)ms * (uint64_t)times;
     if (rec) {
-        uint64_t w = rings && times > 1 ? RING_MS : alertwav_ms(wav);
+        uint64_t w = !rings || times <= 1        ? alertwav_ms(wav)
+                     : what == PDA_SOUND_ALARM ? SND_ALARM_MS
+                                               : RING_MS;
         len = w > len ? w : len;
     }
     s_until = hal_time_ms() + len;
@@ -240,7 +244,7 @@ static void start(int what)
         play_sound(what, "", "system", ALERTSND_MESSAGE, false);
         break;
     case PDA_SOUND_ALARM:
-        play(what, s_alarm, N(s_alarm), SND_ALARM_MS / 1420); /* a round is 1.42 s */
+        play_sound(what, "", "system", ALERTSND_ALARM, false);
         break;
     default:
         break;
@@ -334,10 +338,18 @@ void snd_text(const char *app, const char *number)
     }
 }
 
+void snd_alarm(const char *spec)
+{
+    play_sound(PDA_SOUND_ALARM, "", spec && spec[0] ? spec : "system", ALERTSND_ALARM, false);
+}
+
 void snd_try_sound(const char *app, const char *spec, int kind)
 {
     snd_stop();
-    play_sound(kind == ALERTSND_RING ? SND_CALL : PDA_SOUND_MESSAGE, app, spec, kind, true);
+    play_sound(kind == ALERTSND_RING    ? SND_CALL
+               : kind == ALERTSND_ALARM ? PDA_SOUND_ALARM
+                                        : PDA_SOUND_MESSAGE,
+               app, spec, kind, true);
     s_ringing = false; /* a preview: any tap may stop it, none is needed */
 }
 

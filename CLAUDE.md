@@ -164,7 +164,8 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
   `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`),
   `.jsonl` (text messages, `docs/cellular.md`), the radio's stations in `radio/presets.json` (`docs/radio.md`),
-  alert sounds: the user's `.wav` in `sounds/`, a contact's in `X-ALMANAC-RINGTONE` / `-TEXTTONE` lines (`docs/alert-sounds.md`).
+  alert sounds: the user's `.wav` in `sounds/`, a contact's in `X-ALMANAC-RINGTONE` / `-TEXTTONE` lines, an event's
+  alarm in `X-ALMANAC-SOUND` inside its `VALARM` (`docs/alert-sounds.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping

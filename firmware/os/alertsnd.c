@@ -22,6 +22,7 @@
 #define N(a)          ((int)(sizeof(a) / sizeof((a)[0])))
 #define RING_MS       100000           /* a ring lasts longer than any network rings */
 #define RING_GAP_MS   800              /* added after a ringtone that ends on a note */
+#define ALARM_MS      85000            /* an alarm's length: SND_ALARM_MS (os/sounds.h) */
 #define APP_NAME_MAX  32               /* "app:NAME": a manifest's key */
 #define APP_KEY       (PKG_ID_MAX + 8) /* an app's name as a key in the overrides file */
 #define SCRATCH_BYTES (HAL_ALERT_PICK_AT - HAL_ALERT_SCRATCH_AT)
@@ -31,6 +32,8 @@ static const hal_tone_t k_message[] = {{2400, 90, true}, {0, 60, true}, {3200, 1
 static const hal_tone_t k_call[] = {{2600, 70, true},  {3100, 70, true}, {2600, 70, true},
                                     {3100, 70, true},  {0, 120, false},  {3100, 140, true},
                                     {2600, 140, true}, {0, 1800, false}};
+static const hal_tone_t k_alarm[] = {{3000, 120, true}, {0, 80, true},     {3000, 120, true},
+                                     {0, 80, true},     {3000, 120, true}, {0, 900, false}};
 
 typedef struct {
     const char *spec, *title, *tune; /* tune NULL: "standard" */
@@ -133,7 +136,7 @@ const char *alertsnd_builtin(int i, const char **title, bool *ring)
 
 static void finish_row(alertsnd_t *out, int kind)
 {
-    if (kind == ALERTSND_RING && out->n > 0) {
+    if (kind != ALERTSND_MESSAGE && out->n > 0) {
         if (out->t[out->n - 1].hz && out->n < HAL_TONES_MAX) {
             out->t[out->n++] = (hal_tone_t){0, RING_GAP_MS, false};
         }
@@ -141,7 +144,8 @@ static void finish_row(alertsnd_t *out, int kind)
         for (int i = 0; i < out->n; i++) {
             ms += out->t[i].ms;
         }
-        out->times = ms > 0 ? (RING_MS + ms - 1) / ms : 1;
+        int len = kind == ALERTSND_ALARM ? ALARM_MS : RING_MS;
+        out->times = ms > 0 ? (len + ms - 1) / ms : 1;
     } else {
         out->times = 1;
     }
@@ -149,13 +153,17 @@ static void finish_row(alertsnd_t *out, int kind)
 
 static void standard(alertsnd_t *out, int kind)
 {
-    const hal_tone_t *t = kind == ALERTSND_RING ? k_call : k_message;
-    int n = kind == ALERTSND_RING ? N(k_call) : N(k_message);
+    const hal_tone_t *t = kind == ALERTSND_RING    ? k_call
+                          : kind == ALERTSND_ALARM ? k_alarm
+                                                   : k_message;
+    int n = kind == ALERTSND_RING ? N(k_call) : kind == ALERTSND_ALARM ? N(k_alarm) : N(k_message);
     memcpy(out->t, t, sizeof(hal_tone_t) * (size_t)n);
     out->n = n;
     out->times = 1;
     if (kind == ALERTSND_RING) {
         out->times = RING_MS / 2500; /* a round is 2.5 s */
+    } else if (kind == ALERTSND_ALARM) {
+        out->times = ALARM_MS / 1420; /* a round is 1.42 s */
     }
 }
 
@@ -302,8 +310,10 @@ static bool load(const char *app, const char *spec, int kind, alertsnd_t *out, i
 
 bool alertsnd_load(const char *app, const char *spec, int kind, alertsnd_t *out)
 {
-    return load(app ? app : "", spec, kind == ALERTSND_RING ? ALERTSND_RING : ALERTSND_MESSAGE, out,
-                0);
+    if (kind != ALERTSND_RING && kind != ALERTSND_ALARM) {
+        kind = ALERTSND_MESSAGE;
+    }
+    return load(app ? app : "", spec, kind, out, 0);
 }
 
 void alertsnd_title(const char *app, const char *spec, int kind, char *out, int cap)
@@ -332,7 +342,9 @@ void alertsnd_title(const char *app, const char *spec, int kind, char *out, int 
 
 static const char *sys_key(int kind)
 {
-    return kind == ALERTSND_RING ? "sound.ring" : "sound.message";
+    return kind == ALERTSND_RING    ? "sound.ring"
+           : kind == ALERTSND_ALARM ? "sound.alarm"
+                                    : "sound.message";
 }
 
 void alertsnd_system(int kind, char *out, int cap)

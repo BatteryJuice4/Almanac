@@ -66,6 +66,9 @@ void snd_notify(const char *app, const char *asked);
 void snd_text(const char *app, const char *number);
 /* Plays a named sound once as the user chooses one (even in quiet hours). kind: ALERTSND_*. */
 void snd_try_sound(const char *app, const char *spec, int kind);
+/* An alarm with its sound (os/alertsnd.h spec; "" = the system's alarm sound): as
+ * snd_play(PDA_SOUND_ALARM), heard in quiet hours too. */
+void snd_alarm(const char *spec);
 /* For tests: the spec of the last named sound played ("system" as the one it is; "" none yet). */
 const char *snd_last_sound(void);
 /* Waits for a short sound to end (before turning off). */

@@ -4,7 +4,7 @@
  *
  * A sound is named by a short text, its "spec" (kept in files and settings, never shown):
  *   ""           the default for where it is set (the next choice down the line below)
- *   "system"     the system's sound for the kind (Settings ▸ Sounds: Messages, Ringtone)
+ *   "system"     the system's sound for the kind (Settings ▸ Sounds ▸ Tones...)
  *   "none"       no sound (vibration still, if it is on)
  *   "chime" ...  one of the built-in sounds (alertsnd_builtin); "standard" is the old pair
  *   "app:NAME"   a sound the app lists in its manifest (pda.h revision 71), or a built-in
@@ -18,6 +18,8 @@
  * else the one the app asked for (pda_notify_sound), else the app's own default (its
  * manifest's "notify_sound", or the built-in table), else the system's message sound. A
  * text: the contact's text tone first. A call: the contact's ringtone, else the system's.
+ * An alarm: the Date Book event's own sound, else Date Book's, else the system's; the
+ * Clock's alarm, the Clock's sound, else the system's.
  */
 #ifndef PDA_OS_ALERTSND_H
 #define PDA_OS_ALERTSND_H
@@ -34,7 +36,11 @@
 #define ALERTSND_APPS_MAX  64                      /* apps with a sound of the user's */
 #define ALERTSND_LIST_MAX  48                      /* an app's sounds, or the user's files */
 
-enum { ALERTSND_MESSAGE = 0, ALERTSND_RING = 1 };
+enum {
+    ALERTSND_MESSAGE = 0,
+    ALERTSND_RING = 1,
+    ALERTSND_ALARM = 2, /* rings until a tap, about 85 s (SND_ALARM_MS); always heard */
+};
 
 /* What plays: a tune, a recording, or neither (silent). */
 typedef struct {
@@ -57,7 +63,8 @@ bool alertsnd_load(const char *app, const char *spec, int kind, alertsnd_t *out)
 /* Its name for showing (translated): "Chime", "Bell", "My song", "None". */
 void alertsnd_title(const char *app, const char *spec, int kind, char *out, int cap);
 
-/* ---- System-wide choices (cfg "sound.message", "sound.ring"; "" = "standard") ---- */
+/* ---- System-wide choices (cfg "sound.message", "sound.ring", "sound.alarm";
+ * "" = "standard") ---- */
 void alertsnd_system(int kind, char *out, int cap);
 void alertsnd_set_system(int kind, const char *spec);
 

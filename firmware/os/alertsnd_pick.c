@@ -99,12 +99,13 @@ bool alertsnd_pick(const char *title, const char *app, int kind, int flags, char
         int room = PICK_MAX - p->n < APP_SOUNDS ? PICK_MAX - p->n : APP_SOUNDS;
         add_listed(p, alertsnd_app_list(p->app, &p->spec[p->n], room));
     }
-    /* the built-in sounds, those made for this kind first */
+    /* the built-in sounds: Standard (what the kind came with), then those made for this kind */
+    add_spec(p, "standard");
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < alertsnd_builtins(); i++) {
             bool ring;
             const char *s = alertsnd_builtin(i, NULL, &ring);
-            if ((ring == (kind == ALERTSND_RING)) == (pass == 0)) {
+            if (strcmp(s, "standard") != 0 && (ring == (kind != ALERTSND_MESSAGE)) == (pass == 0)) {
                 add_spec(p, s);
             }
         }

@@ -5,6 +5,7 @@ Your days: what happens when, and a reminder before it.
 - Tap an hour and write, or tap **New** to choose the time.
 - Writing on an empty day makes an event without a time.
 - Tap an event to change it: its alarm, how it repeats, and who it is **With** (tap a name there to open or text that person).
+- **Sound...** beside the alarm chooses the sound of this event's alarm; **Default** plays Date Book's. **Options ▸ Alarm Sound...** chooses Date Book's sound for every event without one of its own.
 
 ## Moving around
 - The letters at the top are the days of this week; the arrows there are the weeks before and after.
@@ -79,7 +80,7 @@ A calculator with four faces, chosen at the top right.
 === clock
 The time, an alarm, and things to time. The list at the top right switches between them.
 
-- **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.)
+- **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.) **Sound:** chooses what it rings with.
 - **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound, at half volume at least. **OK** leaves it playing, for an hour at most; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound rings.
 - **Timers**: several countdowns, each with a name.
 - **Watch**: a stopwatch with laps.
@@ -342,7 +343,7 @@ How the device works and looks.
   headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
   in or connected is used; tap its name to choose another. On a device with both a buzzer
   and a speaker, **Alerts:** chooses which one alarms and messages are heard from.
-  **Tones...** chooses the system's message sound and ringtone; each plays as you mark it. Your
+  **Tones...** chooses the system's message sound, alarm sound and ringtone; each plays as you mark it. Your
   own recordings (WAV files in the card's PDA/sounds folder) are in the list too.
 - **Notifications** chooses whether opening an app clears its notifications. **Sounds...** there
   lists the apps with the sound each one's notifications play: tap one to choose another, or

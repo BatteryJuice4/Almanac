@@ -150,8 +150,8 @@ wait 50
 check alertsnd_editring_$THEME
 key ok
 wait 50
-check alertsnd_ringpick_$THEME    # ringtones first; Ana's Marimba marked
-tap 60 131                        # Old Bell
+check alertsnd_ringpick_$THEME    # Standard, the ringtones; Ana's Marimba marked
+tap 60 147                        # Old Bell
 alert sound is oldbell
 tap 33 221                        # OK
 wait 50

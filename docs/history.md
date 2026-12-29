@@ -1645,3 +1645,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Tests: `test_alertsnd`, `test_address`, `ui.alertsounds`; changed pictures: Address's edit screen (two rows),
    Sounds (Tones...), Notifications (Sounds...), About (revision 71). `docs/alert-sounds.md`. Untested on
    hardware.
+
+62. **Alarm sounds** (2026-12-29, user): a sound for each Date Book event's alarm (Event Details ▸ Sound...,
+   `X-ALMANAC-SOUND` in its VALARM, `DBK_T_SOUND`, `dbk_scan_alarm_sound()`), Date Book's default (Options ▸ Alarm
+   Sound...), the Clock's (Sound: under the daily alarm), the system's (Tones... ▸ Alarms); `ALERTSND_ALARM`,
+   `alarm_set_sound()`, `snd_alarm()`; recordings loop for a set time (`alertwav_play`'s `loop_ms`); a snooze keeps
+   its sound through turning off. Choosers list Standard first. Tests: `test_alertsnd`, `test_datebook`,
+   `ui.alarmsounds` (new); changed pictures: the Clock (a Sound row), Event Details (Sound...), Date Book's Options
+   menu, Tones (Alarms), the ringtone chooser (Standard first). Untested on hardware.

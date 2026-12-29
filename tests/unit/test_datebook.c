@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/datebook/dbk_db.h"
+#include "os/alertsnd.h"
 #include "apps/datebook/dbk_sub.h"
 #include "hal.h"
 #include "os/cfg.h"
@@ -718,6 +719,33 @@ int main(int argc, char **argv)
         tz_utc(dt_to_secs(&(dt_t){.year = 2026, .month = 11, .day = 24, .hour = 6, .min = 55}));
     CHECK_EQ(dbk_scan_next_alarm(now + 2 * 3600, label, sizeof(label)), b);
     CHECK(!strcmp(label, "Breakfast\n7:00 am"));
+
+    /* An event's alarm sound (X-ALMANAC-SOUND in its VALARM, 2026-12-28): kept, read back,
+     * and found by the scan with its alarm. */
+    char snd[ALERTSND_SPEC];
+    int dr = find("Design review");
+    CHECK(!strcmp(dbk_db_text(dr, DBK_T_SOUND), ""));
+    CHECK(dbk_db_set_sound(dr, "file:Bell, big"));
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK(strstr(out, "TRIGGER:-PT15M\r\nX-ALMANAC-SOUND:file:Bell\\, big\r\nEND:VALARM\r\n"));
+    CHECK_EQ(dbk_db_load(), 6);
+    dr = find("Design review");
+    CHECK(!strcmp(dbk_db_text(dr, DBK_T_SOUND), "file:Bell, big"));
+    CHECK(!strcmp(dbk_db_text(find("Breakfast"), DBK_T_SOUND), ""));
+    CHECK_EQ(dbk_scan_next_alarm(now, label, sizeof(label)), now + 105 * 60);
+    dbk_scan_alarm_sound(snd, sizeof(snd));
+    CHECK(!strcmp(snd, "file:Bell, big"));
+    CHECK_EQ(dbk_scan_next_alarm(now + 2 * 3600, label, sizeof(label)), b);
+    dbk_scan_alarm_sound(snd, sizeof(snd));
+    CHECK(!strcmp(snd, "")); /* Breakfast: Date Book's */
+    CHECK(dbk_db_set_text(dr, "Design review", "Bring samples")); /* other changes keep it */
+    CHECK(!strcmp(dbk_db_text(dr, DBK_T_SOUND), "file:Bell, big"));
+    CHECK(dbk_db_set_sound(dr, ""));
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK(strstr(out, "X-ALMANAC-SOUND") == NULL);
+    CHECK_EQ(dbk_db_load(), 6);
 
     /* A new file starts with our own header. */
     hal_fs_remove(DBK_FILE);

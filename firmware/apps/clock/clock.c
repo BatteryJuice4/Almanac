@@ -22,6 +22,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/dt.h"
+#include "os/alertsnd.h"
 #include "os/radio.h"
 #include "os/tz.h"
 #include "os/tr.h"
@@ -44,6 +45,7 @@ static void arm(void)
     if (cfg_get_bool("clock.alarm_on", false)) {
         int minute = (int)cfg_get_int("clock.alarm", DEFAULT_ALARM);
         alarm_set(ALARM_CLOCK, alarm_next_daily(hal_rtc_get(), minute), tr("Daily alarm"), fired);
+        alarm_set_sound(ALARM_CLOCK, cfg_get_str("clock.alarm_sound", "")); /* "" = system's */
     } else {
         alarm_set(ALARM_CLOCK, -1, NULL, NULL);
     }
@@ -69,12 +71,14 @@ enum {
     ID_MIN_DN,
     ID_MIN_UP,
     ID_RADIO,
+    ID_SOUND_L,
+    ID_SOUND,
     ID_SET,
 };
 
 static void face_draw(ui_widget_t *w);
 static ui_gadget_t s_face = {face_draw, NULL};
-static char s_alarm_text[16];
+static char s_alarm_text[16], s_sound_text[ALERTSND_TITLE];
 
 static ui_widget_t s_w[] = {
     {ID_FACE, UI_GADGET, 0, {0, 20, 240, 66}, NULL, NULL, 0, &s_face, UI_A_WIDE},
@@ -88,6 +92,8 @@ static ui_widget_t s_w[] = {
     {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER},
     {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER},
     {ID_RADIO, UI_CHECK, UI_F_HIDDEN, {8, 152, 160, 16}, "Wake to radio", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_SOUND_L, UI_LABEL, UI_F_RIGHT, {8, 177, 52, 16}, "Sound:", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_SOUND, UI_BUTTON, 0, {64, 176, 136, 18}, s_sound_text, NULL, 0, NULL, UI_A_HCENTER},
     {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM},
     CLOCK_BAR_WIDGETS,
 };
@@ -180,8 +186,16 @@ static void update_alarm_widgets(bool draw)
     bool radio = cfg_get_bool("clock.radio", false);
     s_w[9].flags = (uint8_t)((radio ? UI_F_ON : 0) | (on ? 0 : UI_F_DISABLED) |
                              (radio || radio_there() ? 0 : UI_F_HIDDEN));
+    /* Its sound (the radio's station instead when it wakes to the radio and one is there). */
+    alertsnd_title("", cfg_get_str("clock.alarm_sound", ""), ALERTSND_ALARM, s_sound_text,
+                   sizeof(s_sound_text));
+    if (!cfg_get_str("clock.alarm_sound", "")[0]) {
+        snprintf(s_sound_text, sizeof(s_sound_text), "%s", tr("System sound"));
+    }
+    s_w[10].flags = (uint8_t)(UI_F_RIGHT | (on ? 0 : UI_F_DISABLED));
+    s_w[11].flags = on ? 0 : UI_F_DISABLED;
     if (draw) {
-        for (int i = 1; i <= 9; i++) {
+        for (int i = 1; i <= 11; i++) {
             ui_form_draw_widget(&s_form, s_w[i].id);
         }
     }
@@ -349,6 +363,22 @@ static void clock_handle(const evt_t *e)
         case ID_MIN_DN: adjust_alarm(-1); break;
         case ID_MIN_UP: adjust_alarm(1); break;
         case ID_SET: show_set(); break;
+        case ID_SOUND: {
+            char spec[ALERTSND_SPEC];
+            snprintf(spec, sizeof(spec), "%s", cfg_get_str("clock.alarm_sound", ""));
+            if (!spec[0]) {
+                snprintf(spec, sizeof(spec), "system");
+            }
+            if (alertsnd_pick("Alarm Sound", "", ALERTSND_ALARM, ALERTSND_PICK_SYSTEM, spec,
+                              sizeof(spec))) {
+                cfg_set_str("clock.alarm_sound", strcmp(spec, "system") ? spec : "");
+                cfg_save();
+                arm();
+            }
+            update_alarm_widgets(false);
+            ui_form_draw(&s_form);
+            break;
+        }
         default:
             if (e->ctl.id >= CLOCK_BAR_ID && e->ctl.id < CLOCK_BAR_ID + CLOCK_VIEWS) {
                 clock_show_view(e->ctl.id - CLOCK_BAR_ID);

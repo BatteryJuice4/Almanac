@@ -47,7 +47,15 @@ in a file) plays the system's sound; nothing fails.
 - **A call**: the contact's ringtone, else the system's ringtone. A ringtone repeats for about
   100 seconds, longer than any network rings; a tune that ends on a note gets a short pause
   added before it starts again.
-- Alarms, the tick of a tap and `pda_beep` are not named sounds; they are as before.
+- **An alarm** (added 2026-12-29, user: "Add a ringtone choice to Date Book alarms too"): a Date
+  Book event's own sound, else Date Book's alarm sound, else the system's alarm sound; the
+  Clock's daily alarm, the Clock's sound, else the system's; timers and card apps' reminders,
+  the system's. The standard alarm is the beeps alarms always had; any sound repeats for about
+  85 seconds (`SND_ALARM_MS`) or until a tap, a recording too. Alarms are heard in quiet hours,
+  at volume 90 on the speaker, as before. A snooze rings with the alarm's sound, also after the
+  device has turned off meanwhile (setting `alarm.snoozedN`: the record kept through turning off
+  is full).
+- The tick of a tap and `pda_beep` are not named sounds; they are as before.
 
 Everything still follows Settings ▸ Sounds: sound, vibration, both or neither; quiet hours; Do Not
 Disturb. A recording plays only with the speaker chosen for alerts (`docs/audio-out.md`); on a
@@ -63,12 +71,19 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 | The system's message sound and ringtone | settings `sound.message`, `sound.ring` (`""` = `standard`) |
 | The user's sound for each app | `/flash/appsounds.json`: `{"mail": "drop", "com.example.app": "file:Bell"}`; an app not there plays its own; up to 64 apps; in the nightly backup as `app-sounds.json`; Settings' reset of Notifications empties it |
 | A contact's ringtone and text tone | `contacts.vcf`: `X-ALMANAC-RINGTONE:oldbell`, `X-ALMANAC-TEXTTONE:file:My song` (TEXT escaping); no line = the system's |
+| A Date Book event's alarm sound | `datebook.ics`: `X-ALMANAC-SOUND:rise` inside the event's `VALARM` (TEXT escaping; other calendar programs keep the line and play their own sound); no line = Date Book's |
+| Date Book's and the Clock's alarm sounds | settings `datebook.alarm_sound`, `clock.alarm_sound` (`""` = the system's) |
+| The system's alarm sound | setting `sound.alarm` (`""` = `standard`) |
 | The user's recordings | `/sd/PDA/sounds/*.wav` (16-bit PCM or IMA ADPCM, mono or stereo, up to 48 kHz) |
 
 ## Where the user chooses
 
 - **Settings ▸ Sounds ▸ Tones...** (it replaced Try Message: each sound is heard as it is marked):
-  the system's message sound, and the ringtone where calls can come (a cellular part).
+  the system's message sound and alarm sound, and the ringtone where calls can come (a cellular
+  part).
+- **Date Book ▸ Event Details ▸ Sound...** (beside the alarm, greyed with no alarm): the event's
+  own; **Default** is Date Book's. **Date Book ▸ Options ▸ Alarm Sound...**: Date Book's.
+- **Clock ▸ Sound:** under the daily alarm.
 - **Settings ▸ Notifications ▸ Sounds...**: the apps by name, each with the sound it plays;
   choosing one opens its sounds: **App's own (…)** first (puts it back), **System sound**,
   **None**, the app's own sounds, the built-in ones, the user's recordings.
@@ -76,7 +91,8 @@ Recordings play on the output in use: the speaker, or headphones when they are p
   system's), **None**, the built-in sounds (ringtones first for a ringtone), the recordings.
 
 Every list is `ui_choose_marked`: arrows and OK work as taps do, and each sound plays when its
-row is marked.
+row is marked. Built-in sounds are listed Standard first, then those made for the kind (the
+ringtones first for a ringtone or an alarm).
 
 ## For apps (pda.h revision 71)
 

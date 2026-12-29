@@ -97,6 +97,8 @@ enum {
     DBK_T_NOTE,
     DBK_T_RRULE,
     DBK_T_PEOPLE, /* who it is with: a people.h list, from its CONTACT lines */
+    DBK_T_SOUND,  /* its alarm's sound (os/alertsnd.h spec; "" = Date Book's), from the
+                     VALARM's X-ALMANAC-SOUND line (docs/alert-sounds.md, 2026-12-28) */
     DBK_T_COUNT
 };
 
@@ -120,6 +122,8 @@ const char *dbk_db_text(int i, int field);
 bool dbk_db_set_text(int i, const char *summary, const char *note);
 /* Replaces who it is with (the same). */
 bool dbk_db_set_people(int i, const char *people);
+/* Replaces its alarm's sound (the same). */
+bool dbk_db_set_sound(int i, const char *sound);
 /* Adds an event (fields from `e`; repeat, alarm, times). Returns its index or -1. */
 int dbk_db_add(const dbk_event_t *e, const char *summary, const char *note);
 /* Removes an event; for a repeating one, also its moved dates (same UID). A moved date
@@ -188,6 +192,13 @@ void dbk_rule_text(const dbk_event_t *e, char *out, int cap);
  * when more alarms share that minute).
  */
 int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap);
+/* The sound the alarm found by the last dbk_scan_next_alarm() asks for: its event's
+ * X-ALMANAC-SOUND, or "" (Date Book's choice, dbk_alarm_sound()). */
+void dbk_scan_alarm_sound(char *out, int cap);
+/* Date Book's alarm sound for events with none of their own (Preferences; setting
+ * "datebook.alarm_sound", "" = the system's alarm sound). */
+const char *dbk_alarm_sound(void);
+void dbk_set_alarm_sound(const char *spec);
 /* Arms (or disarms) the Date Book's system alarm from the file. */
 void dbk_arm_alarm(void);
 

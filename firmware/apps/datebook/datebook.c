@@ -27,6 +27,7 @@
 #include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/alertsnd.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
 #include "os/find.h"
@@ -44,7 +45,17 @@
 
 #define TAG "datebook"
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SUBS };
+enum {
+    CMD_NEW = 1,
+    CMD_DELETE,
+    CMD_BEAM,
+    CMD_GOTO,
+    CMD_ABOUT,
+    CMD_TPL_NEW,
+    CMD_TPL_SAVE,
+    CMD_SUBS,
+    CMD_SOUND,
+};
 
 #define ROW_H      16
 #define LIST_Y     19
@@ -117,8 +128,9 @@ static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Event", 'N'},
                                              {CMD_TPL_NEW, "New from Template...", 'T'}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_GOTO, "Go to Date...", 'G'},
                                              {CMD_SUBS, "Subscriptions...", 0},
+                                             {CMD_SOUND, "Alarm Sound...", 0},
                                              {CMD_ABOUT, "About Date Book", 0}};
-static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 3}};
+static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 4}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 /* ---- Day view -------------------------------------------------------------------------- */
@@ -609,6 +621,7 @@ enum {
     ID_TIME,
     ID_ALARM_L,
     ID_ALARM,
+    ID_SOUND,
     ID_REPEAT_L,
     ID_REPEAT,
     ID_WITH_L,
@@ -634,6 +647,7 @@ static ui_list_t s_repeat_list = {s_repeat_items, 5, 0, 0, NULL};
 
 static char s_date_text[20], s_time_text[32], s_alarm_text[32], s_repeat_text[24];
 static char s_who[PEOPLE_TEXT], s_who_text[40]; /* who it is with (people.h) */
+static char s_ev_sound[ALERTSND_SPEC]; /* its alarm's sound ("" = Date Book's) */
 static int32_t s_edit_day;
 
 static ui_widget_t s_ev_w[] = {
@@ -644,7 +658,8 @@ static ui_widget_t s_ev_w[] = {
     {ID_TIME_L, UI_LABEL, UI_F_RIGHT, {4, 96, 56, 16}, "Time:", &ui_font_bold, 0, NULL},
     {ID_TIME, UI_BUTTON, 0, {64, 95, 150, 18}, s_time_text, NULL, 0, NULL},
     {ID_ALARM_L, UI_LABEL, UI_F_RIGHT, {4, 119, 56, 16}, "Alarm:", &ui_font_bold, 0, NULL},
-    {ID_ALARM, UI_POPUP, 0, {64, 119, 170, 16}, s_alarm_text, NULL, 0, &s_alarm_list, UI_A_WIDE},
+    {ID_ALARM, UI_POPUP, 0, {64, 119, 114, 16}, s_alarm_text, NULL, 0, &s_alarm_list, UI_A_WIDE},
+    {ID_SOUND, UI_BUTTON, 0, {182, 118, 54, 18}, "Sound...", NULL, 0, NULL, UI_A_RIGHT},
     {ID_REPEAT_L, UI_LABEL, UI_F_RIGHT, {4, 139, 56, 16}, "Repeat:", &ui_font_bold, 0, NULL},
     {ID_REPEAT, UI_POPUP, 0, {64, 139, 170, 16}, s_repeat_text, NULL, 0, &s_repeat_list, UI_A_WIDE},
     {ID_WITH_L, UI_LABEL, UI_F_RIGHT, {4, 160, 56, 16}, "With:", &ui_font_bold, 0, NULL},
@@ -700,8 +715,9 @@ static void ev_texts(void)
         snprintf(s_alarm_text, sizeof(s_alarm_text), tr("%d minutes before"), s_work.alarm);
     }
     dbk_rule_text(&s_work, s_repeat_text, sizeof(s_repeat_text));
-    s_ev_w[7].text = s_alarm_text; /* a popup choice points the trigger at its item */
-    s_ev_w[9].text = s_repeat_text;
+    ui_form_get(&s_ev_form, ID_ALARM)->text = s_alarm_text; /* a choice points it at its item */
+    ui_form_get(&s_ev_form, ID_REPEAT)->text = s_repeat_text;
+    ui_form_get(&s_ev_form, ID_SOUND)->flags = s_work.alarm == DBK_NO_ALARM ? UI_F_DISABLED : 0;
     s_repeat_list.sel =
         (int16_t)((s_work.flags & DBK_F_CUSTOM) || s_work.interval > 1 ? -1 : s_work.freq);
 }
@@ -728,6 +744,7 @@ static void show_event(int index, int32_t occ, int start, int end)
         set_field(&s_desc_field, s_desc, dbk_db_text(index, DBK_T_SUMMARY));
         set_field(&s_note_field, s_note, dbk_db_text(index, DBK_T_NOTE));
         snprintf(s_who, sizeof(s_who), "%s", dbk_db_text(index, DBK_T_PEOPLE));
+        snprintf(s_ev_sound, sizeof(s_ev_sound), "%s", dbk_db_text(index, DBK_T_SOUND));
     } else {
         memset(&s_work, 0, sizeof(s_work));
         s_work.day = occ;
@@ -740,11 +757,12 @@ static void show_event(int index, int32_t occ, int start, int end)
         set_field(&s_desc_field, s_desc, "");
         set_field(&s_note_field, s_note, "");
         s_who[0] = '\0';
+        s_ev_sound[0] = '\0';
     }
     s_edit_day = occ;
     ev_texts();
-    s_ev_w[15].flags = index >= 0 ? 0 : UI_F_HIDDEN;
-    s_ev_w[16].flags = (s_work.flags & DBK_F_PRIVATE) ? UI_F_ON : 0;
+    ui_form_get(&s_ev_form, ID_DEL)->flags = index >= 0 ? 0 : UI_F_HIDDEN;
+    ui_form_get(&s_ev_form, ID_PRIV)->flags = (s_work.flags & DBK_F_PRIVATE) ? UI_F_ON : 0;
     s_form = &s_ev_form;
     s_ev_form.focus = ID_DESC;
     ui_form_draw(&s_ev_form);
@@ -793,7 +811,7 @@ static void ev_ok(void)
             *p = ' ';
         }
     }
-    if (s_ev_w[16].flags & UI_F_ON) {
+    if (ui_form_get(&s_ev_form, ID_PRIV)->flags & UI_F_ON) {
         s_work.flags |= DBK_F_PRIVATE;
     } else {
         s_work.flags &= (uint8_t)~DBK_F_PRIVATE;
@@ -812,7 +830,8 @@ static void ev_ok(void)
         if (!memcmp(e, &s_work, sizeof(s_work)) &&
             !strcmp(s_desc, dbk_db_text(s_cur, DBK_T_SUMMARY)) &&
             !strcmp(s_note, dbk_db_text(s_cur, DBK_T_NOTE)) &&
-            !strcmp(s_who, dbk_db_text(s_cur, DBK_T_PEOPLE))) {
+            !strcmp(s_who, dbk_db_text(s_cur, DBK_T_PEOPLE)) &&
+            !strcmp(s_ev_sound, dbk_db_text(s_cur, DBK_T_SOUND))) {
             show_day(view); /* unchanged: the file keeps the event as it was */
             return;
         }
@@ -821,15 +840,21 @@ static void ev_ok(void)
         *e = s_work;
         e->text = text;
         e->flags = (uint8_t)(e->flags | keep | DBK_F_DIRTY);
-        if (!dbk_db_set_text(s_cur, s_desc, s_note) || !dbk_db_set_people(s_cur, s_who)) {
+        if (!dbk_db_set_text(s_cur, s_desc, s_note) || !dbk_db_set_people(s_cur, s_who) ||
+            !dbk_db_set_sound(s_cur, s_ev_sound)) {
             ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory to save this change.", "OK");
         }
     } else if (dbk_db_add(&s_work, s_desc, s_note) < 0) {
         ui_alert(UI_ALERT_ERROR, "Date Book", "The date book is full.", "OK");
         show_day(s_day);
         return;
-    } else if (s_who[0]) {
-        dbk_db_set_people(dbk_db_count() - 1, s_who);
+    } else {
+        if (s_who[0]) {
+            dbk_db_set_people(dbk_db_count() - 1, s_who);
+        }
+        if (s_ev_sound[0]) {
+            dbk_db_set_sound(dbk_db_count() - 1, s_ev_sound);
+        }
     }
     save();
     show_day(view);
@@ -972,7 +997,7 @@ static void save_template(void)
         fs_writer_puts(&w, ", \"note\": ");
         json_write_str(&w, s_note);
     }
-    bool priv = (s_ev_w[16].flags & UI_F_ON) != 0;
+    bool priv = (ui_form_get(&s_ev_form, ID_PRIV)->flags & UI_F_ON) != 0;
     if (priv) {
         fs_writer_puts(&w, ", \"private\": true");
     }
@@ -1070,7 +1095,7 @@ static void new_from_template(void)
         s_work.end = (int16_t)(start + (mins < 0 ? 0 : mins > 1440 ? 1440 : mins));
     }
     s_work.alarm = (int16_t)(alarm >= 0 && alarm <= 30000 ? alarm : DBK_NO_ALARM);
-    s_ev_w[16].flags = priv ? UI_F_ON : 0;
+    ui_form_get(&s_ev_form, ID_PRIV)->flags = priv ? UI_F_ON : 0;
     s_desc_field.len = s_desc_field.cursor = (uint16_t)strlen(s_desc);
     s_note_field.len = s_note_field.cursor = (uint16_t)strlen(s_note);
     ev_texts();
@@ -1299,6 +1324,16 @@ static void datebook_handle(const evt_t *e)
                 subscriptions();
             }
             break;
+        case CMD_SOUND: {
+            char spec[ALERTSND_SPEC];
+            snprintf(spec, sizeof(spec), "%s", dbk_alarm_sound()[0] ? dbk_alarm_sound() : "system");
+            if (alertsnd_pick("Alarm Sound", "", ALERTSND_ALARM, ALERTSND_PICK_SYSTEM, spec,
+                              sizeof(spec))) {
+                dbk_set_alarm_sound(strcmp(spec, "system") ? spec : "");
+            }
+            ui_form_draw(s_form);
+            break;
+        }
         }
         return;
     }
@@ -1316,6 +1351,12 @@ static void datebook_handle(const evt_t *e)
                 break;
             case ID_WITH:
                 ev_people();
+                break;
+            case ID_SOUND:
+                /* Default: Date Book's sound (Options ▸ Alarm Sound...) */
+                alertsnd_pick("Alarm Sound", "", ALERTSND_ALARM, ALERTSND_PICK_DEFAULT, s_ev_sound,
+                              sizeof(s_ev_sound));
+                ui_form_draw(&s_ev_form);
                 break;
             case ID_DATE: {
                 int y, m, d;
@@ -1343,6 +1384,7 @@ static void datebook_handle(const evt_t *e)
             s_work.alarm = s_alarm_mins[e->ctl.value];
             ev_texts();
             ui_form_draw_widget(&s_ev_form, ID_ALARM);
+            ui_form_draw_widget(&s_ev_form, ID_SOUND);
         } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_REPEAT) {
             int f = e->ctl.value;
             if (f != s_work.freq || (s_work.flags & DBK_F_CUSTOM) || s_work.interval > 1) {

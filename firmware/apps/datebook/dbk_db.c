@@ -7,6 +7,8 @@
 #include "hal.h"
 #include "os/seal.h"
 #include "os/alarm.h"
+#include "os/alertsnd.h"
+#include "os/cfg.h"
 #include "os/dbindex.h"
 #include "os/dt.h"
 #include "os/fs.h"
@@ -100,8 +102,8 @@ static struct {
     bool has_version; /* the calendar's own VERSION line is among the kept lines */
 } s;
 
-static const int s_tmp_cap[DBK_T_COUNT] = {UID_MAX, DBK_TEXT_MAX, DBK_NOTE_MAX + 1, RRULE_MAX,
-                                           PEOPLE_TEXT};
+static const int s_tmp_cap[DBK_T_COUNT] = {UID_MAX,   DBK_TEXT_MAX, DBK_NOTE_MAX + 1,
+                                           RRULE_MAX, PEOPLE_TEXT,      ALERTSND_SPEC};
 
 /* ---- Dates ----------------------------------------------------------------------------- */
 
@@ -829,6 +831,7 @@ struct parse {
     int64_t now, best;
     int same; /* more alarms at `best` */
     char summary[24], when[20];
+    uint32_t best_off, best_len; /* the first event at `best`, in the file (its sound) */
 };
 
 static bool add_range(range_t *a, int *n, int cap, uint32_t off, uint32_t len)
@@ -1182,6 +1185,8 @@ static void parse_event(parse_t *p)
     uint32_t sub_start = 0;
     bool in_alarm = false, alarm_ok = false;
     int32_t trigger = 0;
+    char alarm_sound[ALERTSND_SPEC]; /* the VALARM's X-ALMANAC-SOUND, until it is taken */
+    alarm_sound[0] = '\0';
 
     while (vt_next(r)) {
         if (depth > 0) {
@@ -1191,6 +1196,10 @@ static void parse_event(parse_t *p)
                 if (--depth == 0) {
                     if (in_alarm && alarm_ok && e.alarm == DBK_NO_ALARM) {
                         e.alarm = (int16_t)(trigger > 30000 ? 30000 : trigger);
+                        if (p->text[DBK_T_SOUND]) {
+                            snprintf(p->text[DBK_T_SOUND], (size_t)p->text_cap[DBK_T_SOUND], "%s",
+                                     alarm_sound);
+                        }
                     } else if (!p->scan && !p->keep(p, sub_start, r->end - sub_start, false)) {
                         p->full = true;
                     }
@@ -1205,6 +1214,10 @@ static void parse_event(parse_t *p)
                 int32_t mins = 0;
                 alarm_ok = from_start && is_dur && parse_duration(r->value, &mins) && mins <= 0;
                 trigger = -mins;
+            } else if (in_alarm && !r->truncated && !r->sealed &&
+                       !strcmp(r->name, "X-ALMANAC-SOUND") &&
+                       vt_unescape(r->value, alarm_sound, (int)sizeof(alarm_sound)) < 0) {
+                alarm_sound[0] = '\0'; /* too long to be a sound's name */
             }
             continue;
         }
@@ -1217,6 +1230,7 @@ static void parse_event(parse_t *p)
             sub_start = r->start;
             in_alarm = vt_is_begin(r, "VALARM");
             alarm_ok = false;
+            alarm_sound[0] = '\0';
             continue;
         }
         const char *n = r->name;
@@ -1927,9 +1941,9 @@ const char *dbk_db_text(int i, int field)
 }
 
 static bool set_texts(dbk_event_t *e, const char *uid, const char *summary, const char *note,
-                      const char *rule, const char *people)
+                      const char *rule, const char *people, const char *sound)
 {
-    const char *t[DBK_T_COUNT] = {uid, summary, note, rule, people};
+    const char *t[DBK_T_COUNT] = {uid, summary, note, rule, people, sound};
     uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
     uint32_t list = off != SP_NONE ? sp_add(&s.pool, &summary, 1) : SP_NONE;
     if (list == SP_NONE) {
@@ -1950,11 +1964,12 @@ bool dbk_db_set_text(int i, const char *summary, const char *note)
         return false;
     }
     /* Copy first: the old strings may be in the read cache or the pools. */
-    char uid[UID_MAX], rule[RRULE_MAX], people[PEOPLE_TEXT];
+    char uid[UID_MAX], rule[RRULE_MAX], people[PEOPLE_TEXT], sound[ALERTSND_SPEC];
     snprintf(people, sizeof(people), "%s", ev_text(i, DBK_T_PEOPLE));
     snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
     snprintf(rule, sizeof(rule), "%s", ev_text(i, DBK_T_RRULE));
-    return set_texts(e, uid, summary, note, rule, people);
+    snprintf(sound, sizeof(sound), "%s", ev_text(i, DBK_T_SOUND));
+    return set_texts(e, uid, summary, note, rule, people, sound);
 }
 
 bool dbk_db_set_people(int i, const char *people)
@@ -1964,8 +1979,30 @@ bool dbk_db_set_people(int i, const char *people)
         return false;
     }
     /* (All of one event: its texts stay where they are while the run is added.) */
-    const char *t[DBK_T_COUNT] = {ev_text(i, DBK_T_UID), ev_text(i, DBK_T_SUMMARY),
-                                  ev_text(i, DBK_T_NOTE), ev_text(i, DBK_T_RRULE), people};
+    const char *t[DBK_T_COUNT] = {ev_text(i, DBK_T_UID),   ev_text(i, DBK_T_SUMMARY),
+                                  ev_text(i, DBK_T_NOTE),  ev_text(i, DBK_T_RRULE),
+                                  people,                  ev_text(i, DBK_T_SOUND)};
+    uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
+    if (off == SP_NONE) {
+        return false;
+    }
+    e->text = off;
+    e->flags |= DBK_F_DIRTY;
+    return true;
+}
+
+bool dbk_db_set_sound(int i, const char *sound)
+{
+    dbk_event_t *e = dbk_db_get(i);
+    if (!e || e->shut) {
+        return false;
+    }
+    if (!strcmp(ev_text(i, DBK_T_SOUND), sound ? sound : "")) {
+        return true; /* the same: the event is not changed for it */
+    }
+    const char *t[DBK_T_COUNT] = {ev_text(i, DBK_T_UID),    ev_text(i, DBK_T_SUMMARY),
+                                  ev_text(i, DBK_T_NOTE),   ev_text(i, DBK_T_RRULE),
+                                  ev_text(i, DBK_T_PEOPLE), sound ? sound : ""};
     uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
     if (off == SP_NONE) {
         return false;
@@ -1994,7 +2031,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     }
     char uid[RECID_LEN + 1];
     recid_new(uid, sizeof(uid));
-    if (!set_texts(&e, uid, summary, note, "", "")) {
+    if (!set_texts(&e, uid, summary, note, "", "", "")) {
         return -1;
     }
     e.flags |= DBK_F_NEWRULE;
@@ -2079,13 +2116,15 @@ int dbk_db_reseal(void)
         }
         if (e->text == SP_NONE) {
             char uid[UID_MAX], summary[DBK_TEXT_MAX], rule[RRULE_MAX], people[PEOPLE_TEXT];
+            char sound[ALERTSND_SPEC];
             static char note[DBK_NOTE_MAX + 1];
             snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
             snprintf(summary, sizeof(summary), "%s", ev_text(i, DBK_T_SUMMARY));
             snprintf(note, sizeof(note), "%s", ev_text(i, DBK_T_NOTE));
             snprintf(rule, sizeof(rule), "%s", ev_text(i, DBK_T_RRULE));
             snprintf(people, sizeof(people), "%s", ev_text(i, DBK_T_PEOPLE));
-            if (!set_texts(e, uid, summary, note, rule, people)) {
+            snprintf(sound, sizeof(sound), "%s", ev_text(i, DBK_T_SOUND));
+            if (!set_texts(e, uid, summary, note, rule, people, sound)) {
                 return -1;
             }
         }
@@ -2406,6 +2445,9 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
             snprintf(a, sizeof(a), "-PT%dM", e->alarm);
         }
         vt_put_raw(w, "TRIGGER", a);
+        if (ev_text(i, DBK_T_SOUND)[0]) { /* our own: others keep it and play theirs */
+            vt_put_text(w, "X-ALMANAC-SOUND", ev_text(i, DBK_T_SOUND));
+        }
         vt_put_raw(w, "END", "VALARM");
     }
     vt_seal_record(false);
@@ -2736,6 +2778,8 @@ static void scan_alarm(parse_t *p, const dbk_event_t *e, const int32_t *ex, cons
     } else if (t >= 0 && (p->best < 0 || t < p->best)) {
         p->best = t;
         p->same = 0;
+        p->best_off = e->raw_off;
+        p->best_len = e->raw_len;
         /* "Summary\n10:00 am" (or the date for an untimed event): the alert's text. */
         dt_t when;
         dt_from_secs(tz_local(t + (int64_t)e->alarm * 60), &when);
@@ -2765,8 +2809,13 @@ static bool scan_event(parse_t *p, dbk_event_t *e)
     *p->ex_n = 0; /* dates are per event here */
     return true;
 }
+static uint32_t s_scan_off, s_scan_len; /* the last scan's event: dbk_scan_alarm_sound() */
+static char s_scan_line[SCAN_LINE];      /* the scan's lines, then the sound's */
+
 static int64_t scan_label(const parse_t *p, char *label, int cap)
 {
+    s_scan_off = p->best >= 0 ? p->best_off : 0;
+    s_scan_len = p->best >= 0 ? p->best_len : 0;
     if (p->best >= 0) {
         char more[8] = "";
         if (p->same) {
@@ -2822,7 +2871,8 @@ static bool scan_index(parse_t *p)
 
 int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
 {
-    static char line[SCAN_LINE], summary[48], rule[RRULE_MAX], uid[64];
+    static char summary[48], rule[RRULE_MAX], uid[64];
+    char *line = s_scan_line;
     static int32_t ex[SCAN_EX];
     static int ex_n;
     static parse_t p;
@@ -2845,7 +2895,7 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
     /* Pass 1 finds the zones and moved dates; pass 2 the alarms. */
     for (int pass = 0; pass < 2; pass++) {
         memset(&p, 0, sizeof(p));
-        if (vt_open(&p.r, DBK_FILE, line, sizeof(line)) < 0) {
+        if (vt_open(&p.r, DBK_FILE, line, SCAN_LINE) < 0) {
             break;
         }
         p.scan = true;
@@ -2874,6 +2924,38 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
     return best;
 }
 
+void dbk_scan_alarm_sound(char *out, int cap)
+{
+    vt_reader_t r; /* about 300 bytes, on the stack only while it reads */
+    out[0] = '\0';
+    if (!s_scan_len || vt_open(&r, DBK_FILE, s_scan_line, SCAN_LINE) < 0) {
+        return;
+    }
+    if (vt_seek(&r, s_scan_off) == 0) {
+        while (vt_next(&r) && r.start < s_scan_off + s_scan_len) {
+            if (!r.truncated && !r.sealed && !strcmp(r.name, "X-ALMANAC-SOUND")) {
+                if (vt_unescape(r.value, out, cap) < 0) {
+                    out[0] = '\0';
+                }
+                break; /* the first alarm's: the one the Date Book reads */
+            }
+        }
+    }
+    vt_close(&r);
+}
+
+const char *dbk_alarm_sound(void)
+{
+    return cfg_get_str("datebook.alarm_sound", "");
+}
+
+void dbk_set_alarm_sound(const char *spec)
+{
+    cfg_set_str("datebook.alarm_sound", spec ? spec : "");
+    cfg_save();
+    dbk_arm_alarm(); /* the armed alarm takes it */
+}
+
 static void alarm_fired(void)
 {
     dbk_arm_alarm();
@@ -2881,9 +2963,13 @@ static void alarm_fired(void)
 
 void dbk_arm_alarm(void)
 {
-    char label[ALARM_LABEL_MAX];
+    char label[ALARM_LABEL_MAX], sound[ALERTSND_SPEC];
     int64_t t = dbk_scan_next_alarm(hal_rtc_get(), label, sizeof(label));
     alarm_set(ALARM_DATEBOOK, t, label, t >= 0 ? alarm_fired : NULL);
+    if (t >= 0) {
+        dbk_scan_alarm_sound(sound, sizeof(sound));
+        alarm_set_sound(ALARM_DATEBOOK, sound[0] ? sound : dbk_alarm_sound());
+    }
 }
 
 /* ---- Beaming --------------------------------------------------------------------------- */

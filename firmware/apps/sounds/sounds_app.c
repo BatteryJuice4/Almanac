@@ -169,32 +169,35 @@ static void sync(void)
  * part). Choosing one opens the sounds; until Cancel. */
 static void choose_tones(void)
 {
-    static const char *const k_what[] = {"Messages", "Ringtone"};
-    bool calls = part_src(PDA_FEAT_CELLULAR) != 0;
+    /* Messages and alarms; the ringtone where calls can come. */
+    static const struct {
+        const char *what, *title;
+        int kind;
+    } k_tones[] = {{"Messages", "Message Sound", ALERTSND_MESSAGE},
+                   {"Alarms", "Alarm Sound", ALERTSND_ALARM},
+                   {"Ringtone", "Ringtone", ALERTSND_RING}};
+    int count = part_src(PDA_FEAT_CELLULAR) ? 3 : 2;
     int sel = 0;
     for (;;) {
-        char lines[2][64];
-        const char *items[2];
-        for (int k = 0; k < 2; k++) {
+        char lines[3][64];
+        const char *items[3];
+        for (int i = 0; i < count; i++) {
             char spec[ALERTSND_SPEC], t[ALERTSND_TITLE];
-            alertsnd_system(k, spec, sizeof(spec));
-            alertsnd_title("", spec, k, t, sizeof(t));
-            snprintf(lines[k], sizeof(lines[k]), "%s: %s", tr(k_what[k]), t);
-            items[k] = lines[k];
+            alertsnd_system(k_tones[i].kind, spec, sizeof(spec));
+            alertsnd_title("", spec, k_tones[i].kind, t, sizeof(t));
+            snprintf(lines[i], sizeof(lines[i]), "%s: %s", tr(k_tones[i].what), t);
+            items[i] = lines[i];
         }
-        int k = calls ? ui_choose(tr("Tones"), items, 2, sel) : (sel < 0 ? -1 : ALERTSND_MESSAGE);
-        if (k < 0) {
+        int i = ui_choose(tr("Tones"), items, count, sel);
+        if (i < 0) {
             return;
         }
-        sel = k;
+        sel = i;
+        int kind = k_tones[i].kind;
         char spec[ALERTSND_SPEC];
-        alertsnd_system(k, spec, sizeof(spec));
-        if (alertsnd_pick(k == ALERTSND_RING ? "Ringtone" : "Message Sound", "", k, 0, spec,
-                          sizeof(spec))) {
-            alertsnd_set_system(k, spec);
-        }
-        if (!calls) {
-            return;
+        alertsnd_system(kind, spec, sizeof(spec));
+        if (alertsnd_pick(k_tones[i].title, "", kind, 0, spec, sizeof(spec))) {
+            alertsnd_set_system(kind, spec); /* alarms with no sound of their own read it */
         }
     }
 }

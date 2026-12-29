@@ -3,7 +3,7 @@
  * reminders) has one slot
  * holding its next alarm time. The OS wakes for the earliest slot (its own timeout while
  * awake, the RTC alarm while asleep), then shows an alert whatever app is running,
- * sounds the buzzer, and offers Snooze (as long as the user chose in Settings) and Later...
+ * plays its sound (alarm_set_sound()), and offers Snooze (as long as the user chose in Settings) and Later...
  * (how long, this once). After the alert the owner's `fired`
  * callback runs so it can schedule the next occurrence.
  *
@@ -38,6 +38,11 @@ void alarm_snooze_name(int min, char *out, int cap);
  * contains a newline, shows it as the whole message. */
 void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)(void));
 int64_t alarm_get(alarm_slot_t slot); /* -1 if disarmed */
+/* The sound the slot's alarm rings with (os/alertsnd.h spec, "" = the system's alarm sound);
+ * alarm_set() clears it, so an owner sets it after each alarm_set(). Owners set it again as
+ * they re-arm after turning off; a snooze kept through it keeps its sound in a setting
+ * ("alarm.snoozedN"), as alarm_keep() has no room for sounds. */
+void alarm_set_sound(alarm_slot_t slot, const char *spec);
 
 /* Turning off restarts the OS on waking (os.h), so the OS keeps every slot's time and
  * label across it (a snooze, or the alarm that wakes the device). alarm_restore() runs

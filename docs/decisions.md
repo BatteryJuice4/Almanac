@@ -4986,3 +4986,13 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   an app that asks for no sound is not overridden. A text: the contact's text tone first; a call: the contact's
   ringtone, else the system's. The user's choices for apps in `/flash/appsounds.json` (backed up; emptied by
   Settings' reset of Notifications). `docs/alert-sounds.md`.
+
+## 2026-12-29: Alarm sounds: Date Book events, Date Book, the Clock (user)
+- "Add a ringtone choice to Date Book alarms too" (user). Asked the same day and answered: **each event may have its
+  own sound, with a Date Book default** (a file format change, approved: an `X-ALMANAC-SOUND` line inside the event's
+  `VALARM` in datebook.ics; other calendar programs keep it), and **the Clock's alarm gets a sound choice too**
+  (setting `clock.alarm_sound`).
+- The system gets an alarm sound as well (Settings ▸ Sounds ▸ Tones..., setting `sound.alarm`, the standard beeps at
+  first). What rings: the event's, else Date Book's (Options ▸ Alarm Sound..., `datebook.alarm_sound`), else the
+  system's; the Clock's, else the system's. A snoozed alarm keeps its sound through turning off in a setting, as the
+  record kept through turning off has no room. `docs/alert-sounds.md`.

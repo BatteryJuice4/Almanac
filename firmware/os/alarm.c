@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/alertsnd.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/tz.h"
@@ -20,6 +21,7 @@
 typedef struct {
     int64_t when; /* -1 = disarmed */
     char label[ALARM_LABEL_MAX];
+    char sound[ALERTSND_SPEC]; /* "" = the system's alarm sound */
     void (*fired)(void);
 } alarm_t;
 
@@ -92,6 +94,7 @@ void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)
     a->when = when < 0 ? -1 : when;
     a->fired = fired;
     snprintf(a->label, sizeof(a->label), "%s", label ? label : "Alarm");
+    a->sound[0] = '\0'; /* the owner sets it after, if it has one */
     if (when >= 0) {
         dt_t t;
         dt_from_secs(tz_local(when), &t);
@@ -99,6 +102,21 @@ void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)
               t.day, t.hour, t.min, a->label);
     }
     program_rtc();
+}
+
+/* A snoozed alarm's sound, for its slot: the record kept through turning off has no room for
+ * sounds (os.c), and owners re-arm their slot with their next alarm's. Written only when the
+ * user snoozes; emptied when the slot rings again. */
+static void snooze_key(alarm_slot_t slot, char *key, int cap)
+{
+    snprintf(key, (size_t)cap, "alarm.snoozed%d", (int)slot);
+}
+
+void alarm_set_sound(alarm_slot_t slot, const char *spec)
+{
+    if ((unsigned)slot < ALARM_SLOTS) {
+        snprintf(s_alarm[slot].sound, sizeof(s_alarm[slot].sound), "%s", spec ? spec : "");
+    }
 }
 
 void alarm_keep(alarm_keep_t *out)
@@ -116,6 +134,9 @@ void alarm_restore(const alarm_keep_t *k)
             s_alarm[i].when = k->when[i];
             memcpy(s_alarm[i].label, k->label[i], ALARM_LABEL_MAX);
             s_alarm[i].label[ALARM_LABEL_MAX - 1] = '\0';
+            char key[24];
+            snooze_key((alarm_slot_t)i, key, sizeof(key));
+            snprintf(s_alarm[i].sound, sizeof(s_alarm[i].sound), "%s", cfg_get_str(key, ""));
             LOG_I(TAG, "slot %d kept through sleep (%s)", i, s_alarm[i].label);
         }
     }
@@ -164,6 +185,13 @@ static void ring(alarm_slot_t slot)
     int64_t when = a->when;
     char label[ALARM_LABEL_MAX];
     snprintf(label, sizeof(label), "%s", a->label);
+    char sound[ALERTSND_SPEC], key[24];
+    snprintf(sound, sizeof(sound), "%s", a->sound);
+    snooze_key(slot, key, sizeof(key));
+    if (cfg_get_str(key, "")[0]) {
+        cfg_set_str(key, ""); /* rung: no snooze of it to keep any more */
+        cfg_save();
+    }
     void (*fired)(void) = a->fired;
     a->when = -1;
     program_rtc();
@@ -186,7 +214,7 @@ static void ring(alarm_slot_t slot)
         radio = radio_wake();
     }
     if (!radio) {
-        snd_play(PDA_SOUND_ALARM); /* until a tap, or the alert closes */
+        snd_alarm(sound); /* until a tap, or the alert closes */
     }
     const char *title = timer ? "Timer" : "Alarm";
     char owner[32] = "";
@@ -214,6 +242,11 @@ static void ring(alarm_slot_t slot)
     }
     if (b >= 1) {
         alarm_set(slot, hal_rtc_get() + wait * 60, label, fired);
+        alarm_set_sound(slot, sound); /* the snooze rings as the alarm did */
+        if (sound[0]) {
+            cfg_set_str(key, sound); /* even if the device turns off meanwhile */
+            cfg_save();
+        }
         return;
     }
     if (fired) {

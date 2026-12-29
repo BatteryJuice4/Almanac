@@ -1,0 +1,95 @@
+# themes: both
+# Alarm sounds (docs/alert-sounds.md, 2026-12-28): a Date Book event's own sound (Sound... by
+# its alarm, kept as X-ALMANAC-SOUND in its VALARM), Date Book's sound for the rest (Options ▸
+# Alarm Sound...), the Clock's alarm sound, and the system's (Settings ▸ Sounds ▸ Tones...).
+settime 2026-11-19T09:20
+key app1
+tap 100 59                        # the 10:00 slot
+type Dentist
+tap 110 127                       # Alarm popup
+tap 110 160                       # 5 minutes before
+tap 209 127                       # Sound...
+wait 50
+check alarmsnd_evpick_$THEME      # Default (Date Book's), None, Standard, the ringtones
+tap 60 163                        # Rise: heard as it is marked
+alert sound is rise
+tap 33 221                        # OK
+wait 50
+check alarmsnd_event_$THEME
+tap 22 229                        # OK
+filehas /sd/PDA/datebook.ics X-ALMANAC-SOUND:rise
+tap 100 91                        # the 12:00 slot
+type Lunch
+tap 110 127
+tap 110 160                       # 5 minutes before, no sound of its own
+tap 22 229
+filelacks /sd/PDA/datebook.ics X-ALMANAC-SOUND:Lunch
+key menu
+tap 75 8                          # Options
+wait 50
+check alarmsnd_menu_$THEME
+tap 100 58                        # Alarm Sound...: Date Book's, for events with none
+wait 50
+tap 60 179                        # Bounce
+alert sound is bounce
+tap 33 221                        # OK
+wait 50
+reboot                            # armed again from the file, with its sound
+settime 2026-11-19T09:54
+wait 70000                        # 9:55: Dentist, its own sound
+alert sound is rise
+check alarmsnd_ringing_$THEME
+tap 80 220                        # Snooze: five minutes
+wait 100
+wait 300000                       # 10:00: again, with its own sound
+alert sound is rise
+tap 30 220                        # OK
+settime 2026-11-19T11:54
+wait 70000                        # 11:55: Lunch, Date Book's sound
+alert sound is bounce
+tap 30 220
+
+# The Clock's daily alarm, with a sound of its own.
+app clock
+wait 50
+tap 12 108                        # Daily alarm on (7:00 am)
+tap 130 185                       # Sound:
+wait 50
+tap 60 147                        # Old Bell
+alert sound is oldbell
+tap 33 221                        # OK
+wait 50
+check alarmsnd_clock_$THEME
+settime 2026-11-20T06:59
+wait 70000
+alert sound is oldbell
+tap 30 220
+
+# Back to the system's sound; the system's alarm sound chosen in Settings ▸ Sounds.
+app clock
+wait 50
+tap 130 185
+wait 50
+tap 60 83                         # System sound
+tap 33 221
+wait 50
+app sounds
+wait 50
+tap 136 197                       # Tones...
+wait 50
+key down press                    # Alarms: Standard
+tap 33 221                        # OK
+wait 50
+check alarmsnd_syspick_$THEME
+tap 60 195                        # Waltz (None, Standard, then the ringtones)
+alert sound is waltz
+tap 33 221                        # OK
+wait 50
+check alarmsnd_tones_$THEME       # Alarms: Waltz
+tap 90 221                        # Cancel
+wait 50
+app memo
+settime 2026-11-21T06:59
+wait 70000
+alert sound is waltz
+tap 30 220
