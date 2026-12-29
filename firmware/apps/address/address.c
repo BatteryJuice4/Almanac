@@ -728,8 +728,7 @@ static void edit_card(int rec)
     }
     if (addr_db_get(rec)->flags & ADDR_F_LOCKED) {
         ui_alert(UI_ALERT_INFO, "Address",
-                 "This card has a field the device cannot edit (too long, or in an older "
-                 "encoding). It is kept as it is.",
+                 "This contact has a field that can't be edited here (too long or in an older format). It won't be changed.",
                  "OK");
         return;
     }
@@ -966,8 +965,7 @@ static void address_start(void)
     s_new_phone[0] = '\0';
     if (!addr_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Address",
-                 "contacts.vcf could not be read in full. The address book is read-only until "
-                 "the file is fixed.",
+                 "Couldn't read all of contacts.vcf. Contacts are read-only until the file is fixed.",
                  "OK");
     }
 }

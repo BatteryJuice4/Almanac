@@ -1251,8 +1251,7 @@ static void datebook_start(void)
     show_day(first);
     if (!dbk_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Date Book",
-                 "datebook.ics could not be read in full. The date book is read-only until "
-                 "the file is fixed.",
+                 "Couldn't read all of datebook.ics. The calendar is read-only until the file is fixed.",
                  "OK");
     }
 }

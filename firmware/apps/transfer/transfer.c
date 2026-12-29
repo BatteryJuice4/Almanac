@@ -361,10 +361,8 @@ static void fill(const char *keep)
     /* the hint where there is nothing to list */
     const char *hint = NULL;
     if (s_tab == TAB_PC && !connected())
-        hint = s->nsites ? tr("Choose a computer above and Connect. It needs an SSH server with SFTP "
-                              "(Linux and macOS have one; on Windows, OpenSSH Server).")
-                         : tr("Add a computer with New Site... in the popup above. It needs an SSH "
-                              "server with SFTP (Linux and macOS have one; on Windows, OpenSSH Server).");
+        hint = s->nsites ? tr("Choose a computer above and tap Connect. It needs an SSH server with SFTP (built into Linux and macOS; on Windows, install OpenSSH Server).")
+                         : tr("Add a computer with New Site... in the menu above. It needs an SSH server with SFTP (built into Linux and macOS; on Windows, install OpenSSH Server).");
     else if (queue && !n)
         hint = tr("Nothing is being sent. Upload and Download put files here.");
     ui_widget_t *hw = ui_form_get(&s_form, ID_HINT);
@@ -1175,9 +1173,7 @@ static void edit_draw(ui_form_t *f)
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     s_note_y = ER(6) + 6;
     ui_text_wrap(&ui_font_small,
-                 tr("The computer's SSH server, usually port 22. Without a key the password is "
-                    "asked each time and never saved. Keys: Terminal > SSH Keys. Folder: where "
-                    "to start (empty: your home folder)."),
+                 tr("The computer's SSH server, usually on port 22. Without a key, the password is asked for each time and never saved. Keys: Terminal > SSH Keys. Folder: where to start (leave empty for your home folder)."),
                  ui_fb_width() - 8, note_line, &c);
 }
 

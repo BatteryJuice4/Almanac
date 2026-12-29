@@ -105,15 +105,11 @@ const char *safe_message(void)
 {
     switch (s_why) {
     case SAFE_BUTTON:
-        return "Safe mode: the Up button was held at the start. Card apps, their background "
-               "runs and reminders are off until the Almanac restarts.";
+        return "Safe mode: the Up button was held during startup. Card apps and their background tasks and reminders are off until you restart.";
     case SAFE_ASKED:
-        return "Safe mode: card apps, their background runs and reminders are off until the "
-               "Almanac restarts. Delete an app that causes trouble from the launcher.";
+        return "Safe mode: card apps and their background tasks and reminders are off until you restart. Delete any app causing problems from the launcher.";
     case SAFE_CRASHES:
-        return "The Almanac stopped twice while starting, so it started in safe mode: card "
-               "apps, their background runs and reminders are off until it restarts. Delete "
-               "one you added lately from the launcher.";
+        return "Your Almanac stopped twice during startup, so it started in safe mode. Card apps and their background tasks and reminders are off until you restart. Delete any recently added app from the launcher.";
     default:
         return NULL;
     }

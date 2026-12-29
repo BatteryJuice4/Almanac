@@ -383,8 +383,7 @@ static void new_from_template(void)
     size_t mark = os_app_heap_mark();
     char *t = os_app_alloc_raw(TPL_BYTES);
     if (t && tpl_choose(TPL_MEMOS, ".md",
-                        "There is no template yet. Open a memo and choose Save as Template... in "
-                        "its Record menu.",
+                        "No templates yet. Open a memo and choose Save as Template... from the Record menu.",
                         t)) {
         show_edit(-1);
         shortcuts_fill(t, INT32_MIN, s_text, MEMO_TEXT_MAX);

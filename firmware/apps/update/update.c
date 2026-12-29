@@ -91,8 +91,7 @@ static void show(void)
         break;
     case FWUPD_READY:
         snprintf(s_status, sizeof(s_status),
-                 tr("%s is installed. It starts after a restart; if it doesn't start well, the "
-                    "Almanac goes back to this version."),
+                 tr("%s is installed and starts after a restart. If it doesn't start, your Almanac goes back to this version."),
                  m->version);
         act = "Restart Now";
         notes = true;
@@ -187,8 +186,7 @@ static void install(const char *path)
     hal_fw_id(&id);
     char msg[320];
     snprintf(msg, sizeof(msg),
-             tr("Version %s is older than this one (%s). Some installed apps may need the newer "
-                "version and stop working. Your data stays as it is. Install it anyway?"),
+             tr("Version %s is older than the current one (%s). Some apps may need the newer version and stop working. Your data won't be changed. Install anyway?"),
              fwupd_manifest()->version, id.version);
     if (ui_alert(UI_ALERT_WARNING, "Older Version", msg, "Install|Cancel") == 0) {
         fwupd_install_file(path, true);
@@ -243,9 +241,7 @@ static void app_handle(const evt_t *e)
             ask_address();
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Updates",
-                     "A new version is checked for its maker's signature, then written beside the "
-                     "one running. If it doesn't start well, the Almanac goes back to the old one. "
-                     "Your data on the card is never touched.",
+                     "Updates are checked for a valid signature and installed alongside the current version. If the new version doesn't start, your Almanac goes back to the old one. Your data on the SD card is never changed.",
                      "OK");
         }
         show();

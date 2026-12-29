@@ -95,8 +95,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
         y = (int16_t)(y + (in ? 18 : 0)); /* only what is in it, without gaps */
     }
     w[7] = (ui_widget_t){P_NOTE, UI_LABEL, 0, {6, 154, 228, 48},
-                         "They replace what is there now. That is backed up first, so you can go "
-                         "back. Memos made since then stay.",
+                         "This replaces your current data, which is backed up first so you can undo it. Memos created since then are kept.",
                          &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP};
     w[8] = (ui_widget_t){P_OK, UI_BUTTON, 0, {6, 220, 60, 18}, "Restore", NULL, 0, NULL, UI_A_BOTTOM};
     w[9] = (ui_widget_t){P_CANCEL, UI_BUTTON, 0, {72, 220, 50, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM};

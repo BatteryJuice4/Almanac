@@ -53,8 +53,7 @@ static ui_widget_t s_w[] = {
     {ID_PCS_L, UI_LABEL, 0, {6, 68, 200, 14}, "Paired computers:", &ui_font_bold, 0, NULL},
     {ID_LIST, UI_LIST, 0, {6, 84, 228, 56}, NULL, NULL, 0, &s_list, UI_A_WIDE},
     {ID_NOTE, UI_LABEL, 0, {6, 148, 228, 60},
-     "Almanac Desktop finds this Almanac on the same Wi-Fi network. Pair a computer once; after "
-     "that it can sync whenever both are on. Everything sent is encrypted.",
+     "Almanac Desktop finds this Almanac on the same Wi-Fi network. Pair a computer once, and it syncs whenever both are on. Everything is encrypted.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_PAIR, UI_BUTTON, 0, {52, 216, 100, 16}, "Pair Computer...", NULL, 0, NULL, UI_A_BOTTOM},
@@ -169,8 +168,7 @@ static void pair_computer(void)
     s_pw[0].flags = UI_F_DISABLED;
     char line[200];
     snprintf(line, sizeof(line),
-             tr("On the computer, open Almanac Desktop and choose File, Sync over Wi-Fi.... "
-                "Then choose this Almanac, \"%s\", and Pair."),
+             tr("On your computer, open Almanac Desktop and choose File > Sync over Wi-Fi.... Then select this Almanac, \"%s\", and choose Pair."),
              bt_name());
     pair_say(line);
     linknet_pairing(true);
@@ -215,8 +213,7 @@ static void pair_computer(void)
         ui_alert(UI_ALERT_INFO, "Pair Computer", msg, "OK");
     } else if (result == 0) {
         ui_alert(UI_ALERT_ERROR, "Pair Computer",
-                 "The computer was not paired. Check that both show the same number, then try "
-                 "again.",
+                 "Pairing failed. Make sure both show the same number, then try again.",
                  "OK");
     }
 }

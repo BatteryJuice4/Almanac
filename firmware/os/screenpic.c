@@ -55,8 +55,7 @@ void screenpic_take(void)
     if (s_secret || s_prompts > 0) {
         ui_alert(UI_ALERT_INFO, "Screenshot",
                  s_prompts > 0 ? "Not available during password entry."
-                               : "Not while private records may be showing. Close this app first, "
-                                 "or hide them in Security.",
+                               : "Not available while private records may be visible. Close this app or hide them in Security.",
                  "OK");
         return;
     }

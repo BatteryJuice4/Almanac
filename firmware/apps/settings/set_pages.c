@@ -183,8 +183,7 @@ static void closed_show(void)
     bool sleep = cfg_get_bool("lid.sleep", true), screen = cfg_get_bool("lid.screen", true);
     s_closed_w[1].flags = sleep ? UI_F_ON : 0;
     s_closed_w[2].flags = sleep ? 0 : UI_F_ON;
-    s_closed_w[3].text = sleep ? "Lasts longest: it wakes for calls, texts, the lid, a side key, "
-                                 "and each minute for the small screen's clock."
+    s_closed_w[3].text = sleep ? "Longest battery life. Wakes for calls, texts, the lid and side keys, and once a minute for the small screen's clock."
                                : "Ready instantly, but the battery lasts days instead of weeks.";
     s_closed_w[4].flags = screen ? UI_F_ON : 0;
     s_closed_w[6].flags = (uint8_t)((cfg_get_bool("lid.keywake", true) ? UI_F_ON : 0) |
@@ -562,9 +561,7 @@ static ui_widget_t s_about_w[] = {
     {A_LIST, UI_LIST, 0, {6, 52, 228, 82}, NULL, &ui_font_std, 0, &s_about_list, UI_A_WIDE,
      UI_S_LIST_DETAILS},
     {A_LAW, UI_LABEL, 0, {6, 146, 228, 60},
-     "Free software: the GNU General Public License, version 3 or later, with added "
-     "permissions. Parts by others keep their own licenses. The source is at "
-     "github.com/BatteryJuice4/Almanac.",
+     "Free software, licensed under the GNU GPL version 3 or later, with additional permissions. Third-party parts keep their own licenses. Source code: github.com/BatteryJuice4/Almanac.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     DONE_WIDGET(A_DONE),
 };
@@ -672,8 +669,7 @@ static ui_widget_t s_reset_w[] = {
     {R_WHAT, UI_LABEL, 0, {6, 20, 228, 14}, "Reset to default:", &ui_font_bold, 0, NULL},
     {R_LIST, UI_LIST, 0, {6, 38, 228, 8 * 16 + 2}, NULL, NULL, 0, &s_reset_list, UI_A_WIDE},
     {R_KEEP, UI_LABEL, 0, {6, 173, 228, 40},
-     "Your records stay, and so do the time zone, languages, networks, paired devices and "
-     "the password.",
+     "Your records are kept, along with the time zone, languages, networks, paired devices and password.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     DONE_WIDGET(R_DONE),
     {R_RESTART, UI_BUTTON, 0, {56, 218, 64, 16}, "Restart...", NULL, 0, NULL, UI_A_BOTTOM},
@@ -729,8 +725,7 @@ static void reset_handle(const evt_t *e)
         int k = safe_on() ? ui_alert(UI_ALERT_CONFIRM, "Restart",
                                      "Restart and leave safe mode?", "Restart|Cancel")
                           : ui_alert(UI_ALERT_CONFIRM, "Restart",
-                                     "Restart the Almanac? In safe mode, card apps, their background "
-                                     "runs and reminders stay off until the next restart.",
+                                     "Restart in safe mode? Card apps and their background tasks and reminders stay off until the next restart.",
                                      "Restart|Safe Mode|Cancel");
         if (k == 0 || (k == 1 && !safe_on())) {
             safe_restart(k == 1);

@@ -36,9 +36,7 @@ static ui_widget_t s_w[] = {
 
 static ui_form_t s_form = {.title = "USB Sync", .widgets = s_w, .count = 2};
 
-static const char s_body[] = "The memory card is open on the computer as a drive: your "
-                             "memos, calendar, contacts, to-dos and apps are in its PDA "
-                             "folder. Eject it there when you are done.";
+static const char s_body[] = "The SD card is open on your computer as a drive. Your memos, calendar, contacts, to-dos and apps are in its PDA folder. Eject it there when you're done.";
 
 typedef struct {
     int x, y;
@@ -103,8 +101,7 @@ static void leave(void)
 static void ask_disconnect(void)
 {
     int b = ui_alert(UI_ALERT_WARNING, "Disconnect",
-                     "Eject the drive on the computer first. If it is still writing, "
-                     "changes may be lost.",
+                     "Eject the drive on your computer first. If it's still copying, changes may be lost.",
                      "Disconnect|Cancel");
     if (b == 0) {
         leave();

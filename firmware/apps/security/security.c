@@ -270,8 +270,7 @@ static void open_fp_page(void)
 {
     if (!priv_has_password()) {
         ui_alert(UI_ALERT_INFO, "Fingerprints",
-                 "Set a password first. It always unlocks, even when a finger is not "
-                 "recognised or the reader is not plugged in.",
+                 "Set a password first. It always works, even if a fingerprint isn't recognized or the reader isn't connected.",
                  "OK");
         ui_form_draw(&s_form);
         return;
@@ -505,8 +504,7 @@ static void password_tapped(void)
         security_new_password();
     } else if (priv_unlock()) {
         int c = ui_alert(UI_ALERT_CONFIRM, "Password",
-                         "Change the password, or remove it? Without one, private records "
-                         "are shown and the device does not lock.",
+                         "Change or remove the password? Without a password, private records are visible and the device won't lock.",
                          "Change|Remove|Cancel");
         if (c == 0) {
             security_new_password();
@@ -518,8 +516,7 @@ static void password_tapped(void)
         }
     } else if (seal_enabled() &&
                ui_alert(UI_ALERT_CONFIRM, "Password",
-                        "Forgot the password? Your recovery code opens your private records and lets "
-                        "you choose a new one.",
+                        "Forgot your password? Use your recovery code to unlock private records and choose a new password.",
                         "Use Code|Cancel") == 0) {
         use_recovery_code();
     }
@@ -616,8 +613,7 @@ static void show_code(const char *code)
     seal_format_code(code, shown, sizeof(shown));
     shown[14] = '\n'; /* three groups a line */
     snprintf(msg, sizeof(msg), "%s\n\n%s",
-             tr("Write down this recovery code and keep it somewhere safe. It opens your private "
-                "records if you forget the password. It is not shown again."),
+             tr("Write down this recovery code and keep it somewhere safe. It unlocks your private records if you forget your password. It won't be shown again."),
              shown);
     screenpic_secret();
     ui_alert(UI_ALERT_INFO, "Recovery Code", msg, "OK");
@@ -633,8 +629,7 @@ static void encrypt_on(void)
         return;
     }
     if (ui_alert(UI_ALERT_CONFIRM, "Encrypt",
-                 "Encrypt private records on the memory card? They open with the password, a finger, "
-                 "or a recovery code shown next.",
+                 "Encrypt private records on the SD card? They unlock with your password, a fingerprint, or the recovery code shown next.",
                  "Encrypt|Cancel") != 0 ||
         !ask_password(pw, sizeof(pw))) {
         return;
@@ -659,8 +654,7 @@ static void encrypt_on(void)
 static void encrypt_off(void)
 {
     int c = ui_alert(UI_ALERT_CONFIRM, "Encrypt",
-                     "Turn encryption off, writing private records open again? Or make a new "
-                     "recovery code (the old one stops working)?",
+                     "Turn off encryption and save private records unencrypted? Or create a new recovery code (the old one will stop working)?",
                      "Turn Off|New Code|Cancel");
     char pw[PRIV_PASSWORD_MAX] = "";
     if (c == 2 || c < 0 || !ask_password(pw, sizeof(pw))) {

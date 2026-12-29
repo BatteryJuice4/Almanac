@@ -575,8 +575,7 @@ static void psync_handle(const evt_t *e)
         bool pc = link_sync_computer();
         link_sync_open(NULL);
         ui_alert(UI_ALERT_WARNING, pc ? "Desktop Sync" : "Phone Sync",
-                 pc ? "The computer went away before the sync was done. What was already sent "
-                      "is saved."
+                 pc ? "The computer disconnected before the sync finished. Anything already sent is saved."
                     : "The phone went away before the sync was done. What was already sent "
                       "is saved.",
                  "OK");

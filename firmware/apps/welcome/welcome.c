@@ -48,14 +48,9 @@ static const char *const k_head[PAGES] = {"Welcome to Almanac", "Place and Time"
 static const char *const k_text[PAGES] = {
     "A few questions, and the device is ready. Everything can be changed later in Settings.",
     "Choose a city near you, so that the clock follows its summer time.",
-    "Write one letter after another in the box below the screen: small letters on its left "
-    "side, numbers on its right. Or tap abc there for a keyboard.",
-    "Records marked Private can be hidden until you give the password. The device can also ask "
-    "for it whenever it is turned on. You can leave this out.",
-    "House: your apps. Type a name there to find one.\n"
-    "Menu: what the app can do, and its Help.\n"
-    "Magnifier: looks in everything you wrote.\n\n"
-    "Hold an app's icon, or a row of a list, for more.",
+    "Write letters one at a time in the box below the screen: letters on the left, numbers on the right. Or tap abc for a keyboard.",
+    "Records marked Private can stay hidden until you enter the password. The device can also ask for it when turned on. You can skip this.",
+    "House: your apps. Type a name to find one.\nMenu: the app's options and Help.\nMagnifier: search everything you've written.\n\nPress and hold an app icon or a list row for more options.",
 };
 
 static const int16_t k_text_h[PAGES] = {48, 32, 64, 80, 144};
@@ -127,14 +122,10 @@ void welcome_postpone(void)
 static const char *page_text(int page)
 {
     if (hal_keypad() == HAL_KEYPAD_PHONE && page == 2) {
-        return "Press each letter's key once; * shows the next word it can be, Down all of "
-               "them. Hold # to tap letter by letter. # alone changes capitals and numbers.";
+        return "Press each letter's key once. * shows the next matching word, Down shows them all. Hold # to type letter by letter. Press # to switch capitals and numbers.";
     }
     if (hal_keypad() == HAL_KEYPAD_PHONE && page == PAGES - 1) {
-        return "End: your apps. Type a name there to find one.\n"
-               "Left key: what the app can do, and its Help.\n"
-               "Right key: back, or Find from your apps.\n\n"
-               "Hold OK on an app or a row for more. Hold End to turn off.";
+        return "End: your apps. Type a name to find one.\nLeft key: the app's options and Help.\nRight key: back, or Find from your apps.\n\nHold OK on an app or row for more options. Hold End to turn off.";
     }
     return k_text[page];
 }

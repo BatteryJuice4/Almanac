@@ -440,8 +440,7 @@ static bool ask_repeat(void)
         {R_MONTH, UI_PUSH, 0, {116, 70, 56, 18}, "Months", NULL, 1, NULL},
         {R_YEAR, UI_PUSH, 0, {171, 70, 50, 18}, "Years", NULL, 1, NULL},
         {R_NOTE, UI_LABEL, 0, {14, 100, 212, 50},
-         "Days count from the day you tick it off. Weeks, months and years keep their own day, "
-         "even if you are late.",
+         "Days are counted from when you complete it. Weeks, months and years stay on the same day, even if you're late.",
          &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
         {R_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
         {R_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},

@@ -11,12 +11,13 @@ Lines starting with "# " and empty lines are skipped. With only the two English 
 text must be in strings.tsv already (or made by an earlier line): the old row goes and the code
 uses the other text (a merge). \\n in a cell is a new line, as in strings.tsv.
 
-The old English is replaced where it is a whole C string literal ("...") in firmware/, sim/ and
-tests/unit/, and in tests/ui/*.txt lines whose command compares a text (TEXT_CMDS). A text found nowhere
+The old English is replaced where it is a whole C string literal ("..."), or a run of pieces
+("abc " "def") that joins to it, in firmware/, sim/ and tests/, and in tests/ui/*.txt lines whose command compares a text (TEXT_CMDS). A text found nowhere
 is reported: it may be split over lines or built in code, and needs a hand.
 Then run tools/trconv.py (this does), rebuild, and run the tests.
 """
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -24,6 +25,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TSV = ROOT / "assets/lang/strings.tsv"
 CODE_DIRS = ["firmware", "sim", "tests/unit", "tests/port"]
 TEXT_CMDS = {"cliphas", "filehas", "filelacks", "alert"}  # script commands that hold a shown text
+
+
+PIECE = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+RUN = re.compile(r'"(?:[^"\\\n]|\\.)*"(?:\s*"(?:[^"\\\n]|\\.)*")+')
 
 
 def c_lit(s):
@@ -94,9 +99,23 @@ def main():
         for p, t in texts.items():
             k = t.count(lo)
             if k:
-                texts[p] = t.replace(lo, ln)
+                t = t.replace(lo, ln)
                 changed.add(p)
                 found += k
+            # a text written as pieces over lines ("abc " "def"): the run joined
+            if '" "' in t or '"\n' in t:
+                out, i, k2 = [], 0, 0
+                for m in RUN.finditer(t):
+                    pieces = PIECE.findall(m.group(0))
+                    if len(pieces) > 1 and "".join(x[1:-1] for x in pieces) == c_lit(old):
+                        out.append(t[i:m.start()] + ln)
+                        i = m.end()
+                        k2 += 1
+                if k2:
+                    t = "".join(out) + t[i:]
+                    changed.add(p)
+                    found += k2
+            texts[p] = t
         sfound = 0
         for p, t in scripts.items():
             out = []

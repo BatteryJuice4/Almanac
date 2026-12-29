@@ -45,8 +45,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      0,
      {6, 152, 228, 33},
-     "The lists follow your languages. For another language, copy its .words file to "
-     "PDA/words on the card.",
+     "Word lists follow your languages. For another language, copy its .words file to PDA/words on the SD card.",
      &ui_font_small,
      0,
      NULL,
