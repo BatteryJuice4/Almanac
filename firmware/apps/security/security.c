@@ -4,7 +4,7 @@
  *
  * Password: set one (typed twice), or after typing the current one, change or remove it.
  * Private records: Show / Mask / Hide. Showing more than before asks for the password.
- * Lock: "At power-on" shows the lock screen every time the device turns on (needs a
+ * Lock: "When turned on" shows the lock screen every time the device turns on (needs a
  * password; turning it off asks for it). Fingerprints...: after the password, a list of
  * the reader's fingers: Add (two touches), Rename, Delete. The password always works.
  */
@@ -68,7 +68,7 @@ static ui_widget_t s_w[] = {
     {ID_HIDE, UI_PUSH, 0, {184, 74, 48, 18}, "Hide", NULL, 1, NULL},
     {ID_REC_HINT, UI_LABEL, 0, {90, 96, 146, 11}, "", &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_LOCK_L, UI_LABEL, UI_F_RIGHT, {4, 118, 80, 18}, "Lock:", &ui_font_bold, 0, NULL},
-    {ID_LOCK, UI_CHECK, 0, {90, 118, 140, 18}, "At power-on", NULL, 0, NULL},
+    {ID_LOCK, UI_CHECK, 0, {90, 118, 140, 18}, "When turned on", NULL, 0, NULL},
     {ID_LOCK_HINT, UI_LABEL, 0, {90, 140, 146, 11}, "", &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_FP_L, UI_LABEL, UI_F_RIGHT, {4, 162, 80, 18}, "Fingers:", &ui_font_bold, 0, NULL},
     {ID_FP, UI_BUTTON, 0, {90, 162, 100, 18}, "", NULL, 0, NULL},
@@ -119,15 +119,15 @@ static void sync(void)
     s_w[4].flags = m == PRIV_SHOW ? UI_F_ON : 0;
     s_w[5].flags = m == PRIV_MASK ? UI_F_ON : 0;
     s_w[6].flags = m == PRIV_HIDE ? UI_F_ON : 0;
-    s_w[7].text = m == PRIV_SHOW   ? "Private records are listed."
-                  : m == PRIV_MASK ? "Shown as grey bars."
-                                   : "Left out of lists and Find.";
+    s_w[7].text = m == PRIV_SHOW   ? "Private records are shown."
+                  : m == PRIV_MASK ? "Shown as gray bars."
+                                   : "Hidden from lists and search.";
     s_w[9].flags = lock_enabled() ? UI_F_ON : 0;
-    s_w[10].text = lock_enabled() ? "Asks every time it turns on." : "Opens without asking.";
+    s_w[10].text = lock_enabled() ? "Asks for the password when turned on." : "No password needed.";
     static char fp[24];
     int n = fprint_count();
     if (!fprint_present() && n == 0) {
-        snprintf(fp, sizeof(fp), "%s", tr("-No reader-"));
+        snprintf(fp, sizeof(fp), "%s", tr("No reader"));
     } else if (n == 0) {
         snprintf(fp, sizeof(fp), "%s", tr("-None-"));
     } else {
@@ -141,12 +141,12 @@ static void draw_note(ui_form_t *f)
 {
     (void)f;
     static const char *const open_lines[] = {
-        "Records are hidden on this device only:",
-        "anyone with the memory card can read them.",
+        "Hidden only on this device.",
+        "Anyone with the SD card can read them.",
     };
     static const char *const sealed_lines[] = {
-        "Private records are encrypted on the card:",
-        "the password or recovery code opens them.",
+        "Private records are encrypted on the SD card.",
+        "Your password or recovery code unlocks them.",
     };
     const char *const *lines = seal_enabled() ? sealed_lines : open_lines;
     for (int i = 0; i < 2; i++) {
@@ -173,7 +173,7 @@ static void fill_list(void)
 static void idle_info(void)
 {
     if (!fprint_present()) {
-        snprintf(s_info, sizeof(s_info), "%s", tr("Plug in the Fingerprint Reader to add fingers."));
+        snprintf(s_info, sizeof(s_info), "%s", tr("Connect the fingerprint reader to add fingerprints."));
     } else if (!fprint_ready()) {
         snprintf(s_info, sizeof(s_info), "Starting the reader...");
     } else if (s_list.count && fprint_other()) {
@@ -259,7 +259,7 @@ static bool password_only(void)
     bool ok = priv_password_ok(pw);
     memset(pw, 0, sizeof(pw));
     if (!ok) {
-        ui_alert(UI_ALERT_ERROR, "Password", "That is not the password.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Password", "Incorrect password. Try again.", "OK");
     } else {
         fprint_password_ok();
     }
@@ -323,7 +323,7 @@ static void add_finger(void)
     }
     char name[FPRINT_NAME_MAX];
     snprintf(name, sizeof(name), "Finger %d", slot + 1);
-    if (!ui_prompt("Add Finger", "Name:", name, sizeof(name)) || !name[0]) {
+    if (!ui_prompt("Add Fingerprint", "Name:", name, sizeof(name)) || !name[0]) {
         fp_redraw();
         return;
     }
@@ -492,9 +492,9 @@ static void use_recovery_code(void)
     bool ok = seal_unlock_code(code);
     memset(code, 0, sizeof(code));
     if (!ok) {
-        ui_alert(UI_ALERT_ERROR, "Recovery Code", "That is not the recovery code.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Recovery Code", "Incorrect recovery code. Try again.", "OK");
     } else if (ui_alert(UI_ALERT_INFO, "Recovery Code",
-                        "Your private records are open. Choose a new password now.", "OK") >= 0) {
+                        "Private records unlocked. Choose a new password.", "OK") >= 0) {
         security_new_password();
     }
 }
@@ -512,7 +512,7 @@ static void password_tapped(void)
             security_new_password();
         } else if (c == 1 && seal_enabled()) {
             ui_alert(UI_ALERT_INFO, "Password",
-                     "Private records are encrypted with the password. Turn encryption off first.", "OK");
+                     "Turn off encryption first. Private records are encrypted with this password.", "OK");
         } else if (c == 1) {
             priv_set_password("");
         }
@@ -603,7 +603,7 @@ static bool ask_password(char *pw, int cap)
         return false;
     }
     if (!priv_password_ok(pw)) {
-        ui_alert(UI_ALERT_ERROR, "Password", "That is not the password.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Password", "Incorrect password. Try again.", "OK");
         memset(pw, 0, (size_t)cap);
         return false;
     }
@@ -629,7 +629,7 @@ static void encrypt_on(void)
 {
     char pw[PRIV_PASSWORD_MAX] = "", code[SEAL_CODE_LEN + 1];
     if (!priv_has_password()) {
-        ui_alert(UI_ALERT_INFO, "Security", "Encryption uses the password. Set a password first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Security", "Set a password first to use encryption.", "OK");
         return;
     }
     if (ui_alert(UI_ALERT_CONFIRM, "Encrypt",
@@ -642,7 +642,7 @@ static void encrypt_on(void)
     bool ok = seal_enable(pw, code);
     memset(pw, 0, sizeof(pw));
     if (!ok) {
-        ui_alert(UI_ALERT_ERROR, "Encrypt", "The key could not be saved on the card.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Encrypt", "Couldn't save the key to the SD card.", "OK");
         return;
     }
     fprint_wrap_key();
@@ -650,7 +650,7 @@ static void encrypt_on(void)
     LOG_I("security", "encryption on: %d private record(s) sealed", n);
     if (n < 0) {
         ui_alert(UI_ALERT_INFO, "Encrypt",
-                 "Some private records were encrypted with another key and are left as they are.", "OK");
+                 "Some private records use a different key and weren't changed.", "OK");
     }
     show_code(code);
     memset(code, 0, sizeof(code));
@@ -669,7 +669,7 @@ static void encrypt_off(void)
     bool open = seal_ready() || seal_unlock_password(pw);
     memset(pw, 0, sizeof(pw));
     if (!open) {
-        ui_alert(UI_ALERT_ERROR, "Encrypt", "The key on this card does not open with the password.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Encrypt", "The password doesn't match the key on this SD card.", "OK");
         return;
     }
     if (c == 1) {
@@ -685,7 +685,7 @@ static void encrypt_off(void)
     if (n < 0) {
         seal_cancel_off();
         ui_alert(UI_ALERT_INFO, "Encrypt",
-                 "Some private records could not be opened, so encryption stays on.", "OK");
+                 "Some private records couldn't be decrypted, so encryption is still on.", "OK");
         return;
     }
     seal_disable();

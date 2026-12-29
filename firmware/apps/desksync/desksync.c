@@ -83,14 +83,14 @@ static void sync(void)
     s_w[W_OFF].flags = on ? 0 : UI_F_ON;
     char addr[24], who[LINKNET_NAME];
     if (!on) {
-        snprintf(s_status, sizeof(s_status), "%s", tr("Off. Computers cannot find this Almanac."));
+        snprintf(s_status, sizeof(s_status), "%s", tr("Off. Computers can't find this Almanac."));
     } else if (linknet_connected(who, sizeof(who))) {
         snprintf(s_status, sizeof(s_status), tr("Connected to %s."), who);
     } else if (linknet_listening() && hal_wifi_address(addr, sizeof(addr))) {
         snprintf(s_status, sizeof(s_status), tr("On, as \"%s\" at %s."), bt_name(), addr);
     } else {
         snprintf(s_status, sizeof(s_status), "%s",
-                 tr("On. Waiting for Wi-Fi: join a network in Settings, Wi-Fi."));
+                 tr("On. Waiting for Wi-Fi. Connect to a network in Wi-Fi settings."));
     }
     s_count = linknet_pcs(s_pcs, LINKNET_PCS);
     if (s_count < 0 || s_count > LINKNET_PCS) {
@@ -157,7 +157,7 @@ static void pair_computer(void)
 {
     if (hal_wifi_state() != HAL_WIFI_CONNECTED) {
         ui_alert(UI_ALERT_WARNING, "Pair Computer",
-                 "Join a Wi-Fi network first (Settings, Wi-Fi): the computer must be on the same one.",
+                 "Connect to Wi-Fi first. The computer must be on the same network.",
                  "OK");
         return;
     }
@@ -210,7 +210,7 @@ static void pair_computer(void)
     evt_post_simple(EVT_REDRAW);
     if (result == 1) {
         char msg[160];
-        snprintf(msg, sizeof(msg), tr("%s is paired. It can sync over Wi-Fi whenever both are on."),
+        snprintf(msg, sizeof(msg), tr("Paired with %s. It syncs over Wi-Fi whenever both are on."),
                  name);
         ui_alert(UI_ALERT_INFO, "Pair Computer", msg, "OK");
     } else if (result == 0) {
@@ -230,12 +230,12 @@ static void forget(void)
     for (int i = 0; i < s_count; i++) {
         items[i] = s_pcs[i].name;
     }
-    int k = s_count == 1 ? 0 : ui_choose(tr("Forget which?"), items, s_count, 0);
+    int k = s_count == 1 ? 0 : ui_choose(tr("Forget which computer?"), items, s_count, 0);
     if (k < 0) {
         return;
     }
     char msg[120];
-    snprintf(msg, sizeof(msg), tr("Forget %s? It must pair again to sync."), s_pcs[k].name);
+    snprintf(msg, sizeof(msg), tr("Forget %s? You'll need to pair it again to sync."), s_pcs[k].name);
     if (ui_alert(UI_ALERT_CONFIRM, "Forget", msg, "Forget|Cancel") == 0) {
         linknet_forget(s_pcs[k].id);
     }

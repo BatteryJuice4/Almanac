@@ -62,7 +62,7 @@ static const char *const s_out_items[] = {"Buzzer", "Speaker"}; /* HAL_TONE_BUZZ
 static ui_list_t s_out_list = {s_out_items, 2, 0, 0, NULL};
 
 static ui_widget_t s_w[] = {
-    {ID_FOR, UI_LABEL, 0, {6, 22, 228, 14}, "Alarms and messages:", &ui_font_bold, 0, NULL},
+    {ID_FOR, UI_LABEL, 0, {6, 22, 228, 14}, "Alerts:", &ui_font_bold, 0, NULL},
     /* Only on a device with a buzzer and a speaker: which one is heard. */
     {ID_OUT, UI_POPUP, 0, {60, 21, 80, 15}, NULL, NULL, 0, &s_out_list},
     {ID_OFF, UI_PUSH, 0, {6, 40, 44, 18}, "Off", NULL, 1, NULL},
@@ -70,19 +70,19 @@ static ui_widget_t s_w[] = {
     {ID_SOUND, UI_PUSH, 0, {112, 40, 58, 18}, "Sound", NULL, 1, NULL},
     {ID_BOTH, UI_PUSH, 0, {169, 40, 50, 18}, "Both", NULL, 1, NULL},
     {ID_NONE, UI_LABEL, 0, {6, 40, 228, 36},
-     "This device has no buzzer and no vibration motor.", NULL, 0, NULL, UI_A_WIDE,
+     "This device can't play alert sounds or vibrate.", NULL, 0, NULL, UI_A_WIDE,
      UI_S_LABEL_WRAP},
     {ID_DND, UI_CHECK, 0, {6, 68, 150, 15}, "Do Not Disturb", NULL, 0, NULL},
     /* What each app may do in it (os/alertsnd.h alertsnd_dnd). */
     {ID_DND_APPS, UI_BUTTON, 0, {160, 66, 64, 18}, "Apps...", NULL, 0, NULL},
-    {ID_KEYS, UI_CHECK, 0, {6, 90, 220, 15}, "A tick for each tap", NULL, 0, NULL},
-    {ID_QUIET, UI_CHECK, 0, {6, 112, 228, 15}, "Do Not Disturb on a schedule", NULL, 0, NULL},
+    {ID_KEYS, UI_CHECK, 0, {6, 90, 220, 15}, "Touch sounds", NULL, 0, NULL},
+    {ID_QUIET, UI_CHECK, 0, {6, 112, 228, 15}, "Do Not Disturb schedule", NULL, 0, NULL},
     {ID_FROM_L, UI_LABEL, UI_F_RIGHT, {10, 132, 44, 16}, "From", NULL, 0, NULL},
     {ID_FROM, UI_SELECTOR, 0, {60, 132, 62, 16}, s_from, NULL, 0, NULL},
     {ID_TO_L, UI_LABEL, UI_F_RIGHT, {124, 132, 22, 16}, "to", NULL, 0, NULL},
     {ID_TO, UI_SELECTOR, 0, {152, 132, 62, 16}, s_to, NULL, 0, NULL},
     {ID_HINT, UI_LABEL, 0, {22, 152, 212, 24},
-     "It turns itself on then. With the volume at 0, alerts only vibrate.", &ui_font_small, 0,
+     "Turns on automatically at these times. Any alert at volume 0 only vibrates.", &ui_font_small, 0,
      NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     /* What Voice Memo and card apps play and record with, built in or a module's. */
     {ID_VOL_L, UI_LABEL, 0, {6, 178, 76, 14}, "Speaker", NULL, 0, NULL},
@@ -90,7 +90,7 @@ static ui_widget_t s_w[] = {
     {ID_VOL, UI_BUTTON, 0, {86, 176, 80, 16}, "Volumes...", NULL, 0, NULL},
     {ID_MIC_L, UI_LABEL, 0, {6, 195, 76, 14}, "Microphone", NULL, 0, NULL},
     {ID_MIC, UI_POPUP, 0, {84, 195, 80, 15}, NULL, NULL, 0, &s_mic_list},
-    {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Try Alarm", NULL, 0, NULL},
+    {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Test Alarm", NULL, 0, NULL},
     /* The system's message sound and ringtone (os/alertsnd.h), each heard as it is marked. */
     {ID_TRY_M, UI_BUTTON, 0, {90, 188, 92, 18}, "Tones...", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
@@ -127,7 +127,7 @@ static void sync(void)
     set(ID_OUT, false, two);
     /* The line's long name and the choice do not fit side by side: "Alerts:" then. */
     ui_widget_t *lf = ui_form_get(&s_form, ID_FOR), *lo = ui_form_get(&s_form, ID_OUT);
-    lf->text = two ? "Alerts:" : "Alarms and messages:";
+    lf->text = two ? "Alerts:" : "Alerts:";
     int lw = ui_text_width(&ui_font_bold, tr(lf->text));
     lf->r.w = (int16_t)(two ? lw + 2 : 228);
     lo->r.x = (int16_t)(lf->r.x + lw + 8);
@@ -142,8 +142,8 @@ static void sync(void)
     set(ID_TO, false, hours);
     set(ID_HINT, false, hours);
     ui_form_get(&s_form, ID_HINT)->text =
-        have & SND_SHAKE ? "It turns itself on then. With the volume at 0, alerts only vibrate."
-                         : "It turns itself on then.";
+        have & SND_SHAKE ? "Turns on automatically at these times. Any alert at volume 0 only vibrates."
+                         : "Turns on automatically at these times.";
     set(ID_TRY_A, false, mode != 0 && !snd_dnd());
     set(ID_TRY_M, false, mode != 0 && !snd_dnd());
     bool spk = aout_src() != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
@@ -290,7 +290,7 @@ bool sounds_choose_output(void)
         sel = outs[i] == aout_current() ? i : sel;
     }
     if (n == 0) {
-        ui_alert(UI_ALERT_INFO, tr("Sound Output"), tr("Nothing to play sound on."), tr("OK"));
+        ui_alert(UI_ALERT_INFO, tr("Sound Output"), tr("No audio output available."), tr("OK"));
         return false;
     }
     int k = ui_choose(tr("Sound Output"), items, n, sel);

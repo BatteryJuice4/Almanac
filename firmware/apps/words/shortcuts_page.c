@@ -26,7 +26,7 @@ static ui_widget_t s_list_w[] = {
      UI_LABEL,
      0,
      {6, 19, 228, 24},
-     "Write a short code and a space, and its text takes its place. Backspace puts it back.",
+     "Type a shortcut and a space to replace it with its text. Backspace undoes it.",
      &ui_font_small,
      0,
      NULL,
@@ -53,7 +53,7 @@ static ui_field_t s_ftext = {
 static ui_widget_t s_edit_w[] = {
     {ID_CODE, UI_FIELD, 0, {72, 22, 110, 16}, NULL, NULL, 0, &s_fcode, 0, UI_S_FIELD_BOXED},
     {ID_CODE_L, UI_LABEL, 0, {6, 24, 66, 14}, "Shortcut:", &ui_font_bold, 0, NULL},
-    {ID_TEXT_L, UI_LABEL, 0, {6, 44, 200, 14}, "Becomes:", &ui_font_bold, 0, NULL},
+    {ID_TEXT_L, UI_LABEL, 0, {6, 44, 200, 14}, "Expands to:", &ui_font_bold, 0, NULL},
     {ID_TEXT, UI_FIELD, 0, {6, 60, 228, 104}, NULL, NULL, 0, &s_ftext, UI_A_WIDE | UI_A_TALL, UI_S_FIELD_BOXED},
     {ID_ADD_L, UI_LABEL, 0, {6, 174, 84, 14}, "Put in today's:", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_DATE, UI_BUTTON, 0, {92, 172, 40, 16}, "Date", NULL, 0, NULL, UI_A_BOTTOM},

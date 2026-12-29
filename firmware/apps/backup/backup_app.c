@@ -86,7 +86,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
     snprintf(memo_text, sizeof(memo_text), memos == 1 ? tr("%d memo") : tr("%d memos"), memos);
     ui_widget_t w[10];
     memset(w, 0, sizeof(w));
-    w[0] = (ui_widget_t){P_TEXT, UI_LABEL, 0, {6, 22, 228, 15}, "Put back from this backup:", &ui_font_bold};
+    w[0] = (ui_widget_t){P_TEXT, UI_LABEL, 0, {6, 22, 228, 15}, "Restore from this backup:", &ui_font_bold};
     int16_t y = 42;
     for (int i = 0; i < 6; i++) {
         bool in = (parts >> i) & 1u;
@@ -98,7 +98,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
                          "They replace what is there now. That is backed up first, so you can go "
                          "back. Memos made since then stay.",
                          &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP};
-    w[8] = (ui_widget_t){P_OK, UI_BUTTON, 0, {6, 220, 60, 18}, "Put Back", NULL, 0, NULL, UI_A_BOTTOM};
+    w[8] = (ui_widget_t){P_OK, UI_BUTTON, 0, {6, 220, 60, 18}, "Restore", NULL, 0, NULL, UI_A_BOTTOM};
     w[9] = (ui_widget_t){P_CANCEL, UI_BUTTON, 0, {72, 220, 50, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM};
     ui_form_t f = {.title = title, .widgets = w, .count = 10, .track = -1};
     ui_form_draw(&f);
@@ -119,7 +119,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
             if (got) {
                 break;
             }
-            ui_alert(UI_ALERT_INFO, "Put Back", "Check what to put back first.", "OK");
+            ui_alert(UI_ALERT_INFO, "Restore", "Check what to put back first.", "OK");
             ui_form_draw(&f);
         } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == P_CANCEL) ||
                    (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
@@ -144,7 +144,7 @@ static void open_row(int row)
     if (!got) {
         return;
     }
-    ui_progress_open("Backup", "Putting it back...");
+    ui_progress_open("Backup", "Restoring...");
     int rc = backup_restore(s_it[row].name, got);
     ui_progress_close();
     if (got & BACKUP_SETTINGS) { /* those that are read only once */
@@ -158,7 +158,7 @@ static void open_row(int row)
                                      : "Not everything could be put back.",
                  "OK");
     } else {
-        ui_alert(UI_ALERT_INFO, "Backup", "It is back as it was in this backup.", "OK");
+        ui_alert(UI_ALERT_INFO, "Backup", "Restored from this backup.", "OK");
     }
 }
 
@@ -171,7 +171,7 @@ static void make_now(void)
         ui_alert(UI_ALERT_INFO, "Backup", "Nothing has changed since the newest backup.", "OK");
     } else if (rc < 0) {
         ui_alert(UI_ALERT_ERROR, "Backup",
-                 rc == HAL_FS_ENOSPC ? tr("The card is full.") : tr("The backup could not be made."), "OK");
+                 rc == HAL_FS_ENOSPC ? tr("The SD card is full.") : tr("Backup failed."), "OK");
     }
 }
 

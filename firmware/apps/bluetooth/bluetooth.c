@@ -87,7 +87,7 @@ static ui_widget_t s_w[] = {
     {ID_NEAR_L, UI_LABEL, 0, {6, 128, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
     {ID_LIST, UI_LIST, 0, {6, 143, 228, 68}, NULL, NULL, 0, &s_list, UI_A_WIDE},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
-    {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Look", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Scan", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_PAIR_PHONE, UI_BUTTON, 0, {96, 216, 72, 16}, "Pair Phone", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_FORGET, UI_BUTTON, 0, {173, 216, 60, 16}, "Forget...", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
@@ -105,7 +105,7 @@ static void draw_dev(int index, ui_rect_t r, bool selected)
     const char *tag = d->pda ? "Almanac" : d->keyboard ? "Keyboard" : d->audio ? tr("Sound") : NULL;
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
     int right = r.x + r.w - 8; /* the list's scroll arrows have the last 8 pixels */
-    ui_text_draw_trunc(&ui_font_std, r.x + 2, ty, d->name[0] ? d->name : "(no name)",
+    ui_text_draw_trunc(&ui_font_std, r.x + 2, ty, d->name[0] ? d->name : "(Unnamed)",
                        r.w - (tag ? 78 : 30), fg);
     if (tag) {
         int sy = ui_text_center_y(&ui_font_small, r.y, r.h);
@@ -154,7 +154,7 @@ static void sync(void)
         snprintf(s_status, sizeof(s_status), "Off.");
         break;
     case HAL_BT_STARTING:
-        snprintf(s_status, sizeof(s_status), "Starting...");
+        snprintf(s_status, sizeof(s_status), "Turning on...");
         break;
     case HAL_BT_SCANNING:
         snprintf(s_status, sizeof(s_status), "Looking around...");

@@ -88,7 +88,7 @@ void screenpic_take(void)
     if (rc < 0) {
         LOG_W(TAG, "not saved (%d)", rc);
         ui_alert(UI_ALERT_ERROR, "Screen Picture",
-                 rc == HAL_FS_ENOSPC ? "The card is full." : "The picture could not be saved.", "OK");
+                 rc == HAL_FS_ENOSPC ? "The SD card is full." : "The picture could not be saved.", "OK");
         return;
     }
     LOG_I(TAG, "%s", path);

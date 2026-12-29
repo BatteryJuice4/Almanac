@@ -43,8 +43,8 @@ static ui_widget_t s_w[] = {
     {ID_CANCEL, UI_BUTTON, 0, {50, 220, 60, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-static const ui_menu_item_t s_upd_items[] = {{CMD_CARD, "Install from Card...", 0},
-                                             {CMD_ADDRESS, "Update Address...", 0}};
+static const ui_menu_item_t s_upd_items[] = {{CMD_CARD, "Install from SD Card...", 0},
+                                             {CMD_ADDRESS, "Update Server...", 0}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About Updates", 0}};
 static const ui_menu_t s_menus[] = {{"Update", s_upd_items, 2}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
@@ -68,15 +68,15 @@ static void show(void)
     bool bar = false, notes = false, cancel = false;
     switch (st) {
     case FWUPD_CHECKING:
-        snprintf(s_status, sizeof(s_status), "%s", tr("Looking for a new version..."));
+        snprintf(s_status, sizeof(s_status), "%s", tr("Checking for updates..."));
         cancel = true;
         break;
     case FWUPD_CURRENT:
-        snprintf(s_status, sizeof(s_status), "%s", tr("The Almanac is up to date."));
+        snprintf(s_status, sizeof(s_status), "%s", tr("Your Almanac is up to date."));
         act = "Check Now";
         break;
     case FWUPD_AVAILABLE:
-        snprintf(s_status, sizeof(s_status), tr("Version %s can be installed. Your data stays as it is."),
+        snprintf(s_status, sizeof(s_status), tr("Version %s is available. Your data won't be changed."),
                  m->version);
         act = "Download and Install";
         notes = true;
@@ -86,7 +86,7 @@ static void show(void)
         bar = cancel = notes = true;
         break;
     case FWUPD_WRITING:
-        snprintf(s_status, sizeof(s_status), tr("Installing %s. Keep the Almanac on."), m->version);
+        snprintf(s_status, sizeof(s_status), tr("Installing %s. Keep your Almanac on."), m->version);
         bar = notes = true;
         break;
     case FWUPD_READY:
@@ -103,7 +103,7 @@ static void show(void)
         break;
     default:
         snprintf(s_status, sizeof(s_status), "%s",
-                 fwupd_supported() ? tr("Tap Check Now to look for a new version.")
+                 fwupd_supported() ? tr("Tap Check Now to check for updates.")
                                    : tr("This Almanac can only be updated over USB."));
         act = fwupd_supported() ? "Check Now" : NULL;
         break;
@@ -163,7 +163,7 @@ static void from_card(void)
     }
     if (!n) {
         ui_alert(UI_ALERT_INFO, "Install from SD Card",
-                 "There is no update file (.fwu) at the top of the card or in its PDA folder.", "OK");
+                 "No update file (.fwu) found on the SD card or in its PDA folder.", "OK");
         return;
     }
     int k = ui_choose("Install from SD Card", items, n, -1);
@@ -199,11 +199,11 @@ static void ask_address(void)
 {
     char url[200];
     fwupd_address(url, sizeof(url));
-    if (!ui_prompt("Update Address", "Where to look (empty: the usual place):", url, sizeof(url))) {
+    if (!ui_prompt("Update Server", "Update server (leave empty for the default):", url, sizeof(url))) {
         return;
     }
     if (!fwupd_set_address(url)) {
-        ui_alert(UI_ALERT_ERROR, "Update Address", "It must start with https://.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Update Server", "The address must start with https://.", "OK");
     }
 }
 
@@ -263,7 +263,7 @@ static void app_handle(const evt_t *e)
             fwupd_download();
         } else if (fwupd_state() == FWUPD_READY) {
             if (ui_alert(UI_ALERT_CONFIRM, "Restart Now",
-                         "Restart into the new version? Open apps are closed first.",
+                         "Restart to install the new version? Open apps will close.",
                          "Restart|Cancel") == 0) {
                 fwupd_restart(); /* this page is the only app running: nothing to save */
             }

@@ -294,7 +294,7 @@ static void app_handle(const evt_t *e)
     if (e->type == EVT_TBL_SELECT && e->ctl.value < s_n) {
         open_row(e->ctl.value);
     } else if (e->type == EVT_ROW_HOLD && e->ctl.value < s_n) {
-        static const char *const items[] = {"Put Back", "Delete"};
+        static const char *const items[] = {"Restore", "Delete"};
         int row = e->ctl.value;
         int c = ui_table_row_menu(&s_form, ID_TABLE, row, items, 2);
         if (c >= 0 && may_open(row)) {

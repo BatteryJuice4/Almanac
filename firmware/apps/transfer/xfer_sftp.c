@@ -313,7 +313,7 @@ static int last_errno(void)
 static const char *fs_words(int rc)
 {
     switch (rc) {
-    case HAL_FS_ENOSPC: return "The card is full.";
+    case HAL_FS_ENOSPC: return "The SD card is full.";
     case HAL_FS_ENOVOL: return "There is no card.";
     case HAL_FS_ENOENT: return "It is not on the card.";
     default: return "The card could not be written.";

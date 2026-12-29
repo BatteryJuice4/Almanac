@@ -223,7 +223,7 @@ static void pos_draw(ui_widget_t *w)
     }
     char buf[48], v[32];
     if (!gps_on()) {
-        snprintf(buf, sizeof(buf), "Starting...");
+        snprintf(buf, sizeof(buf), "Turning on...");
     } else if (cur) {
         snprintf(buf, sizeof(buf), "%s fix, %d satellite%s", f->fix == 2 ? "2D" : "3D", f->sats_used,
                  f->sats_used == 1 ? "" : "s");

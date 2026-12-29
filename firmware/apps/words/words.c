@@ -34,7 +34,7 @@ static char s_count[32];
 
 static ui_widget_t s_w[] = {
     {ID_SUGGEST, UI_CHECK, 0, {6, 20, 200, 15}, "Suggest words", NULL, 0, NULL},
-    {ID_CORRECT, UI_CHECK, 0, {6, 38, 200, 15}, "Correct spelling", NULL, 0, NULL},
+    {ID_CORRECT, UI_CHECK, 0, {6, 38, 200, 15}, "Autocorrect", NULL, 0, NULL},
     {ID_LEARN, UI_CHECK, 0, {6, 56, 200, 15}, "Learn new words", NULL, 0, NULL},
     {ID_LISTS_L, UI_LABEL, 0, {6, 80, 228, 14}, "Word lists:", &ui_font_bold, 0, NULL},
     {ID_LIST0, UI_LABEL, 0, {14, 96, 220, 13}, s_lines[0], NULL, 0, NULL, UI_A_WIDE},
@@ -112,7 +112,7 @@ static void my_words(void)
             break;
         }
         char msg[WORDS_MAX + 64];
-        snprintf(msg, sizeof(msg), tr("Forget \"%s\"? It may be suggested or corrected again."), w);
+        snprintf(msg, sizeof(msg), tr("Remove \"%s\" from your dictionary?"), w);
         if (ui_alert(UI_ALERT_CONFIRM, "Forget Word", msg, "Forget|Cancel") == 0) {
             words_forget(w);
         }

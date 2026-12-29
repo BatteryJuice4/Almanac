@@ -156,7 +156,7 @@ bool priv_unlock(void)
     if (ok) {
         fprint_password_ok(); /* fingers allowed again after too many wrong ones */
     } else {
-        ui_alert(UI_ALERT_ERROR, "Password", "That is not the password.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Password", "Incorrect password. Try again.", "OK");
     }
     return ok;
 }

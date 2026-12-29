@@ -399,7 +399,7 @@ static bool has_lid_light(void)
 }
 
 static const sub_t k_subs[] = {
-    {"Remembered Networks", &wifi_app, "forget"},
+    {"Saved Networks", &wifi_app, "forget"},
     {"Check for updates weekly", &update_app, "automatic check firmware"},
     {"Install from SD Card", &update_app, "firmware file fwu"},
     {"Wireless Keyboard", &bluetooth_app, "typing pair"},

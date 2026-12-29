@@ -547,7 +547,7 @@ void trash_title(const trash_item_t *it, char *out, int cap)
         }
     }
     if (!out[0]) {
-        put_title(out, cap, "(no name)");
+        put_title(out, cap, "(Unnamed)");
     }
 }
 

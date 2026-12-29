@@ -241,7 +241,7 @@ static void scan_done(void)
         if (s_devs[i].pda) { /* scan(true) found only these; keep the check */
             s_devs[s_list.count] = s_devs[i];
             s_items[s_list.count] =
-                s_devs[s_list.count].name[0] ? s_devs[s_list.count].name : "(no name)";
+                s_devs[s_list.count].name[0] ? s_devs[s_list.count].name : "(Unnamed)";
             s_list.count++;
         }
     }

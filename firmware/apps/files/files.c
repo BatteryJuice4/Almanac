@@ -172,7 +172,7 @@ static bool name_ok(const char *n)
 static void problem(const char *title, const char *what, int rc)
 {
     char msg[96];
-    const char *why = rc == HAL_FS_ENOSPC   ? "The card is full."
+    const char *why = rc == HAL_FS_ENOSPC   ? "The SD card is full."
                       : rc == HAL_FS_EEXIST ? "That name is taken."
                       : rc == HAL_FS_ENOVOL ? "There is no memory card."
                                             : "The card could not do it.";

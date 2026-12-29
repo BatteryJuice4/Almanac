@@ -44,7 +44,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      0,
      {6, 18, 228, 24},
-     "The system and the apps show the first language on this list that they have.",
+     "Apps use the first language on this list that they support.",
      &ui_font_small,
      0,
      NULL,
@@ -60,7 +60,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      0,
      {6, 136, 228, 72}, /* six small lines: the list of languages is long */
-     "The system speaks English, Spanish, French, German, Italian, Portuguese, Polish, Ukrainian, Greek and Japanese so far. What is not translated shows in English.",
+     "The system is available in English, Spanish, French, German, Italian, Portuguese, Polish, Ukrainian, Greek and Japanese. Untranslated text appears in English.",
      &ui_font_small,
      0,
      NULL,

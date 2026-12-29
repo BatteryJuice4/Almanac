@@ -10,7 +10,7 @@
 static const char *const k_rows[][2] = {
     {"\"%s\" wants to pair. Tap Pair if the computer shows the same number:",
      "\"%s\" wants to pair. Choose Pair if the computer shows the same number:"},
-    {"A tick for each tap",
+    {"Touch sounds",
      "A tick for each key"},
     {"Add a source first: tap Sources.",
      "Add a source first: choose Sources."},
@@ -56,7 +56,7 @@ static const char *const k_rows[][2] = {
      "Reads books from PDA/books on the card: EPUB (without DRM), .txt, .md and .html. The down and up keys turn the pages."},
     {"Tap Add to save a finger. The password always works too.",
      "Choose Add to save a finger. The password always works too."},
-    {"Tap Check Now to look for a new version.",
+    {"Tap Check Now to check for updates.",
      "Choose Check Now to look for a new version."},
     {"Tap Get Mail to add one.",
      "Choose Get Mail to add one."},

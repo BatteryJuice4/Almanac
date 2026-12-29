@@ -235,7 +235,7 @@ static void dial_draw(ui_widget_t *w)
         line = s.scanning ? "Scanning" : "Off";
         break;
     case RADIO_STARTING:
-        line = "Starting...";
+        line = "Turning on...";
         break;
     case RADIO_TUNING:
         line = "Tuning...";

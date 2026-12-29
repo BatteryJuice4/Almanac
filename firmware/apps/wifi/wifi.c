@@ -67,7 +67,7 @@ static ui_widget_t s_w[] = {
     {ID_CLOCK, UI_BUTTON, 0, {178, 216, 56, 16}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
-static const ui_menu_item_t s_wifi_items[] = {{CMD_SAVED, "Remembered Networks...", 'R'}};
+static const ui_menu_item_t s_wifi_items[] = {{CMD_SAVED, "Saved Networks...", 'R'}};
 static const ui_menu_t s_menus[] = {{"Wi-Fi", s_wifi_items, 1}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
@@ -140,7 +140,7 @@ static void show_state(void)
         set_status("Off", NULL);
         break;
     case HAL_WIFI_STARTING:
-        set_status("Starting...", NULL);
+        set_status("Turning on...", NULL);
         break;
     case HAL_WIFI_SCANNING:
         set_status("Looking for networks...", NULL);
@@ -351,7 +351,7 @@ static char s_saved_names[NET_SAVED_MAX][HAL_WIFI_SSID_MAX + 1];
 static const char *s_saved_items[NET_SAVED_MAX];
 static ui_list_t s_saved_list = {.items = s_saved_items, .sel = -1};
 static ui_widget_t s_r_w[] = {
-    {ID_R_TEXT, UI_LABEL, 0, {6, 20, 228, 14}, "Joined by itself when in range:", NULL, 0, NULL,
+    {ID_R_TEXT, UI_LABEL, 0, {6, 20, 228, 14}, "Connects automatically when in range:", NULL, 0, NULL,
      UI_A_WIDE},
     {ID_R_LIST, UI_LIST, 0, {6, 38, 228, 170}, NULL, NULL, 0, &s_saved_list,
      UI_A_WIDE | UI_A_TALL},
@@ -360,7 +360,7 @@ static ui_widget_t s_r_w[] = {
 };
 static void saved_note(ui_form_t *f);
 static ui_form_t s_r_form = {
-    .title = "Remembered Networks", .widgets = s_r_w, .count = 4, .draw = saved_note};
+    .title = "Saved Networks", .widgets = s_r_w, .count = 4, .draw = saved_note};
 
 static void saved_note(ui_form_t *f)
 {
