@@ -300,7 +300,7 @@ static int save_list(int keep)
         s_alarms[j] = a;
     }
     if (!calarm_save(s_alarms, s_n)) {
-        ui_alert(UI_ALERT_ERROR, "Clock", "The alarms could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Clock", "Couldn't save alarms.", "OK");
     }
     return keep;
 }

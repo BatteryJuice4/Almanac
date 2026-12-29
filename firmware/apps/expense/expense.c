@@ -200,7 +200,7 @@ static void period(int show, int32_t *from, int32_t *to)
 static void save(void)
 {
     if (exp_db_save() < 0 && exp_db_writable()) {
-        ui_alert(UI_ALERT_ERROR, "Expenses", "Changes could not be saved. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, "Expenses", "Couldn't save changes. The SD card may be full.",
                  "OK");
     }
 }
@@ -277,7 +277,7 @@ static void list_draw(ui_form_t *f)
     ui_fb_hline(line.x, line.y, line.w, ui_role(UI_ROLE_FRAME));
     if (s_rows == 0) {
         bool rw = exp_db_writable();
-        const char *what = !rw                   ? "No expenses could be read."
+        const char *what = !rw                   ? "Couldn't read any expenses."
                            : exp_db_count() == 0 ? "No expenses yet."
                                                  : "No expenses in this period.";
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER), what, ui_role(UI_ROLE_TEXT));
@@ -352,12 +352,12 @@ static void export_period(void)
     snprintf(path, sizeof(path), EXP_EXPORT_DIR "/expenses-%s.csv", name);
     int n = exp_db_export(path, from, to);
     if (n < 0) {
-        ui_alert(UI_ALERT_ERROR, "Export", "The file could not be written. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, "Export", "Couldn't write the file. The SD card may be full.",
                  "OK");
         return;
     }
-    snprintf(msg, sizeof(msg), n == 1 ? tr("%d expense saved in PDA/export/expenses-%s.csv on the card.")
-                    : tr("%d expenses saved in PDA/export/expenses-%s.csv on the card."),
+    snprintf(msg, sizeof(msg), n == 1 ? tr("%d expense exported to PDA/export/expenses-%s.csv on the SD card.")
+                    : tr("%d expenses exported to PDA/export/expenses-%s.csv on the SD card."),
              n, name);
     ui_alert(UI_ALERT_INFO, "Export", msg, "OK");
 }
@@ -433,7 +433,7 @@ static bool edit_ok(bool quiet)
     memset(&r, 0, sizeof(r));
     if (!exp_parse_amount(s_amt, &r.cents)) {
         if (!quiet) {
-            ui_alert(UI_ALERT_WARNING, "Expenses", "Write the amount as a number, like 12.50.",
+            ui_alert(UI_ALERT_WARNING, "Expenses", "Enter the amount as a number, like 12.50.",
                      "OK");
             ui_form_set_focus(&s_edit_form, ID_AMT);
         }

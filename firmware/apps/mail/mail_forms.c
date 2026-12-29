@@ -259,8 +259,8 @@ static ui_widget_t s_prefs_w[] = {
     {ID_P_AUTO, UI_CHECK, 0, {2, 22, 236, 16}, "Sync automatically over Wi-Fi", NULL, 0, NULL},
     PL(0, 20, 43, 50, "Every"),
     {ID_P_CHECK, UI_POPUP, 0, {74, 41, 120, 16}, NULL, NULL, 0, &s_check_list},
-    {ID_P_NOTIFY, UI_CHECK, 0, {2, 60, 236, 16}, "Tell me about new mail", NULL, 0, NULL},
-    {ID_P_SOUND, UI_CHECK, 0, {18, 77, 220, 16}, "With a sound or vibration", NULL, 0, NULL},
+    {ID_P_NOTIFY, UI_CHECK, 0, {2, 60, 236, 16}, "Notify me of new mail", NULL, 0, NULL},
+    {ID_P_SOUND, UI_CHECK, 0, {18, 77, 220, 16}, "With sound or vibration", NULL, 0, NULL},
     PL(1, 2, 98, 84, "Keep mail:"),
     {ID_P_KEEP, UI_POPUP, 0, {90, 96, 120, 16}, NULL, NULL, 0, &s_keep_list},
     PL(2, 2, 118, 84, "Size limit:"),
@@ -269,19 +269,27 @@ static ui_widget_t s_prefs_w[] = {
     {ID_P_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
+static int s_prefs_y;
+
+static void prefs_line(void *ctx, const char *start, int len)
+{
+    char t[80];
+    snprintf(t, sizeof(t), "%.*s", len < 79 ? len : 79, start);
+    ui_text_draw(&ui_font_small, 4, s_prefs_y, t, *(ui_color_t *)ctx);
+    s_prefs_y += 12;
+}
+
 static void prefs_draw(ui_form_t *f)
 {
     (void)f;
     ui_color_t c = ui_role(UI_ROLE_TEXT);
-    static const char *const lines[] = {
-        "Automatic sync uses Wi-Fi and the battery.",
-        "Off. Mail arrives only when you tap Get Mail.",
-        "Bigger messages are fetched in part. Inbox",
-        "copies older than the time kept leave the",
-        "card (not the server).",
-    };
-    for (int i = 0; i < 5; i++)
-        ui_text_draw(&ui_font_small, 4, 144 + i * 12, lines[i], c);
+    char t[400];
+    snprintf(t, sizeof(t), "%s %s %s", tr("Automatic sync uses Wi-Fi and battery."),
+             tr("When off, mail arrives only when you tap Get Mail."),
+             tr("Larger messages are downloaded in part. Older Inbox messages are removed from the "
+                "SD card, not the server."));
+    s_prefs_y = 144;
+    ui_text_wrap(&ui_font_small, t, ui_fb_width() - 8, prefs_line, &c);
 }
 
 static ui_form_t s_prefs_form = {

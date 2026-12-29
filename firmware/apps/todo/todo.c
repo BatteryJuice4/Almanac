@@ -339,10 +339,10 @@ static void list_draw(ui_form_t *f)
     if (listed_count() == 0) {
         bool rw = todo_db_writable();
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
-                              rw ? "Nothing to do." : "No items could be read.",
+                              rw ? "Nothing to do." : "Couldn't read any items.",
                               ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              rw ? "Tap New to add an item." : "Fix data/todo.json on a computer.",
+                              rw ? "Tap New to add an item." : "Fix todo.json on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }
 }
@@ -479,7 +479,7 @@ static bool shut_says(const todo_t *t)
     if (!t || !t->shut) {
         return false;
     }
-    ui_alert(UI_ALERT_INFO, "To Do", "This private item is encrypted, and the key to open it is not here.", "OK");
+    ui_alert(UI_ALERT_INFO, "To Do", "This private item is encrypted, and its key isn't on this device.", "OK");
     return true;
 }
 
@@ -1047,7 +1047,7 @@ static void todo_start(void)
     }
     if (!todo_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "To Do List",
-                 "todo.json could not be read. The list is read-only until the file is fixed.",
+                 "Couldn't read todo.json. The list is read-only until the file is fixed.",
                  "OK");
     }
 }

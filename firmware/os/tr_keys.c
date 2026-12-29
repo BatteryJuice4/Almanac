@@ -42,8 +42,6 @@ static const char *const k_rows[][2] = {
      "No sources: choose Add..."},
     {"No timers yet. Tap New.",
      "No timers yet. Choose New."},
-    {"Off. Mail arrives only when you tap Get Mail.",
-     "Off. Mail arrives only when you choose Get Mail."},
     {"Only alarms make sound. Tap or press any button to silence one.",
      "Only alarms make sound. Press any key to silence one."},
     {"Pick one and tap Send.",
@@ -96,6 +94,8 @@ static const char *const k_rows[][2] = {
      "Touch the fingerprint reader, or choose Unlock and enter the password."},
     {"Web calendars, shown alongside yours. Tap Add... and enter the address.",
      "Web calendars, shown alongside yours. Choose Add... and enter the address."},
+    {"When off, mail arrives only when you tap Get Mail.",
+     "When off, mail arrives only when you choose Get Mail."},
     {"Your position from the GPS module. Record saves a track (GPX) in PDA/tracks on the card; it goes on in other apps and with the screen off, until you tap Stop.",
      "Your position from the GPS module. Record saves a track (GPX) in PDA/tracks on the card; it goes on in other apps and with the screen off, until you choose Stop."},
 };

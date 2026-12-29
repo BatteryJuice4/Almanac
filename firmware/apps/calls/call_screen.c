@@ -84,9 +84,9 @@ static void draw(void)
         snprintf(vol, sizeof(vol), tr("Volume %d%%"), call_volume() * 100 / CALL_VOL_MAX);
     }
     line(&ui_font_std, top + 194, vol, fg);
-    const char *hint = st == CALL_INCOMING ? "Call answers, End turns it down."
+    const char *hint = st == CALL_INCOMING ? "Call to answer, End to decline."
                        : st == CALL_ENDED  ? ""
-                                           : "End hangs up. Closing the phone does too.";
+                                           : "Press End or close the phone to hang up.";
     line(&ui_font_small, h - 16, tr(hint), fg);
 }
 

@@ -168,8 +168,8 @@ static void num_draw(ui_widget_t *w)
         return;
     }
     const char *s = cell_state() != CELL_READY ? cell_state_text()
-                    : cell_volte() == 0          ? "No VoLTE here: calls may not work."
-                                                 : "Type a number, or choose a call.";
+                    : cell_volte() == 0          ? "VoLTE unavailable. Calls may not work."
+                                                 : "Enter a number or choose a call.";
     ui_draw_text_centered(&ui_font_std, r, tr(s), fg);
 }
 
@@ -294,7 +294,7 @@ static void command(int id)
         }
         break;
     case CMD_CLEAR:
-        if (s_n && ui_alert(UI_ALERT_CONFIRM, "Calls", "Delete the whole list of calls?", "Delete|Cancel") == 0) {
+        if (s_n && ui_alert(UI_ALERT_CONFIRM, "Calls", "Clear call history?", "Delete|Cancel") == 0) {
             call_log_remove(NULL);
             load();
             redraw();

@@ -274,7 +274,7 @@ static void show_edit(int index)
                   MEMO_TEXT_MAX - 1);
         } else if (rc < 0) {
             ui_alert(UI_ALERT_ERROR, "Memo Pad",
-                     rc == MEMO_E_SHUT ? "This private memo is encrypted, and the key to open it is not here."
+                     rc == MEMO_E_SHUT ? "This private memo is encrypted, and its key isn't on this device."
                                        : "This memo could not be read.",
                      "OK");
             show_list(index);
@@ -354,7 +354,7 @@ static void delete_current(void)
 static void undo_delete(void)
 {
     if (!trash_undo()) {
-        ui_toast("It could not be put back.", NULL, 0);
+        ui_toast("Couldn't restore it.", NULL, 0);
         return;
     }
     memo_db_load();
@@ -632,7 +632,7 @@ static void insert_link(void)
         os_app_heap_release(mark);
         return;
     }
-    int row = ui_choose_find("Insert Link", "A memo's title", items, ROWS, link_fill, NULL, NULL,
+    int row = ui_choose_find("Insert Link", "Memo title", items, ROWS, link_fill, NULL, NULL,
                              typed, sizeof(typed));
     char link[MEMO_TITLE_MAX + 8] = "";
     if (row >= 0 && row < s_pick_n) {
@@ -695,7 +695,7 @@ static void linked_from(void)
     }
     int row = -1;
     if (n == 0) {
-        ui_alert(UI_ALERT_INFO, "Linked From", "No memo links to this one yet.", "OK");
+        ui_alert(UI_ALERT_INFO, "Linked From", "No memos link here yet.", "OK");
     } else {
         row = ui_choose("Linked From", items, n, -1);
     }
@@ -909,7 +909,7 @@ static void row_menu(int row)
     s_readonly = rc == HAL_FS_ENOSPC;
     if (rc < 0 && !s_readonly) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad",
-                 rc == MEMO_E_SHUT ? "This private memo is encrypted, and the key to open it is not here."
+                 rc == MEMO_E_SHUT ? "This private memo is encrypted, and its key isn't on this device."
                                    : "This memo could not be read.",
                  "OK");
     } else {

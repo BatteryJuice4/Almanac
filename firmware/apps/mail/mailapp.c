@@ -413,7 +413,7 @@ static void get_mail(void)
     } else if (!mail_check(-1, false)) {
         if (hal_wifi_state() != HAL_WIFI_CONNECTED)
             ui_alert(UI_ALERT_INFO, "Get Mail",
-                     "Wi-Fi is not connected. Turn it on in Settings > Wi-Fi.", "OK");
+                     "Not connected to Wi-Fi. Connect in Settings > Wi-Fi.", "OK");
     }
     update_status(true);
 }

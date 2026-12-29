@@ -65,7 +65,7 @@ void memo_quick_note(void)
         ui_widget_draw(&f, &w[i], false);
     }
     ui_form_set_focus(&f, QN_FIELD);
-    ui_text_draw_trunc(&ui_font_small, r.x + 122, by + 5, tr("Kept in Memo Pad"), r.w - 128,
+    ui_text_draw_trunc(&ui_font_small, r.x + 122, by + 5, tr("Saved to Memo Pad"), r.w - 128,
                        ui_role(UI_ROLE_TEXT));
 
     bool save = false;
@@ -82,7 +82,7 @@ void memo_quick_note(void)
     ui_form_closed(&f);
     if (save && buf[strspn(buf, " \t\n")]) {
         bool ok = memo_db_add(buf) >= 0;
-        title(r, ok ? "Saved" : "Not saved: the card can't be written");
+        title(r, ok ? "Saved" : "Not saved. Can't write to the SD card.");
         ui_fb_flush();
         bool got = ui_modal_get(&e, ok ? 600 : 2000); /* long enough to read */
         if (got && e.type != EVT_NIL && e.type != EVT_PEN_UP && e.type != EVT_PEN_MOVE) {
