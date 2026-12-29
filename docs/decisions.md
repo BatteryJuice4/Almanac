@@ -5057,3 +5057,13 @@ pages, pop-up lists, choosers). And for apps to **borrow the four front buttons*
 Palm IIIxe games used the quick buttons: `pda.h` revision 73, separate keys with press, release
 and "held now", given back when the app closes, **no permission prompt**; Home and Power stay the
 system's. **On the phone** an app may borrow the shortcut keys, the soft keys and the number keys.
+
+## 2026-12-29: Read Aloud with SVOX Pico (user)
+
+The user asked for Reader to read books aloud, "simply understandable is fine"; chosen from the
+options offered: **SVOX Pico** (Apache-2.0; English, German, Spanish, French, Italian; about 1 MB
+of voice data a language on the SD card). Built: `os/speech.c` and Reader's Read Aloud. Memory: a
+voice takes 1.9-2.5 MB with Pico's working memory, borrowed from the app heap while reading, so it
+runs on the 16 MB board (Rev 1) and not on the 8 MB test board, under the 2026-12-25 rule (don't
+spend PSRAM on the 8 MB build). Making it fit 8 MB later would mean reading the voice from flash
+in place (a flash area of about 1.5 MB per voice) rather than into RAM.

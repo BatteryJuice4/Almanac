@@ -30,7 +30,9 @@ static uint64_t front_ticks(void);
 static void front_wait(int32_t wait_ms);
 static void front_wake(void);
 static void front_tones(const hal_tone_t *t, int n, int times);
-static const sim_front_t s_front = {front_present, front_ticks, front_wait, front_wake, front_tones};
+static void front_pcm(const int16_t *lr, int frames, int volume);
+static const sim_front_t s_front = {front_present, front_ticks, front_wait, front_wake, front_tones,
+                                    front_pcm};
 
 /* ---- The buzzer and the motor, on the PC's speaker -------------------------------------- */
 
@@ -96,6 +98,39 @@ static void front_tones(const hal_tone_t *t, int n, int times)
         s_row.left = t[0].ms * (AUDIO_HZ / 100u) / 10u;
     }
     SDL_UnlockAudioDevice(s_audio);
+}
+
+/* The codec's and Bluetooth's sound (sim.h's pcm): queued on a second device at 48 kHz. */
+static SDL_AudioDeviceID s_pcm;
+
+static void front_pcm(const int16_t *lr, int frames, int volume)
+{
+    if (!s_pcm) {
+        if (frames <= 0 || SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+            return;
+        }
+        SDL_AudioSpec want = {.freq = 48000, .format = AUDIO_S16SYS, .channels = 2, .samples = 1024};
+        s_pcm = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
+        if (!s_pcm) {
+            return;
+        }
+        SDL_PauseAudioDevice(s_pcm, 0);
+    }
+    if (frames < 0) {
+        SDL_ClearQueuedAudio(s_pcm);
+        return;
+    }
+    Sint16 out[1024];
+    int scale = volume * volume; /* of 100 * 100: a level heard about as the device's */
+    while (frames > 0) {
+        int n = frames > 512 ? 512 : frames;
+        for (int i = 0; i < n * 2; i++) {
+            out[i] = (Sint16)((int32_t)lr[i] * scale / 10000);
+        }
+        SDL_QueueAudio(s_pcm, out, (Uint32)(n * 4));
+        lr += n * 2;
+        frames -= n;
+    }
 }
 
 /* ---- Window ---------------------------------------------------------------------------- */

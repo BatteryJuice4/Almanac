@@ -3,7 +3,8 @@
  * and a headphone jack (hal_aout_*, only with `--builtin speaker` or `part builtin speaker`), and
  * Bluetooth headphones and a speaker that pair and connect (hal_bt_audio_*, hal_sim.c's radio).
  * Both take frames at the real rate of simulated time from a 200 ms buffer, as the codec's DMA
- * and the radio's sending would; nothing is heard.
+ * and the radio's sending would. With a window open the PC's speaker plays what they take
+ * (sim.h's pcm); headless, nothing is heard.
  *
  * Script: `jack in|out`; `btaudio near|away|key play|pause|next|prev`; `aout is NAME [MS]`
  * (sim/script.c).
@@ -121,10 +122,18 @@ int hal_aout_room(void)
     return s_codec.on ? BUF - s_codec.fill : 0;
 }
 
+/* What a sink took, on the PC's speaker (a window open). */
+static int heard(sink_t *k, const int16_t *lr, int took)
+{
+    if (took > 0 && g_front && g_front->pcm) {
+        g_front->pcm(lr, took, k->volume);
+    }
+    return took;
+}
+
 int hal_aout_write(const int16_t *lr, int frames)
 {
-    (void)lr;
-    return sink_write(&s_codec, frames);
+    return heard(&s_codec, lr, sink_write(&s_codec, frames));
 }
 
 uint32_t hal_aout_played(void)
@@ -144,6 +153,9 @@ void hal_aout_stop(void)
     }
     s_codec.on = false;
     s_where = 0;
+    if (g_front && g_front->pcm) {
+        g_front->pcm(NULL, -1, 0); /* stopped: what was queued goes too */
+    }
 }
 
 /* ---- Bluetooth headphones ---------------------------------------------------------------- */
@@ -274,8 +286,7 @@ int hal_bt_audio_room(void)
 
 int hal_bt_audio_write(const int16_t *lr, int frames)
 {
-    (void)lr;
-    return sink_write(&s_bt, frames);
+    return heard(&s_bt, lr, sink_write(&s_bt, frames));
 }
 
 uint32_t hal_bt_audio_played(void)
@@ -285,6 +296,9 @@ uint32_t hal_bt_audio_played(void)
 
 void hal_bt_audio_stop(void)
 {
+    if (s_bt.on && g_front && g_front->pcm) {
+        g_front->pcm(NULL, -1, 0);
+    }
     s_bt.on = false;
     if (s_bt_state == HAL_BT_AUDIO_PLAYING) {
         bt_set(HAL_BT_AUDIO_CONNECTED);

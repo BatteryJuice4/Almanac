@@ -1740,3 +1740,19 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    name leaves the phone's bar. Home, Power, the volume keys, OK, Back, Call and End are never lent
    (`os/keyborrow.c`). Tests: `ui.borrow` (new, `tests/ui/keys/borrow.pda`), `ui.flipborrow` (new). Untested on
    hardware.
+
+71. **Read Aloud in Reader** (2026-12-29, user: "it doesn't have to sound amazing, but simply understandable"):
+   text to speech with **SVOX Pico** (Android's Pico TTS, Apache-2.0, vendored in `third_party/svox-pico` with two
+   marked changes), English (US and UK), German, Spanish, French and Italian. `os/speech.c` makes the sound a few
+   ms at a time from the OS loop into a 2 s ring, upsampled from 16 to 48 kHz for `os/aout.h`, and tells the app
+   which part is being heard (`EVT_SPEECH`); the device stays on while it speaks. Reader's Book menu has Read
+   Aloud / Stop Reading (it reads from the page shown, a sentence at a time, and turns the pages as the voice
+   reaches them; turning a page by hand reads on from there); Options has Reading Voice... and Reading Speed...
+   (`reader.voice`, `speech.speed`). The voices are two files a language in `PDA/voices` on the card: US English
+   in `assets/voices`, the others from `tools/getvoices.py` (pinned commit, SHA-256 checked). A voice and Pico's
+   working memory take 1.9-2.5 MB of the app heap (measured), so Read Aloud works on the 16 MB board and says
+   "Not enough memory" on the 8 MB test board (the user's 2026-12-25 rule: the 8 MB build may be tight). The
+   simulator now plays the speaker's and Bluetooth's sound on the PC's speaker when a window is open
+   (`sim/aout_fake.c`, `front_sdl.c`). Firmware: 5.55 MB flash (+0.23 MB). Test: `ui.readaloud` (new);
+   `reader_menu_*` changed (the new item). Untested on hardware: whether an RP2350 keeps up in real time is not
+   known (`docs/speed.md`).

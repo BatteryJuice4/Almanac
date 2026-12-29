@@ -33,6 +33,7 @@
 #include "os/powerlog.h"
 #include "os/recent.h"
 #include "os/sounds.h"
+#include "os/speech.h"
 #include "os/volume.h"
 #include "os/battuse.h"
 #include "os/fwupd.h"
@@ -373,6 +374,10 @@ static int32_t next_timeout(void)
     if (ra >= 0 && (t < 0 || ra < t)) {
         t = ra;
     }
+    int32_t sp = speech_wait_ms(); /* text read aloud: making its sound */
+    if (sp >= 0 && (t < 0 || sp < t)) {
+        t = sp;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -442,7 +447,8 @@ static bool stay_awake(void)
     if (s_current && (s_current->flags & OS_APP_STAY_AWAKE)) {
         return true; /* USB sync, a phone sync session */
     }
-    return hal_bt_state() == HAL_BT_SENDING || mail_busy() || call_ringing(); /* a beam on its way, a mail check */
+    return hal_bt_state() == HAL_BT_SENDING || mail_busy() || call_ringing() || /* a beam on its way, a mail check */
+           speech_busy(); /* reading aloud */
 }
 
 static bool s_app_busy; /* os_app_busy(): the card app in front */
@@ -956,7 +962,9 @@ void os_touch_raw_pause(void)
 int32_t os_modal_wait_ms(void)
 {
     int32_t r = radio_wait_ms(), v = volbar_wait_ms(); /* the radio; the volume bar's end */
-    return r < 0 ? v : v < 0 || r < v ? r : v;
+    int32_t t = r < 0 ? v : v < 0 || r < v ? r : v;
+    int32_t sp = speech_wait_ms(); /* text read aloud goes on under a dialog */
+    return sp < 0 ? t : t < 0 || sp < t ? sp : t;
 }
 
 bool os_sys_handle(const evt_t *e)
@@ -964,6 +972,7 @@ bool os_sys_handle(const evt_t *e)
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
     radio_tick();
+    speech_tick();
     cell_tick();
     call_tick();
     wxwatch_tick(); /* weather alerts in the background, if turned on */
@@ -1183,6 +1192,7 @@ static void run_app(const os_app_t *app)
     }
     s_current = app;
     s_deadline = 0;
+    speech_close(); /* its voice was in the previous app's memory */
     s_app_heap_used = 0; /* the previous app's memory is gone */
     s_silk_pen = false;
     screenpic_app_started();
@@ -1267,6 +1277,7 @@ static void run_app(const os_app_t *app)
             mail_tick();
             fprint_tick();
             radio_tick();
+            speech_tick(); /* text read aloud: making its sound */
             cell_tick();
             call_tick();
             wxwatch_tick();
@@ -1353,6 +1364,7 @@ static void run_app(const os_app_t *app)
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);
     part_app_stopped(app->name);
+    speech_close(); /* the voice was in its memory */
     if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
         void (*between)(void) = s_between;
         s_between = NULL;

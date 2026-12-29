@@ -9,6 +9,7 @@
 #include "os/alertwav.h"
 #include "os/audio.h"
 #include "os/media.h"
+#include "os/speech.h"
 #include "os/cfg.h"
 #include "os/part.h"
 #include "os/volume.h"
@@ -209,6 +210,7 @@ bool aout_handle(const evt_t *e)
             audio_output_room();
             media_output_room();
             alertwav_output_room();
+            speech_output_room();
         } else if (e->ctl.id == HAL_AOUT_EV_KEY && !media_output_key(e->ctl.value)) {
             audio_output_key(e->ctl.value);
         }
@@ -232,6 +234,7 @@ bool aout_handle(const evt_t *e)
             audio_output_room();
             media_output_room();
             alertwav_output_room();
+            speech_output_room();
             return true;
         case HAL_BT_EV_AUDIO_KEY:
             if (!media_output_key(e->ctl.value)) {
@@ -312,6 +315,7 @@ void aout_interrupt(void)
     audio_output_moved();
     media_output_moved();
     alertwav_output_moved();
+    speech_output_moved();
     aout_stop(); /* whoever had it: the codec is the alert's now */
 }
 

@@ -52,6 +52,9 @@ typedef struct {
     void (*wake)(void); /* any thread: ends a wait() early */
     /* hal_tones(): for the PC's speaker; NULL: silent */
     void (*tones)(const hal_tone_t *t, int n, int times);
+    /* The codec's and Bluetooth's sound (aout_fake.c), 48 kHz stereo, for the PC's speaker:
+     * frames < 0 drops what is queued. NULL: silent */
+    void (*pcm)(const int16_t *lr, int frames, int volume);
 } sim_front_t;
 extern const sim_front_t *g_front; /* NULL: headless */
 

@@ -4,6 +4,14 @@ What changed in each release of the Almanac OS. The full history, item by item, 
 how releases are made is in `docs/releasing.md`. Versions follow `MAJOR.MINOR.PATCH`, 0.x until the OS runs on
 its own board.
 
+## Since 0.1.0 was prepared (not released)
+
+- Lists that hold more than they show have a scroll bar with a thumb to drag (Settings, its pages, pop-up lists,
+  choosers).
+- `pda.h` revision 73: apps can borrow the front buttons (and a phone's soft and number keys) while open.
+- Reader reads books aloud (SVOX Pico: English, German, Spanish, French, Italian; voices on the card; needs the
+  16 MB board).
+
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 
 The first public release. **Everything runs in the simulator; nothing has been tested on the final hardware**, and

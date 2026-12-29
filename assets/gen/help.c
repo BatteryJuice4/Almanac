@@ -282,6 +282,8 @@ const help_page_t help_pages[] = {
      "- Tap the lower part of the page for the next page, or the upper part for the previous one. The up and down buttons do the same.\n"
      "- Each book opens where you left off.\n"
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
+     "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
+     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Reading aloud needs a device with 16 MB of memory.\n"
      "- Settings > Display > Large text makes the text bigger.\n"},
     {"en", "notify",
      "What you missed: alarms, messages, mail and updates from other apps.\n"
@@ -583,6 +585,8 @@ const help_page_t help_pages[] = {
      "- Down goes to the next page, Up to the previous one.\n"
      "- Each book opens where you left off.\n"
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
+     "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
+     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Reading aloud needs a device with 16 MB of memory.\n"
      "- Settings > Display > Large text makes the text bigger.\n"},
     {"en-keys", "notify",
      "What you missed: alarms, messages, mail and updates from other apps.\n"

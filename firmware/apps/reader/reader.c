@@ -13,6 +13,12 @@
  *
  * The forms are const templates copied to the app heap at start, and everything else
  * lives there too (SRAM was tight when it was written; the pattern still saves SRAM).
+ *
+ * Read Aloud (Book menu) reads from the page shown on, a sentence or so at a time, through
+ * os/speech.h, turning the pages as the voice reaches them; turning a page by hand goes on
+ * from there. The voice ("reader.voice", else the user's language) and the speed
+ * ("speech.speed") are chosen under Options. The voice's memory comes from the app heap
+ * after Reader's own and goes back when the book is closed.
  */
 #include "apps/reader/reader.h"
 
@@ -27,6 +33,7 @@
 #include "os/cfg.h"
 #include "os/fs.h"
 #include "os/json.h"
+#include "os/speech.h"
 #include "os/tr.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
@@ -48,7 +55,7 @@
 #define TEXT_X     4
 #define TEXT_W     (232 + ui_app_width() - UI_DESIGN_W)
 
-enum { CMD_MARK = 1, CMD_CLEAR_MARKS, CMD_START, CMD_SIZE, CMD_ABOUT };
+enum { CMD_MARK = 1, CMD_CLEAR_MARKS, CMD_START, CMD_SIZE, CMD_ABOUT, CMD_SPEAK, CMD_VOICE, CMD_SPEED };
 
 /* ---- Forms (templates; copies on the app heap) ------------------------------------------ */
 
@@ -77,8 +84,10 @@ static const ui_widget_t s_list_w0[] = {
 };
 
 static const ui_menu_item_t s_opt_items[] = {{CMD_SIZE, "Text Size", 'T'},
+                                             {CMD_VOICE, "Reading Voice...", 0},
+                                             {CMD_SPEED, "Reading Speed...", 0},
                                              {CMD_ABOUT, "About Reader", 0}};
-static const ui_menu_t s_list_menus[] = {{"Options", s_opt_items, 2}};
+static const ui_menu_t s_list_menus[] = {{"Options", s_opt_items, 4}};
 static const ui_menubar_t s_list_menubar = {s_list_menus, 1};
 
 enum { ID_PAGE = 1, ID_DONE, ID_MARKS, ID_POS, ID_CHAPTERS };
@@ -100,10 +109,13 @@ static const ui_widget_t s_read_w0[] = {
 static const ui_rect_t s_marks_r = {56, 222, 110, 16}, s_marks_ch_r = {130, 222, 62, 16};
 static const ui_rect_t s_pos_r = {170, 223, 66, 16}, s_pos_ch_r = {194, 223, 42, 16};
 
-static const ui_menu_item_t s_read_rec[] = {{CMD_MARK, "Add Bookmark...", 'B'},
-                                            {CMD_CLEAR_MARKS, "Delete Bookmarks...", 0},
-                                            {CMD_START, "Go to Start", 'G'}};
-static const ui_menu_t s_read_menus[] = {{"Book", s_read_rec, 3}, {"Options", s_opt_items, 2}};
+/* Not const: Read Aloud says Stop Reading while it reads. */
+static ui_menu_item_t s_read_rec[] = {{CMD_MARK, "Add Bookmark...", 'B'},
+                                      {CMD_CLEAR_MARKS, "Delete Bookmarks...", 0},
+                                      {CMD_START, "Go to Start", 'G'},
+                                      {CMD_SPEAK, "Read Aloud", 'R'}};
+#define SPEAK_ITEM 3
+static const ui_menu_t s_read_menus[] = {{"Book", s_read_rec, 4}, {"Options", s_opt_items, 4}};
 static const ui_menubar_t s_read_menubar = {s_read_menus, 2};
 
 static ui_form_t s_list_form = {.title = "Reader",
@@ -151,6 +163,9 @@ typedef struct {
     int nlines;
     bool bold_end; /* the last line drawn was a heading */
     bool emphasis; /* *italic* and **bold** marks read: Markdown and converted books */
+    bool speaking;     /* Read Aloud is on */
+    uint32_t speak_at; /* where the next part to be queued starts */
+    char said[SPEECH_PART + 8]; /* a part as read from the book */
 } rd_t;
 
 static rd_t *s;
@@ -410,10 +425,233 @@ static void show_page(uint32_t at)
     }
 }
 
+/* ---- Read Aloud ------------------------------------------------------------------------ */
+
+static void show_busy(const char *msg);
+
+/* Where the part starting at buf[0] (n bytes) ends: after a sentence's end, else a line's,
+ * else a space, else all of it. */
+static int part_end(const char *buf, int n, bool last)
+{
+    if (last && n <= SPEECH_PART) {
+        return n;
+    }
+    int lim = n < SPEECH_PART ? n : SPEECH_PART, cut = -1, space = -1;
+    for (int i = 0; i < lim; i++) {
+        char c = buf[i], next = i + 1 < n ? buf[i + 1] : ' ';
+        if (c == '\n') {
+            if (i >= 40 || (i + 1 < n && buf[i + 1] == '\n')) {
+                return i + 1; /* a line break: a heading or a paragraph's end */
+            }
+            space = i + 1;
+        } else if ((c == '.' || c == '!' || c == '?' || c == ';') && (next == ' ' || next == '\n' ||
+                                                                       next == '"' || next == '\'')) {
+            cut = i + 1;
+            if (cut >= 60) {
+                return cut; /* a sentence of a good length */
+            }
+        } else if (c == ' ') {
+            space = i + 1;
+        }
+    }
+    if (cut > 0) {
+        return cut;
+    }
+    if (space > 0) {
+        return space;
+    }
+    while (lim > 0 && ((unsigned char)buf[lim] & 0xC0) == 0x80) {
+        lim--; /* not inside a character */
+    }
+    return lim > 0 ? lim : n;
+}
+
+/* The words of a part, without Markdown's marks (n bytes in place); the new length. */
+static int part_words(char *t, int n)
+{
+    int o = 0;
+    for (int i = 0; i < n; i++) {
+        char c = t[i];
+        if (c == '*' || c == '_' || c == '#' || c == '\\' || c == '\r') {
+            continue;
+        }
+        t[o++] = c == '\n' || c == '\t' ? ' ' : c;
+    }
+    return o;
+}
+
+/* Queues parts from speak_at until the voice has a few to go on with. */
+static void speak_more(void)
+{
+    while (s->speaking && speech_queued() < 3 && s->speak_at < s->size) {
+        int fd = hal_fs_open(s->path, HAL_FS_READ);
+        int n = -1;
+        if (fd >= 0) {
+            if (hal_fs_seek(fd, s->speak_at) == (int32_t)s->speak_at) {
+                n = hal_fs_read(fd, s->said, SPEECH_PART + 4);
+            }
+            hal_fs_close(fd);
+        }
+        if (n <= 0) {
+            s->speak_at = s->size;
+            break;
+        }
+        bool last = s->speak_at + (uint32_t)n >= s->size;
+        int len = part_end(s->said, n, last);
+        uint32_t at = s->speak_at;
+        s->speak_at += (uint32_t)len;
+        int words = part_words(s->said, len);
+        bool any = false;
+        for (int i = 0; i < words && !any; i++) {
+            any = (unsigned char)s->said[i] > ' ';
+        }
+        if (any && !speech_say(s->said, words, at)) {
+            s->speak_at = at; /* full after all: later */
+            break;
+        }
+    }
+}
+
+static void speak_label(void)
+{
+    s_read_rec[SPEAK_ITEM].label = s->speaking ? "Stop Reading" : "Read Aloud";
+}
+
+static void speak_stop(void)
+{
+    if (s->speaking) {
+        s->speaking = false;
+        speech_stop();
+        speak_label();
+    }
+}
+
+/* The voice to read with: the one chosen, if it is on the card, else the user's. */
+static const char *speak_voice(void)
+{
+    const char *have[SPEECH_VOICES];
+    int n = speech_voices(have, SPEECH_VOICES);
+    const char *chosen = cfg_get_str("reader.voice", "");
+    for (int i = 0; i < n; i++) {
+        if (!strcmp(have[i], chosen)) {
+            return have[i];
+        }
+    }
+    return speech_voice_for_user();
+}
+
+static void speak_start(void)
+{
+    const char *voice = speak_voice();
+    int err = voice ? SPEECH_OK : SPEECH_NO_VOICE;
+    if (voice && !speech_is_open()) {
+        show_busy("Loading voice...");
+        err = speech_open(voice);
+        ui_form_draw(&s_read_form);
+    }
+    if (err != SPEECH_OK) {
+        ui_alert(UI_ALERT_ERROR, "Read Aloud", speech_err_text(err), "OK");
+        return;
+    }
+    speech_set_speed(cfg_get_int("speech.speed", 100));
+    s->speaking = true;
+    s->speak_at = s->at;
+    speak_label();
+    speak_more();
+    if (!speech_busy()) {
+        speak_stop(); /* nothing left to read */
+    }
+}
+
+/* The page was turned by hand: read on from it. */
+static void speak_from_page(void)
+{
+    if (s->speaking) {
+        speech_stop();
+        s->speak_at = s->at;
+        speak_more();
+    }
+}
+
+/* The voice's news: the part heard now (turning to its page), the end, a stop. */
+static void speak_event(const evt_t *e)
+{
+    if (!s->speaking) {
+        return;
+    }
+    if (e->ctl.id == SPEECH_EV_NOW) {
+        uint32_t at = (uint32_t)e->ctl.value;
+        while (s_form == &s_read_form && at >= s->end && s->end < s->size) {
+            show_page(s->end);
+        }
+        speak_more();
+    } else if (e->ctl.id == SPEECH_EV_DONE) {
+        speak_more();
+        if (!speech_busy()) {
+            speak_stop(); /* the end of the book */
+        }
+    } else {
+        s->speaking = false; /* the sound went elsewhere, or an alarm took it */
+        speak_label();
+    }
+}
+
+static void choose_voice(void)
+{
+    const char *have[SPEECH_VOICES], *names[SPEECH_VOICES];
+    int n = speech_voices(have, SPEECH_VOICES), sel = 0;
+    if (!n) {
+        ui_alert(UI_ALERT_INFO, "Reading Voice",
+                 "To have books read aloud, copy a voice to PDA/voices on the SD card. The help has the details.",
+                 "OK");
+        return;
+    }
+    const char *now = speak_voice();
+    for (int i = 0; i < n; i++) {
+        names[i] = speech_voice_name(have[i]);
+        if (now && !strcmp(have[i], now)) {
+            sel = i;
+        }
+    }
+    int pick = ui_choose("Reading Voice", names, n, sel);
+    if (pick >= 0 && pick != sel) {
+        bool was = s->speaking;
+        speak_stop();
+        speech_close();
+        cfg_set_str("reader.voice", have[pick]);
+        cfg_save();
+        if (was && s_form == &s_read_form) {
+            speak_start();
+        }
+    }
+}
+
+static void choose_speed(void)
+{
+    static const char *const names[] = {"Slow", "Normal", "Fast", "Very Fast"};
+    static const int pct[] = {75, 100, 130, 160};
+    int now = cfg_get_int("speech.speed", 100), sel = 1;
+    for (int i = 0; i < 4; i++) {
+        if (pct[i] == now) {
+            sel = i;
+        }
+    }
+    int pick = ui_choose("Reading Speed", names, 4, sel);
+    if (pick >= 0) {
+        cfg_set_int("speech.speed", pct[pick]);
+        cfg_save();
+        speech_set_speed(pct[pick]);
+        if (s->speaking) {
+            speak_from_page(); /* from this page at the new speed */
+        }
+    }
+}
+
 static void next_page(void)
 {
     if (s->end < s->size) {
         show_page(s->end);
+        speak_from_page();
     }
 }
 
@@ -421,6 +659,7 @@ static void prev_page(void)
 {
     if (s->at > 0) {
         show_page(prev_start(s->at));
+        speak_from_page();
     }
 }
 
@@ -740,6 +979,8 @@ static void open_book(int i)
 
 static void close_book(void)
 {
+    speak_stop();
+    speech_close(); /* the voice's memory back, before the list's */
     save_state();
     show_list();
 }
@@ -792,7 +1033,9 @@ static void reader_stop(void)
     if (s && s->cur >= 0) {
         save_state();
     }
+    speech_close();
     s = NULL;
+    s_read_rec[SPEAK_ITEM].label = "Read Aloud";
 }
 
 static void toggle_size(void)
@@ -812,6 +1055,10 @@ static void reader_handle(const evt_t *e)
     if (e->type == EVT_REDRAW) {
         ui_form_draw(s_form);
         ui_form_sync_scrollbars(s_form);
+        return;
+    }
+    if (e->type == EVT_SPEECH) {
+        speak_event(e);
         return;
     }
     /* On a phone Up and Down turn the pages, whatever control the keys are on. */
@@ -835,9 +1082,23 @@ static void reader_handle(const evt_t *e)
             break;
         case CMD_START:
             show_page(0);
+            speak_from_page();
             break;
         case CMD_SIZE:
             toggle_size();
+            break;
+        case CMD_SPEAK:
+            if (s->speaking) {
+                speak_stop();
+            } else if (s_form == &s_read_form) {
+                speak_start();
+            }
+            break;
+        case CMD_VOICE:
+            choose_voice();
+            break;
+        case CMD_SPEED:
+            choose_speed();
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Reader",
@@ -861,11 +1122,13 @@ static void reader_handle(const evt_t *e)
             add_mark();
         } else if (e->ctl.value <= s->nmarks) {
             show_page(s->marks[e->ctl.value - 1].at);
+            speak_from_page();
             ui_form_draw_widget(&s_read_form, ID_MARKS);
         }
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CHAPTERS) {
         if (e->ctl.value >= 0 && e->ctl.value < s->toc.nch) {
             show_page(s->toc.ch[e->ctl.value].at);
+            speak_from_page();
         }
         build_ch_list(); /* the trigger keeps saying "Chapters"; the new one selected */
         ui_form_draw_widget(&s_read_form, ID_CHAPTERS);

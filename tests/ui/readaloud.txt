@@ -1,0 +1,38 @@
+# themes: mono
+# Read Aloud (os/speech.c, SVOX Pico): Reader reads the book from the page shown on, in the
+# US English voice from the card's PDA/voices (assets/voices), on the built-in speaker, and
+# turns the page when the voice reaches the next one; the menu then says Stop Reading.
+part builtin speaker
+reboot
+wait 100
+settime 2026-12-29T09:00
+copydir tests/ui/books /sd/PDA/books
+copydir assets/voices /sd/PDA/voices
+usb connect
+usb eject
+wait 100
+app reader
+wait 100
+tap 60 43                       # The Lighthouse Keeper
+key menu
+check readaloud_menu_$THEME     # Read Aloud, last in the Book menu
+tap 40 74                       # Read Aloud
+wait 2000
+check readaloud_page1_$THEME    # reading the first page
+wait 60000
+check readaloud_page2_$THEME    # the voice reached the second page: turned by itself
+key menu
+check readaloud_stop_$THEME     # the menu says Stop Reading
+tap 40 74                       # Stop Reading
+wait 3000
+check readaloud_page2_$THEME    # stopped where it was
+key menu
+tap 70 8                        # Options
+check readaloud_options_$THEME  # Reading Voice... and Reading Speed...
+tap 90 42                       # Reading Voice...
+check readaloud_voice_$THEME    # the voices on the card: US English
+tap 88 221                      # Cancel
+key menu
+tap 70 8
+tap 90 58                       # Reading Speed...
+check readaloud_speed_$THEME    # Slow, Normal (chosen), Fast, Very Fast

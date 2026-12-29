@@ -1,0 +1,75 @@
+/*
+ * speech.h — text read aloud (Reader's Read Aloud): SVOX Pico (third_party/svox-pico,
+ * Apache-2.0) speaks English, German, Spanish, French and Italian at 16 kHz, upsampled to the
+ * sound output's 48 kHz (os/aout.h). Clear rather than lifelike.
+ *
+ * The voices are files on the card, two a language, in PDA/voices: <tag>_ta.bin (the text
+ * analysis) and <tag>_<speaker>_sg.bin (the sound), as Pico's sources ship them
+ * (assets/voices has US English; tools/getvoices.py fetches the others). Opening a voice reads
+ * both into the app heap with Pico's working memory: 1.9 to 2.5 MB, so it fits the 16 MB
+ * board's 4 MB heap but not the 8 MB board's 1.5 MB (SPEECH_NO_MEMORY). speech_close() gives
+ * it back (an app heap mark: open it after the app's own allocations, close it before
+ * releasing them).
+ *
+ * Text goes in as parts, each with the app's tag (Reader: the part's place in the book).
+ * Each part is spoken as a sentence ends. EVT_SPEECH tells the app when a part starts being
+ * heard (SPEECH_EV_NOW, ctl.value = its tag), when everything queued has been heard
+ * (SPEECH_EV_DONE) and when the sound stopped by itself (SPEECH_EV_STOPPED: the output went,
+ * an alarm or a call). While it speaks the device stays on. Untested on hardware.
+ */
+#ifndef PDA_OS_SPEECH_H
+#define PDA_OS_SPEECH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "os/evt.h"
+
+#define SPEECH_DIR    "/sd/PDA/voices"
+#define SPEECH_VOICES 6  /* the languages Pico has */
+#define SPEECH_PART   480 /* longest part, in bytes */
+
+enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED };
+
+typedef enum {
+    SPEECH_OK = 0,
+    SPEECH_NO_VOICE,  /* its files are not on the card */
+    SPEECH_NO_MEMORY, /* the app heap is too small */
+    SPEECH_BAD_VOICE, /* Pico refused the files */
+    SPEECH_NO_OUTPUT, /* no speaker, headphones or Bluetooth to play on */
+} speech_err_t;
+
+/* The voices on the card ("en-US", "de-DE"...), at most `max`; their count. */
+int speech_voices(const char **tags, int max);
+/* A voice's name as the user sees it ("English (US)"): a constant, for tr(). */
+const char *speech_voice_name(const char *tag);
+/* The voice for the user's languages (os/lang.h's order), among those on the card; NULL if
+ * none. */
+const char *speech_voice_for_user(void);
+
+/* Loads a voice (speech_err_t). Opening another closes the first. */
+int speech_open(const char *tag);
+void speech_close(void);
+bool speech_is_open(void);
+const char *speech_err_text(int err); /* a constant, for tr() */
+
+/* Queues a part (UTF-8, cut to SPEECH_PART); false when the queue is full (wait for
+ * SPEECH_EV_NOW). Starts the sound if it was quiet. */
+bool speech_say(const char *text, int len, uint32_t tag);
+/* Parts queued and not yet heard (the one playing included). */
+int speech_queued(void);
+/* Drops what is queued and stops the sound; the voice stays open. */
+void speech_stop(void);
+/* Queued text or sound still to be heard. */
+bool speech_busy(void);
+/* Speed in percent of normal, 50 to 200 (the setting "speech.speed", 100). */
+void speech_set_speed(int pct);
+
+/* The OS loop: work to do (synthesis, the sound's end), and how soon (-1: nothing). */
+int32_t speech_wait_ms(void);
+void speech_tick(void);
+/* aout.c: the output has room / moved to another output. */
+void speech_output_room(void);
+void speech_output_moved(void);
+
+#endif

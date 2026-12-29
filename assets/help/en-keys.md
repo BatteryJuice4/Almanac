@@ -182,6 +182,8 @@ Books from PDA/books on the SD card: text, Markdown, EPUB and HTML.
 - Down goes to the next page, Up to the previous one.
 - Each book opens where you left off.
 - **Add Bookmark...** marks your place. Books with chapters list them.
+- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.
+- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Reading aloud needs a device with 16 MB of memory.
 - Settings > Display > Large text makes the text bigger.
 === notify
 What you missed: alarms, messages, mail and updates from other apps.

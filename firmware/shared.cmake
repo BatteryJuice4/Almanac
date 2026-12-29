@@ -376,6 +376,7 @@ set(PDA_SHARED_INCLUDE_DIRS
 )
 
 include(${CMAKE_CURRENT_LIST_DIR}/media.cmake) # MP3 and Opus decoders
+include(${CMAKE_CURRENT_LIST_DIR}/speech.cmake) # text read aloud (SVOX Pico)
 
 # Third-party FatFs and TJpgDec: built as shipped, without our warning flags.
 set_source_files_properties(
