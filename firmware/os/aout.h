@@ -59,6 +59,11 @@ int aout_write(const int16_t *lr, int frames);
 uint32_t aout_played(void);
 void aout_volume(int volume);
 void aout_stop(void);
+/* An app's sound is playing on the codec, speaker or headphones (os/sounds.c: alerts on the
+ * speaker wait for it; Bluetooth leaves the codec free). */
+bool aout_busy(void);
+/* Stops it as if the output had gone (the app hears it paused): for an alarm or a call. */
+void aout_interrupt(void);
 
 /* Bluetooth headphones: the remembered ones (the first is used), up to AOUT_BT_MAX. */
 int aout_bt_list(hal_bt_dev_t *out, int cap);

@@ -159,6 +159,7 @@ void sim_exp_unplug_fakes(void); /* every fake that is not built in (parts_sim.c
 void sim_exp_fakes_power(void);
 /* parts_sim.c: built-in parts. sim_part_set: names for the next start; false if unknown. */
 bool sim_part_set(const char *list, bool builtin);
+int sim_tone_out(void); /* HAL_TONE_*: where the OS last sent alert tones */
 void sim_parts_boot(void);
 bool sim_part_owns(int feat); /* its fake is the built-in one now, not a module */
 /* The fakes talk through these, whichever they are. */

@@ -1,6 +1,7 @@
 /*
  * sounds — Settings > Sounds: whether alarms and messages are heard, felt, both or
- * neither (only what this device has is offered), Do Not Disturb (also the launcher's bell), a
+ * neither (only what this device has is offered), heard from the buzzer or the speaker on a
+ * device with both (os/sounds.h "sound.out"), Do Not Disturb (also the launcher's bell), a
  * tick for each tap, and quiet hours (os/sounds.h). A choice is played at once, so the user knows what it is like.
  * With more than one sound output (os/aout.h), the speaker's volume line names the one in use
  * and a tap chooses another.
@@ -41,6 +42,7 @@ enum {
     ID_MIC,
     ID_TRY_A,
     ID_TRY_M,
+    ID_OUT,
     ID_DONE
 };
 
@@ -50,9 +52,13 @@ static ui_range_t s_vol = {70, 0, 100, 10};
 static const char *const s_mic_items[] = {"Low", "Normal", "High"};
 static const int k_gain[] = {25, 50, 80}; /* as Voice Memo's Recording Level */
 static ui_list_t s_mic_list = {s_mic_items, 3, 1, 0, NULL};
+static const char *const s_out_items[] = {"Buzzer", "Speaker"}; /* HAL_TONE_BUZZER, _SPEAKER */
+static ui_list_t s_out_list = {s_out_items, 2, 0, 0, NULL};
 
 static ui_widget_t s_w[] = {
     {ID_FOR, UI_LABEL, 0, {6, 22, 228, 14}, "Alarms and messages:", &ui_font_bold, 0, NULL},
+    /* Only on a device with a buzzer and a speaker: which one is heard. */
+    {ID_OUT, UI_POPUP, 0, {60, 21, 80, 15}, NULL, NULL, 0, &s_out_list},
     {ID_OFF, UI_PUSH, 0, {6, 40, 44, 18}, "Off", NULL, 1, NULL},
     {ID_SHAKE, UI_PUSH, 0, {49, 40, 64, 18}, "Vibrate", NULL, 1, NULL},
     {ID_SOUND, UI_PUSH, 0, {112, 40, 58, 18}, "Sound", NULL, 1, NULL},
@@ -103,6 +109,18 @@ static void sync(void)
     /* One of the two: the buttons stay side by side. */
     ui_form_get(&s_form, ID_SOUND)->r.x = have & SND_SHAKE ? 112 : 49;
     set(ID_NONE, false, have == 0);
+    /* Two places the sound can come from: the choice, beside the line it is about. */
+    bool two = (have & SND_SOUND) && snd_outs() == (HAL_TONE_BUZZER | HAL_TONE_SPEAKER);
+    int out = snd_out() == HAL_TONE_SPEAKER ? 1 : 0;
+    s_out_list.sel = (int16_t)out;
+    ui_form_get(&s_form, ID_OUT)->text = s_out_items[out];
+    set(ID_OUT, false, two);
+    /* The line's long name and the choice do not fit side by side: "Alerts:" then. */
+    ui_widget_t *lf = ui_form_get(&s_form, ID_FOR), *lo = ui_form_get(&s_form, ID_OUT);
+    lf->text = two ? "Alerts:" : "Alarms and messages:";
+    int lw = ui_text_width(&ui_font_bold, tr(lf->text));
+    lf->r.w = (int16_t)(two ? lw + 2 : 228);
+    lo->r.x = (int16_t)(lf->r.x + lw + 8);
     set(ID_DND, snd_dnd(), have != 0);
     set(ID_KEYS, snd_keys(), have != 0);
     set(ID_QUIET, quiet, have != 0);
@@ -196,6 +214,13 @@ static void sounds_handle(const evt_t *e)
     }
     if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_VOL) {
         cfg_set_int("voice.volume", s_vol.value); /* saved when the app stops */
+        return;
+    }
+    if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_OUT) {
+        /* saved when the app stops */
+        snd_set_out(e->ctl.value == 1 ? HAL_TONE_SPEAKER : HAL_TONE_BUZZER);
+        redraw();
+        snd_try(PDA_SOUND_MESSAGE); /* heard where it now comes from */
         return;
     }
     if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_MIC) {

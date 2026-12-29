@@ -57,7 +57,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--lua-heap KB` | Lua app heap size (default: the `--psram` board's, 1024 or 3072) |
 | `--repeat-random` | The same "random" numbers each run, so pictures of keys and codes match (a screen test's `# random: repeat` line) |
 | `--builtin gps,camera` | parts built into the simulated device (the names of `exp insert`, and `speaker`: a codec with a speaker and a headphone jack, `docs/audio-out.md`); a script's `part builtin ...` does it from the next `reboot` |
-| `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...` |
+| `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...`. `buzzer`: no buzzer, so alert sounds only on a fitted speaker (`part builtin speaker`), as on Rev 1 |
 | `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
 | `--work-log FILE` | What each stretch of work would cost on the device: script line, what it was, app, processor ms, thousands of instructions here (the same each run), display ms, storage ms, pictures. `tools/worklog.py` runs the screen tests with it, lists the dearest and compares two runs (`docs/speed.md`). |
 | `--link-port PORT` | With `PDA_SIM_REAL_NET=1`, Wi-Fi sync (`docs/link.md` "Over Wi-Fi") listens on 127.0.0.1:PORT for a real Almanac Desktop (no mDNS: give Desktop the address) |
@@ -89,6 +89,7 @@ of earlier input.
 | `sound was WHAT [HOW]` | Fail unless the last sound since the last `sound was` is WHAT (`none` `key` `message` `alarm` `beep`), and HOW (`sound` `vibrate` `both`). In the window the PC's speaker plays them, the motor as a low hum |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `game slow N\|pause\|run\|step\|boxes on\|off` / `game fps N` | The game tools (`pda.h` revision 66): frames N times further apart (1 normal, up to 16, the game sees its usual frame time), stopped, going again, one frame on; the collision boxes `pda.move` was given, drawn over the screen. `game fps N`: fail unless the game runs at about N frames a second |
+| `tones on buzzer\|speaker` | Fail unless the OS last sent alert tones there (`docs/audio-out.md` "Alerts on the speaker") |
 | `torch is off\|on\|flash\|PCT` / `torch flashed [none]` | Fail unless the flashlight is off, on, firing the photo flash or at PCT / unless the photo flash fired (or didn't) since the last check (the phone has a flashlight; elsewhere `part builtin torch`) |
 | `napped [none]` | Fail unless the closed phone slept in place (`hal_power_nap`, Settings ▸ When Closed: Sleep) since the last check (or didn't) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |

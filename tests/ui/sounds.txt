@@ -2,7 +2,8 @@
 # Sounds (os/sounds.c, pda.h revision 38): Settings ▸ Sounds; a message and an alarm
 # heard, felt, both or neither; the first tap silences an alarm; ticks; quiet hours, when
 # only alarms sound; a card app's pda.sound and pda.beep; a device without the motor, and one
-# with neither.
+# with neither; one with a buzzer and a speaker (the choice of which is heard), and one with
+# only the speaker (Rev 1), with no choice.
 settime 2026-12-12T21:00
 copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda
 usb connect
@@ -104,3 +105,34 @@ wait 100
 app sounds
 wait 50
 check sounds_neither_$THEME
+
+# A buzzer and a speaker: which one is heard (os/sounds.h "sound.out"), the buzzer at first.
+part without none
+part builtin speaker
+reboot
+wait 100
+app sounds
+wait 50
+check sounds_twoouts_$THEME
+tap 140 49                      # Sound
+sound was message sound
+tones on buzzer
+tap 90 28                       # the popup
+wait 50
+check sounds_outlist_$THEME
+
+tap 90 46                       # Speaker: the choice is played there
+sound was message sound
+tones on speaker
+check sounds_onspeaker_$THEME
+
+# Only the speaker (Rev 1): alerts on it, nothing to choose.
+part without buzzer
+reboot
+wait 100
+app sounds
+wait 50
+check sounds_speakeronly_$THEME
+tap 140 49                      # Sound
+sound was message sound
+tones on speaker

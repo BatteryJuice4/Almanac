@@ -1057,6 +1057,16 @@ void hal_tones(const hal_tone_t *t, int n, int times);
 /* Written by the parts, for port/common/tones.c: a tone from now on (0: none), the motor. */
 void hal_buzzer(int hz);
 void hal_vibrate(bool on);
+/* Where the tones are heard (docs/audio-out.md "Alerts on the speaker"): a buzzer part, or the
+ * built-in speaker, for which port/common/tones.c makes them as samples through hal_aout_*.
+ * hal_tone_outs(): what this device has, HAL_TONE_* bits (the speaker once the codec answered).
+ * hal_tone_out(): where rows play from the next one on, and the speaker's volume 0..100 for
+ * them. hal_tones_free(): stops tones on the speaker and returns once the codec is free (the
+ * OS's own sound, os/aout.c, calls it before hal_aout_start()). */
+enum { HAL_TONE_BUZZER = 1, HAL_TONE_SPEAKER = 2 };
+int hal_tone_outs(void);
+void hal_tone_out(int where, int volume);
+void hal_tones_free(void);
 
 /* The flashlight (docs/phone.md "Flashlight"): a white LED beside the camera through a flash
  * driver (SGM3140, AW3641 class), brought by a part (torch_pwm); hal/absent/torch.c says there is

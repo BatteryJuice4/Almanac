@@ -338,7 +338,8 @@ How the device works and looks.
   These are estimates from how long each was on; tap one to see how long.
 - **Sounds** shows where sound plays when there is more than one place: the speaker,
   headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
-  in or connected is used; tap its name to choose another.
+  in or connected is used; tap its name to choose another. On a device with both a buzzer
+  and a speaker, **Alerts:** chooses which one alarms and messages are heard from.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
 - **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it

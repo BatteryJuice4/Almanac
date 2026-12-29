@@ -62,6 +62,8 @@ static slot_t s_slot[KINDS];
 static int s_n;             /* the parts of this start (they don't change until the next) */
 static unsigned s_want;     /* kinds built in, for the next start */
 static uint32_t s_without;  /* features taken away */
+static bool s_no_buzzer;    /* "without buzzer": alert sounds only on a fitted speaker */
+static int s_tone_out = HAL_TONE_BUZZER;
 
 static int kind_of(const char *key)
 {
@@ -101,6 +103,11 @@ bool sim_part_set(const char *list, bool builtin)
         } else {
             if (!strcmp(t, "none")) {
                 s_without = 0;
+                s_no_buzzer = false;
+                continue;
+            }
+            if (!strcmp(t, "buzzer")) { /* the speaker, if fitted, plays the alerts */
+                s_no_buzzer = true;
                 continue;
             }
             int f = part_by_name(t);
@@ -226,11 +233,38 @@ uint32_t hal_features(void)
     uint32_t f = HAL_FEAT(PDA_FEAT_WIFI) | HAL_FEAT(PDA_FEAT_BLUETOOTH) | HAL_FEAT(PDA_FEAT_NFC) |
                  HAL_FEAT(PDA_FEAT_REMOTE) | HAL_FEAT(PDA_FEAT_IRBEAM) | HAL_FEAT(PDA_FEAT_TOUCH) |
                  HAL_FEAT(PDA_FEAT_LIGHT) | HAL_FEAT(PDA_FEAT_CARD) | HAL_FEAT(PDA_FEAT_MODULES) |
-                 HAL_FEAT(PDA_FEAT_SOUND) | HAL_FEAT(PDA_FEAT_VIBRATE);
+                 HAL_FEAT(PDA_FEAT_VIBRATE) | (hal_tone_outs() ? HAL_FEAT(PDA_FEAT_SOUND) : 0);
     if (hal_lcd_info()->color) {
         f |= HAL_FEAT(PDA_FEAT_COLOR);
     }
     return f & ~s_without;
+}
+
+/* Where alert tones play (port/common/tones.c on a device): the simulated buzzer unless
+ * "without buzzer", the speaker when one is fitted ("builtin speaker"). The PC plays them
+ * through its own speaker either way (hal_tones()). */
+int hal_tone_outs(void)
+{
+    return (s_no_buzzer ? 0 : HAL_TONE_BUZZER) |
+           ((hal_aout_caps() & HAL_AOUT_SPEAKER) ? HAL_TONE_SPEAKER : 0);
+}
+
+void hal_tone_out(int where, int volume)
+{
+    (void)volume;
+    if (where != s_tone_out) {
+        s_tone_out = where;
+        LOG_I("parts", "alert tones on the %s", where == HAL_TONE_SPEAKER ? "speaker" : "buzzer");
+    }
+}
+
+int sim_tone_out(void)
+{
+    return s_tone_out;
+}
+
+void hal_tones_free(void)
+{
 }
 
 int hal_part_count(void)

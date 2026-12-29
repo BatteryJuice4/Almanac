@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "hal.h"
+#include "os/aout.h"
 #include "os/cfg.h"
 #include "os/part.h"
 #include "os/tz.h"
@@ -33,6 +34,46 @@ int snd_have(void)
 {
     return (part_src(PDA_FEAT_SOUND) ? SND_SOUND : 0) |
            (part_src(PDA_FEAT_VIBRATE) ? SND_SHAKE : 0);
+}
+
+int snd_outs(void)
+{
+    return hal_tone_outs();
+}
+
+int snd_out(void)
+{
+    int outs = snd_outs();
+    int want = (int)cfg_get_int("sound.out", HAL_TONE_BUZZER);
+    return outs & want ? want : outs & HAL_TONE_BUZZER ? HAL_TONE_BUZZER : outs ? HAL_TONE_SPEAKER : 0;
+}
+
+void snd_set_out(int where)
+{
+    cfg_set_int("sound.out", where == HAL_TONE_SPEAKER ? HAL_TONE_SPEAKER : HAL_TONE_BUZZER);
+}
+
+/* Tells the tone player where this sound goes; false if it can't be heard now (the speaker
+ * is playing an app's sound and this is not worth stopping it for). */
+static bool route(int what)
+{
+    bool rings = what == PDA_SOUND_ALARM || what == SND_CALL;
+    int out = snd_out();
+    if (out == HAL_TONE_SPEAKER) {
+        if (aout_busy()) {
+            if (!rings) {
+                return false;
+            }
+            LOG_I(TAG, "stopping what plays for the %s", what == SND_CALL ? "call" : "alarm");
+            aout_interrupt();
+        }
+        /* An alarm loud enough to wake to; the rest as the speaker's own volume, never silent. */
+        int v = (int)cfg_get_int("voice.volume", 70);
+        hal_tone_out(out, rings ? 90 : v < 30 ? 30 : v);
+    } else {
+        hal_tone_out(HAL_TONE_BUZZER, 0);
+    }
+    return true;
 }
 
 int snd_mode(void)
@@ -108,6 +149,9 @@ static bool ringing(void)
 static void play(int what, const hal_tone_t *t, int n, int times)
 {
     int how = snd_dnd() ? 0 : snd_mode() & snd_have();
+    if ((how & SND_SOUND) && !route(what)) {
+        how &= ~SND_SOUND;
+    }
     hal_tone_t out[HAL_TONES_MAX];
     int ms = 0, used = 0;
     for (int i = 0; i < n; i++) {

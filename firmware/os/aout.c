@@ -254,6 +254,9 @@ bool aout_start(void)
 {
     aout_stop();
     int k = aout_current();
+    if (k == AOUT_SPEAKER || k == AOUT_HEADPHONES) {
+        hal_tones_free(); /* an alert on the speaker lets the codec go first */
+    }
     bool ok = k == AOUT_SPEAKER      ? hal_aout_start(HAL_AOUT_SPEAKER)
               : k == AOUT_HEADPHONES ? hal_aout_start(HAL_AOUT_JACK)
               : k == AOUT_BLUETOOTH  ? hal_bt_audio_start()
@@ -290,6 +293,18 @@ void aout_volume(int volume)
     } else if (s_active != AOUT_NONE) {
         hal_aout_volume(volume);
     }
+}
+
+bool aout_busy(void)
+{
+    return s_active == AOUT_SPEAKER || s_active == AOUT_HEADPHONES; /* the codec; not Bluetooth */
+}
+
+void aout_interrupt(void)
+{
+    audio_output_moved();
+    media_output_moved();
+    aout_stop(); /* whoever had it: the codec is the alert's now */
 }
 
 void aout_stop(void)

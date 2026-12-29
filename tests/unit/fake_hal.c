@@ -705,6 +705,24 @@ void hal_tones(const hal_tone_t *t, int n, int times)
     g_fake_tones_times = times;
 }
 
+int g_fake_tone_outs = HAL_TONE_BUZZER, g_fake_tone_out = HAL_TONE_BUZZER, g_fake_tone_volume;
+int hal_tone_outs(void)
+{
+    return g_fake_tone_outs;
+}
+
+void hal_tone_out(int where, int volume)
+{
+    g_fake_tone_out = where;
+    g_fake_tone_volume = volume;
+}
+
+int g_fake_tones_freed;
+void hal_tones_free(void)
+{
+    g_fake_tones_freed++;
+}
+
 bool hal_touch_needs_cal(void)
 {
     return false;

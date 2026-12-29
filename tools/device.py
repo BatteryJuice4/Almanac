@@ -151,6 +151,11 @@ def cmake_sets(path):
         out.update(cmake_sets((path.parent / inc).resolve()))
     for name, words in re.findall(r"\bset\(\s*(\w+)\s+([^()]*)\)", text):
         out[name] = words.split()
+    # list(REMOVE_ITEM ...) / list(APPEND ...) on what an included file set (rev1 drops a part)
+    for op, name, words in re.findall(r"\blist\(\s*(REMOVE_ITEM|APPEND)\s+(\w+)\s+([^()]*)\)", text):
+        have = out.get(name, [])
+        out[name] = ([w for w in have if w not in words.split()] if op == "REMOVE_ITEM"
+                     else have + words.split())
     return out
 
 

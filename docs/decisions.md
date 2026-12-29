@@ -4961,3 +4961,13 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   speakers (firmware to write, `docs/audio-out.md`). Rev 0 keeps its buzzer.
 - **D-pad:** stays round, with a **cross groove** on its top (old game-pad style) and a **dip in the middle**. A
   groove rather than a raised cross, because the cap prints top face down and a raised cross would need supports.
+
+## 2026-12-28: Alert sounds through the speaker, a buzzer still supported (user)
+- "Write the firmware for alert sounds through the speakers... a future version may have a buzzer, so it should
+  remain an option in the firmware and only shown as an option in the OS if a buzzer is installed" (user).
+- Alerts play on a buzzer or on the built-in speaker, whichever the device has (`hal_tone_outs()`). The choice
+  (Settings ▸ Sounds, "Alerts: Buzzer / Speaker", setting `sound.out`) is shown only on a device that has a buzzer
+  **and** a speaker: with only a buzzer, or only the speaker (Rev 1), there is nothing to choose. The buzzer at first.
+- On the speaker an alarm or a call stops an app's sound on the codec (the app hears it paused); a message, a beep or a
+  tick is not heard over it. Alarms at volume 90, the rest at the Speaker volume, never under 30. Always the speaker,
+  so an alarm rings with headphones in. `docs/audio-out.md` "Alerts on the speaker".

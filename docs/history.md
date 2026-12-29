@@ -1625,3 +1625,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (`rev0/gen.py` block10's `buzzer=False`, Rev 0's sheets unchanged; `devices/rev1/pins.h` and `device.cmake`
    updated), the vibration motor kept; the d-pad round with a cross groove and a centre dip (`case.py`, new
    renders and `img/rev1-keys.png`). ERC 0; DRC with parity: only unrouted nets and silkscreen notes.
+
+60. **Alert sounds through the speaker** (2026-12-28, user): `port/common/tones.c` makes the tones as
+   samples on the codec's speaker when a device has no buzzer or the user picks it; `hal_tone_outs()`,
+   `hal_tone_out()`, `hal_tones_free()` (hal.h); `sound.out` and a Buzzer/Speaker choice on Settings ▸
+   Sounds shown only on a device with both; alarms and calls stop an app's sound on the codec, other sounds
+   wait; `PDA_FEAT_SOUND` is "Alert sounds". Tests: `test_aout` and `ui.sounds` (new pictures, no old ones
+   changed). `docs/audio-out.md` "Alerts on the speaker". Untested on hardware.

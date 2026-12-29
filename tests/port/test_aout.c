@@ -129,6 +129,42 @@ int main(void)
     CHECK(c.reg[1][32] & 0x80);
     hal_aout_stop();
 
+    /* Alert tones on the speaker (port/common/tones.c): made as samples, heard, let go */
+    CHECK_EQ(hal_tone_outs(), HAL_TONE_SPEAKER); /* no buzzer on this device */
+    CHECK(hal_features() & HAL_FEAT(PDA_FEAT_SOUND));
+    hal_tone_out(HAL_TONE_SPEAKER, 80);
+    static const hal_tone_t beep[] = {{2000, 30, false}, {0, 10, false}, {3000, 30, false}};
+    g_fake_i2s_sum = 0;
+    hal_tones(beep, 3, 1);
+    bool started = false;
+    for (int i = 0; i < 100 && !started; i++) {
+        port_sleep_ms(5);
+        started = g_fake_i2s_rate == 48000 && (c.reg[1][32] & 0x80); /* the speaker, set up */
+    }
+    CHECK(started);
+    bool ended = false;
+    for (int i = 0; i < 400 && !ended; i++) {
+        fake_i2s_run(1);
+        port_sleep_ms(1);
+        ended = g_fake_i2s_rate == 0; /* all heard: the codec let go by itself */
+    }
+    CHECK(ended);
+    CHECK(g_fake_i2s_sum > 0);
+    CHECK(hal_aout_played() >= 70 * 48); /* 70 ms of the row, silence included */
+    /* A lasting one is stopped at once, and the codec is free for the OS's sound after */
+    static const hal_tone_t lasting[] = {{1000, 20000, false}};
+    hal_tones(lasting, 1, 1);
+    started = false;
+    for (int i = 0; i < 100 && !started; i++) {
+        port_sleep_ms(5);
+        started = g_fake_i2s_rate == 48000;
+    }
+    CHECK(started);
+    hal_tones_free();
+    CHECK_EQ(g_fake_i2s_rate, 0);
+    CHECK(hal_aout_start(HAL_AOUT_SPEAKER));
+    hal_aout_stop();
+
     /* Turning off cuts its power and holds it in reset */
     CHECK(drv_off_prepare());
     CHECK(!fake_pin_is(PIN_AOUT_EN));

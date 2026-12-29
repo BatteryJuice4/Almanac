@@ -33,12 +33,31 @@ output while playing stops the sound (the app hears that it ended); it does not 
 **System sounds** (taps, messages, alarms: `os/sounds.c`) stay on the buzzer and the vibration
 motor, so an alarm still rings with headphones in.
 
-**Rev 1 has no buzzer (user, 2026-12-28).** Its system sounds are to play through the speakers.
-Still to write: `port/common/tones.c` plays only `hal_buzzer`, so on Rev 1 today an alert only
-shakes. The plan: when a device has the codec and no buzzer, the tone task makes each tone as
-samples and writes them through `aout_*` to the speaker (always the speaker, so an alarm still
-rings with headphones in), taking the output from a playing app for the tone's length; then
-`PDA_FEAT_SOUND` counts the codec too. `devices/rev1/device.cmake` already leaves `buzzer_pwm` out.
+### Alerts on the speaker (2026-12-28)
+
+**Rev 1 has no buzzer (user, 2026-12-28)**, and a later device may have one again, so the
+firmware takes either, or both:
+
+- **Where tones can play:** `hal_tone_outs()` says what the device has, `HAL_TONE_BUZZER` (a
+  `buzzer_pwm` part) and `HAL_TONE_SPEAKER` (the codec, once it answered). `PDA_FEAT_SOUND`
+  ("Alert sounds") is there with either.
+- **The tone player** (`port/common/tones.c`, the same task that times the buzzer) makes each tone
+  on the speaker as samples: a sine at 48 kHz with 2 ms fades so it never clicks, at most about
+  21 ms written ahead so the motor keeps in step and a stop is quick. It holds the codec only
+  while a row plays and always uses the **speaker**, so an alarm rings with headphones in.
+- **The choice:** `sound.out` (os/sounds.h). Settings ▸ Sounds shows **"Alerts: Buzzer /
+  Speaker" only on a device with both**; with one of them there is nothing to choose and it is
+  used. The buzzer at first.
+- **With an app's sound playing on the codec** (`aout_busy()`): an alarm or a call stops it, as
+  when headphones are pulled (the app hears it paused); a message, a beep or a key tick is not
+  heard over it (the motor still shakes). An app starting to play takes the codec back:
+  `aout_start()` calls `hal_tones_free()`. Bluetooth playing leaves the codec free.
+- **Volume:** alarms and calls at 90, the rest at the Speaker line's volume, never under 30.
+- **Tests:** `tests/port/test_aout.c` (tones made, heard, let go, the codec freed),
+  `tests/ui/sounds.txt` (a device with both, with only the speaker; the simulator's
+  `part without buzzer` and `tones on`).
+- Untested on hardware. Rev 1's draft device file gets the codec part with its pins (the
+  processor block).
 
 `PDA_FEAT_SPEAKER` (`pda_feature`) is there when any output is: the built-in codec is a built-in
 part with the feature; Bluetooth headphones count while connected. No `pda.h` change: apps play

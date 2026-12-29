@@ -27,7 +27,7 @@ uint32_t hal_features(void)
         {PDA_HAS_WIFI, PDA_FEAT_WIFI},       {PDA_HAS_BT, PDA_FEAT_BLUETOOTH},
         {PDA_HAS_IR, PDA_FEAT_REMOTE},       {PDA_HAS_TOUCH, PDA_FEAT_TOUCH},
         {PDA_HAS_LIGHT, PDA_FEAT_LIGHT},     {PDA_HAS_CARD, PDA_FEAT_CARD},
-        {PDA_HAS_MODULES, PDA_FEAT_MODULES}, {PDA_HAS_BUZZER, PDA_FEAT_SOUND},
+        {PDA_HAS_MODULES, PDA_FEAT_MODULES},
         {PDA_HAS_VIBRATE, PDA_FEAT_VIBRATE},
     };
     uint32_t f = 0;
@@ -36,6 +36,8 @@ uint32_t hal_features(void)
             f |= HAL_FEAT(built[i].feature);
         }
     }
+    /* Alert sounds: a buzzer, or the built-in speaker once its codec answered (tones.c). */
+    f |= hal_tone_outs() ? HAL_FEAT(PDA_FEAT_SOUND) : 0;
     /* These say themselves whether their chip answered. */
     f |= hal_nfc_present() ? HAL_FEAT(PDA_FEAT_NFC) : 0;
     f |= hal_irda_present() ? HAL_FEAT(PDA_FEAT_IRBEAM) : 0;

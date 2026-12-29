@@ -115,15 +115,36 @@ static void test_light(void)
     test_line(PORTCHECK_OK, "light", "ramped 0-100-0 %%; left off");
 }
 
+/* A 2 kHz beep of ms on the buzzer, else the speaker (tones.c), waiting till it ends. */
+static void beep(int ms)
+{
+    int outs = hal_tone_outs();
+    if (!outs) {
+        return;
+    }
+    hal_tone_t t = {2000, (uint16_t)ms, false};
+    hal_tone_out(outs & HAL_TONE_BUZZER ? HAL_TONE_BUZZER : HAL_TONE_SPEAKER, 80);
+    hal_tones(&t, 1, 1);
+    port_sleep_ms((unsigned)ms + 50);
+}
+
 static void test_sound(void)
 {
-    if (has(PDA_FEAT_SOUND)) {
+    int outs = hal_tone_outs();
+    if (outs & HAL_TONE_BUZZER) {
         hal_buzzer(2000);
         port_sleep_ms(300);
         hal_buzzer(0);
         test_line(PORTCHECK_OK, "buzzer", "2 kHz for 0.3 s (heard?)");
     } else {
         test_line(PORTCHECK_ABSENT, "buzzer", "no buzzer");
+    }
+    if (outs & HAL_TONE_SPEAKER) {
+        hal_tone_t t = {2000, 300, false};
+        hal_tone_out(HAL_TONE_SPEAKER, 80);
+        hal_tones(&t, 1, 1);
+        port_sleep_ms(400);
+        test_line(PORTCHECK_OK, "alert tone", "2 kHz on the speaker for 0.3 s (heard?)");
     }
     if (has(PDA_FEAT_VIBRATE)) {
         hal_vibrate(true);
@@ -467,9 +488,7 @@ bool bringup_from_card(void)
     out("@card 1|%d|%d|%d|%d\n", (int)what, hold_s, sleep, wait_s);
     /* a beep now and when it begins: unplug USB (and start the meter's recording) between */
     if (has(PDA_FEAT_SOUND)) {
-        hal_buzzer(2000);
-        port_sleep_ms(150);
-        hal_buzzer(0);
+        beep(150);
     }
     out("bring-up from the card in %d s: unplug USB now\n", wait_s);
     for (int i = 0; i < wait_s; i++) {
@@ -477,10 +496,8 @@ bool bringup_from_card(void)
         port_sleep_ms(1000);
     }
     if (has(PDA_FEAT_SOUND)) {
-        hal_buzzer(2000);
-        port_sleep_ms(150);
-        hal_buzzer(0);
-        port_sleep_ms(850); /* the beep's own current kept out of the first state */
+        beep(150);
+        port_sleep_ms(800); /* the beep's own current kept out of the first state */
     }
     bringup_run(what, hold_s, sleep);
     if (s_log >= 0) {

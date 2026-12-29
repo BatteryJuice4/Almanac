@@ -1,7 +1,12 @@
 /*
- * sounds.h — what the device says with its buzzer and its vibration motor: a few patterns
- * (pda.h PDA_SOUND_*), and the user's choice of sound, vibration, both or neither
+ * sounds.h — what the device says with its buzzer or speaker and its vibration motor: a few
+ * patterns (pda.h PDA_SOUND_*), and the user's choice of sound, vibration, both or neither
  * (Settings > Sounds).
+ *
+ * The sound is a buzzer's or the built-in speaker's (hal_tone_outs(), docs/audio-out.md
+ * "Alerts on the speaker"): "sound.out" (HAL_TONE_BUZZER or HAL_TONE_SPEAKER) is the user's
+ * choice, offered only on a device with both; the buzzer at first. On the speaker, an alarm or
+ * a call stops what an app plays; a message, a beep or a tick is not heard over it.
  *
  * Settings: "sound.mode" (SND_SOUND | SND_SHAKE, both at first), "sound.keys" (a tick for
  * each tap on a button or key, off at first), "sound.quiet" with "sound.quiet_from" and
@@ -26,6 +31,10 @@ enum { SND_SOUND = 1, SND_SHAKE = 2 };
 
 /* What the device has, and what of it the user wants: SND_* bits. */
 int snd_have(void);
+/* Where the sound comes from: HAL_TONE_* bits of what the device has; the one in use. */
+int snd_outs(void);
+int snd_out(void);
+void snd_set_out(int where);
 int snd_mode(void);
 void snd_set_mode(int mode);
 bool snd_keys(void);

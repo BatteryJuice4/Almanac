@@ -1510,6 +1510,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "tones") == 0 && argc == 3 && !strcmp(argv[1], "on")) {
+        /* tones on buzzer|speaker: where the OS last sent alert tones (hal_tone_out) */
+        const char *got = sim_tone_out() == HAL_TONE_SPEAKER ? "speaker" : "buzzer";
+        if (strcmp(got, argv[2])) {
+            fail("tones on: they went to the %s", got);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "tz") == 0 && argc == 2) { /* the device's zone, by IANA name */
         int z = tz_find(argv[1]);
         if (z < 0) {
