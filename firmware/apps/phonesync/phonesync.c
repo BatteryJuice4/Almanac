@@ -110,8 +110,8 @@ static void art_draw(ui_widget_t *w)
     ui_text_draw(&ui_font_std, ox + 12, oy + 126, line, ink);
     ui_text_draw(&ui_font_std, ox + 12, oy + 142, s_status, ink);
     ui_text_draw_trunc(&ui_font_small, ox + 12, oy + 170,
-                       link_sync_computer() ? tr("Keep the Almanac on until it is done.")
-                                            : tr("Keep the phone nearby until it is done."),
+                       link_sync_computer() ? tr("Keep your Almanac on until it's done.")
+                                            : tr("Keep your phone nearby until it's done."),
                        216, ink);
 }
 

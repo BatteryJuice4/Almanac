@@ -229,7 +229,7 @@ static void show_settings(void)
     w->flags = all ? UI_F_ON : 0;
     ui_form_get(&s_set_form, ID_HINT)->text =
         all ? "Opening an app clears its notifications. Turn this off to choose which apps do."
-            : "Only the apps checked here clear their notifications when they open.";
+            : "Only checked apps clear their notifications when opened.";
     ui_form_get(&s_set_form, ID_APPS)->flags = all ? UI_F_HIDDEN : 0;
     s_settings_mode = true;
     s_set_form.track = -1;

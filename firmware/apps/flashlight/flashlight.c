@@ -29,7 +29,7 @@ static ui_widget_t s_w[] = {
     {F_MED, UI_PUSH, 0, {133, 166, 56, 18}, "Medium", NULL, 1, NULL},
     {F_HIGH, UI_PUSH, 0, {188, 166, 46, 18}, "High", NULL, 1, NULL},
     {F_HOLD, UI_LABEL, 0, {6, 190, 228, 24},
-     "Or hold a side key for a second while the phone is closed.", &ui_font_small, 0, NULL,
+     "Or, with the phone closed, hold a side key for 1 second.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
     {F_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };

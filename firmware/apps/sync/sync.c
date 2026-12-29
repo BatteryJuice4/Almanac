@@ -114,7 +114,7 @@ static void sync_start(void)
     dbx_flush(); /* index files not written yet: the computer has the card now */
     devinfo_save(); /* PDA/.device.json for Desktop's Device page */
     if (!hal_usb_share_card(true)) {
-        ui_alert(UI_ALERT_ERROR, "USB Sync", "The memory card could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, "USB Sync", "Couldn't read the SD card.", "OK");
         leave();
         return;
     }

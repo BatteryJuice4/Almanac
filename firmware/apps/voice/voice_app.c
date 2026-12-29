@@ -366,9 +366,9 @@ static void status_draw(ui_widget_t *w)
     }
     const char *m = part_provider(link_feat());
     if (!has_mic_module() && local_play()) {
-        snprintf(line, sizeof(line), tr("Sound plays on: %s"), aout_name(aout_current()));
+        snprintf(line, sizeof(line), tr("Playing on: %s"), aout_name(aout_current()));
         ui_text_draw_trunc(&ui_font_bold, x, r.y + 3, line, r.w - 16, fg);
-        ui_text_draw(&ui_font_std, x, r.y + 20, tr("Plug in the audio module to record."), fg);
+        ui_text_draw(&ui_font_std, x, r.y + 20, tr("Connect the audio module to record."), fg);
     } else if (!has_mic_module()) {
         ui_text_draw(&ui_font_std, x, r.y + 4, "Plug in the audio module to record", fg);
         ui_text_draw(&ui_font_std, x, r.y + 18, "and play. The camera module records.", fg);

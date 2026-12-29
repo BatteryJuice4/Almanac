@@ -262,7 +262,7 @@ static void view_draw(ui_widget_t *w)
         } else {
             ui_draw_text_centered(
                 &ui_font_std, ui_rect(im.x, cy - 7, im.w, 14),
-                thermal_ready() ? "Waiting for the picture..." : "Starting the camera...", fg);
+                thermal_ready() ? "Waiting for image..." : "Starting camera...", fg);
         }
         return;
     }

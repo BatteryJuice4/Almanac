@@ -100,7 +100,7 @@ static void np_draw(ui_form_t *f)
     (void)f;
     if (!media_has_queue()) {
         line(TEXT_Y + 20, &ui_font_bold, tr("Nothing is playing."));
-        line(TEXT_Y + 40, &ui_font_small, tr("Music and podcast apps play here."));
+        line(TEXT_Y + 40, &ui_font_small, tr("Music and podcast apps show here."));
         return;
     }
     const media_tags_t *t = media_now();

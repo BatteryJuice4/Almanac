@@ -46,8 +46,8 @@ static ui_field_t s_try_field = {.buf = s_try, .cap = sizeof(s_try), .multiline 
 static const char *const k_head[PAGES] = {"Welcome to Almanac", "Place and Time", "Writing",
                                           "A Password", "Getting Around"};
 static const char *const k_text[PAGES] = {
-    "A few questions, and the device is ready. Everything can be changed later in Settings.",
-    "Choose a city near you, so that the clock follows its summer time.",
+    "Answer a few questions to get started. You can change everything later in Settings.",
+    "Choose a city near you so the clock adjusts for daylight saving time.",
     "Write letters one at a time in the box below the screen: letters on the left, numbers on the right. Or tap abc for a keyboard.",
     "Records marked Private can stay hidden until you enter the password. The device can also ask for it when turned on. You can skip this.",
     "House: your apps. Type a name to find one.\nMenu: the app's options and Help.\nMagnifier: search everything you've written.\n\nPress and hold an app icon or a list row for more options.",
@@ -77,7 +77,7 @@ static ui_widget_t s_w[] = {
     {ID_H24, UI_PUSH, 0, {135, 177, 62, 18}, "13:00", NULL, 1, NULL},
     {ID_STYLE_L, UI_LABEL, UI_F_RIGHT, {8, 178, 60, 16}, "Clock:", &ui_font_bold, 0, NULL},
     {ID_TRY, UI_FIELD, 0, {8, 132, 224, 48}, NULL, NULL, 0, &s_try_field, UI_A_WIDE},
-    {ID_CHART, UI_BUTTON, 0, {8, 188, 110, 18}, "Show the Letters", NULL, 0, NULL},
+    {ID_CHART, UI_BUTTON, 0, {8, 188, 110, 18}, "Show Letters", NULL, 0, NULL},
     {ID_PASSWORD, UI_BUTTON, 0, {8, 136, 120, 18}, "Set a Password...", NULL, 0, NULL},
     {ID_LOCK, UI_CHECK, 0, {8, 162, 224, 18}, "Ask for it when turned on", NULL, 0, NULL,
      UI_A_WIDE},

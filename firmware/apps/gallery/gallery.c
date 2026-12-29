@@ -315,14 +315,14 @@ static void handle_alerts(const evt_t *e)
         break;
     case ID_CONFIRM:
         r = ui_alert(UI_ALERT_CONFIRM, "Delete Memo",
-                     "Delete the selected memo? This cannot be undone.", "OK|Cancel");
+                     "Delete the selected memo? This can't be undone.", "OK|Cancel");
         break;
     case ID_WARNING:
         r = ui_alert(UI_ALERT_WARNING, "Low Battery",
-                     "The battery is low. Plug in the charger soon.", "OK");
+                     "Battery low. Connect the charger soon.", "OK");
         break;
     case ID_ERROR:
-        r = ui_alert(UI_ALERT_ERROR, "Card Error", "The memory card could not be read.",
+        r = ui_alert(UI_ALERT_ERROR, "Card Error", "Couldn't read the SD card.",
                      "Retry|Cancel");
         break;
     default:

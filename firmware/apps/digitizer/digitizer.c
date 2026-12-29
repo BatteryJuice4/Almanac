@@ -48,7 +48,7 @@ static void draw(void)
     int y = h * 30 / 100;
     ui_draw_text_centered(&ui_font_bold, ui_rect(0, y, w, 16), "Digitizer", t);
     ui_draw_text_centered(&ui_font_std, ui_rect(0, y + 20, w, 16),
-                          s_retry ? "That did not work. Try again:" : "Tap the center of the",
+                          s_retry ? "That didn't work. Try again:" : "Tap the center of the",
                           t);
     ui_draw_text_centered(&ui_font_std, ui_rect(0, y + 36, w, 16),
                           s_retry ? "tap each target's center." : "target with the stylus.", t);
@@ -56,7 +56,7 @@ static void draw(void)
     ui_draw_text_centered(&ui_font_small, ui_rect(0, y + 58, w, 11), steps[s_step], t);
     if (!s_first) {
         ui_draw_text_centered(&ui_font_small, ui_rect(0, y + 70, w, 11),
-                              "Any button leaves it as it was.", t);
+                              "Press any button to cancel.", t);
     }
     draw_target(s_step);
 }

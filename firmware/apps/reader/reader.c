@@ -598,7 +598,7 @@ static void list_draw(ui_form_t *f)
                               ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               "Copy books (.epub, .txt, .md, .html)", ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER), "to PDA/books on the card.",
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER), "to PDA/books on the SD card.",
                               ui_role(UI_ROLE_TEXT));
     }
 }

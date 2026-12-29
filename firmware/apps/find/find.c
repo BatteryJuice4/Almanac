@@ -117,7 +117,7 @@ static void search(void)
 {
     s_n = s_hits = s_nfiles = 0;
     s_more = false;
-    snprintf(s_status, sizeof(s_status), tr("Looking for \"%s\"..."), s_text);
+    snprintf(s_status, sizeof(s_status), tr("Searching for \"%s\"..."), s_text);
     s_list.count = 0;
     ui_form_draw(&s_form);
     ui_fb_flush();
@@ -155,7 +155,7 @@ static void search(void)
         snprintf(s_status, sizeof(s_status), tr("No matches for \"%s\"."), s_text);
     } else {
         snprintf(s_status, sizeof(s_status), s_hits == 1 ? tr("%d match for \"%s\"%s") : tr("%d matches for \"%s\"%s"),
-                 s_hits, s_text, s_more ? tr(" (first ones shown)") : ":");
+                 s_hits, s_text, s_more ? tr(" (showing first results)") : ":");
     }
     s_list.count = (int16_t)s_n;
     s_list.sel = -1;

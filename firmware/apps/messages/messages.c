@@ -961,7 +961,7 @@ static void new_text(void)
     char clean[SMS_NUM_MAX];
     sms_number_clean(num, clean, sizeof(clean));
     if (!clean[0] || (clean[0] == '+' && !clean[1])) {
-        ui_alert(UI_ALERT_ERROR, "New Text", "Write a phone number.", "OK");
+        ui_alert(UI_ALERT_ERROR, "New Text", "Enter a phone number.", "OK");
         return;
     }
     open_chat(clean);
@@ -979,7 +979,7 @@ static void send(void)
     }
     if (texts > 1) {
         char q[240];
-        snprintf(q, sizeof(q), tr("It is too long for one text. Send it as %d texts, numbered (1/%d), (2/%d) and so on?"),
+        snprintf(q, sizeof(q), tr("This is too long for one text. Send it as %d numbered texts (1/%d, 2/%d, ...)?"),
                  texts, texts, texts);
         if (ui_alert(UI_ALERT_CONFIRM, "Messages", q, "Send|Cancel") != 0) {
             ui_form_draw(&s_chat_form);
@@ -1005,7 +1005,7 @@ static void delete_texts(const char *num, uint32_t at)
     int n = msg_log_remove(num, at, true, s_line);
     if (n <= 0) {
         if (n < 0) {
-            ui_alert(UI_ALERT_ERROR, "Messages", "The texts could not be deleted.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Messages", "Couldn't delete the texts.", "OK");
         }
         return;
     }
@@ -1028,7 +1028,7 @@ static void undo_delete(void)
     int rc = b ? msg_log_merge(s_undo_path, s_line, b) : HAL_FS_ENOSPC;
     os_app_heap_release(mark);
     if (rc < 0) {
-        ui_alert(UI_ALERT_ERROR, "Messages", "The texts are in the Trash: put them back from there.",
+        ui_alert(UI_ALERT_ERROR, "Messages", "The texts are in Trash. Restore them from there.",
                  "OK");
         return;
     }

@@ -481,7 +481,7 @@ const char *call_dial(const char *number)
         return "You're already on a call.";
     }
     if (!n[0] || !strcmp(n, "+")) {
-        return "Write a phone number.";
+        return "Enter a phone number.";
     }
     if (n[0] == '*' || n[0] == '#' || strchr(n, '#')) {
         return "Codes with * and # aren't supported yet.";

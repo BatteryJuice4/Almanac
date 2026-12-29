@@ -151,7 +151,7 @@ static void view_draw(ui_widget_t *w)
                               "Plug in the Camera module.", fg);
     } else {
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, cy - 7, r.w, 14),
-                              camera_ready() ? "Waiting for the picture..." : "Starting the camera...",
+                              camera_ready() ? "Waiting for image..." : "Starting camera...",
                               fg);
     }
 }
@@ -176,7 +176,7 @@ static void idle_status(void)
             snprintf(b, sizeof(b), "%d of %d read. Show the next part.", got, s->join->first.parts);
             set_status(b);
         } else {
-            set_status("Point the camera at a code.");
+            set_status("Point the camera at a QR code.");
         }
     } else {
         set_status(camera_ready() ? "Ready." : "");

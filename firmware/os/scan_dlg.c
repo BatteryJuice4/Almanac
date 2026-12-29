@@ -90,7 +90,7 @@ static void view_draw(ui_widget_t *w)
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     ui_fb_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FRAME));
     ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + r.h / 2 - 7, r.w, 14),
-                          tr(camera_ready() ? "Waiting for the picture..." : "Starting the camera..."),
+                          tr(camera_ready() ? "Waiting for image..." : "Starting camera..."),
                           ui_role(UI_ROLE_TEXT));
 }
 
@@ -106,7 +106,7 @@ static void set_status(const char *t)
 
 static void idle_status(void)
 {
-    set_status(tr(s.kinds == SCAN_QR        ? "Point the camera at a code."
+    set_status(tr(s.kinds == SCAN_QR        ? "Point the camera at a QR code."
                   : s.kinds == SCAN_PRODUCT ? "Point the camera at a barcode."
                                             : "Point the camera at a QR code or barcode."));
 }
