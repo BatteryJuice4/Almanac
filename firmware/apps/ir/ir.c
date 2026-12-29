@@ -105,13 +105,11 @@ static void main_draw_extra(ui_form_t *f)
     (void)f;
     const char *hint = NULL;
     if (s_nremotes == 0) {
-        hint = "No remotes yet. Tap New Remote, give it a name (like TV), then teach it the "
-               "buttons of your remote with Learn.";
+        hint = "No remotes yet. Tap New Remote, name it (like TV), then use Learn to add your remote's buttons.";
     } else if (s_remote_ok && s_remote.count == 0) {
-        hint = "This remote has no buttons yet. Tap Learn, then point your remote at the top "
-               "of the device and press a button.";
+        hint = "No buttons yet. Tap Learn, point your remote at the top of the device, then press a button.";
     } else if (!s_remote_ok) {
-        hint = "This remote's file could not be read.";
+        hint = "Couldn't read this remote's file.";
     }
     if (!hint) {
         return;
@@ -274,9 +272,9 @@ static void new_remote(void)
             return;
         }
         ui_alert(UI_ALERT_ERROR, "New Remote",
-                 rc == HAL_FS_EEXIST   ? "There is already a remote with that name."
-                 : rc == HAL_FS_EINVAL ? "Use up to 15 letters, digits, spaces, - or _."
-                                       : "The remote could not be saved on the memory card.",
+                 rc == HAL_FS_EEXIST   ? "A remote with that name already exists."
+                 : rc == HAL_FS_EINVAL ? "Use up to 15 letters, numbers, spaces, - or _."
+                                       : "Couldn't save the remote to the SD card.",
                  "OK");
     }
 }
@@ -294,7 +292,7 @@ static void delete_remote(void)
     char name[IR_NAME_MAX + 1];
     snprintf(name, sizeof(name), "%s", s_names[s_cur]);
     if (ir_db_delete(name) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Delete Remote", "The remote could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Delete Remote", "Couldn't delete the remote.", "OK");
         return;
     }
     cfg_set_str("ir.remote", "");
@@ -321,7 +319,7 @@ static void delete_button(void)
     char label[IR_LABEL_MAX + 1];
     snprintf(label, sizeof(label), "%s", s_remote.buttons[s_dlg_list.sel].label);
     if (ir_db_remove_button(s_names[s_cur], s_dlg_list.sel) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Delete Button", "The remote could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Delete Button", "Couldn't save the remote.", "OK");
     } else {
         set_status("Deleted %s", label);
     }
@@ -338,7 +336,7 @@ static void send_button(int i)
         return;
     }
     if (ir_db_code(s_names[s_cur], i, &s_code) != 0 || !hal_ir_send(&s_code)) {
-        set_status("Could not send %s", s_remote.buttons[i].label);
+        set_status("Couldn't send %s", s_remote.buttons[i].label);
     } else {
         set_status("Sent %s", s_remote.buttons[i].label);
     }
@@ -434,7 +432,7 @@ static void learn_open(void)
     }
     if (s_remote.count >= IR_BUTTONS_MAX) {
         ui_alert(UI_ALERT_INFO, "Learn Button",
-                 "This remote is full. Delete a button first, or make a new remote.", "OK");
+                 "This remote is full. Delete a button or create a new remote.", "OK");
         return;
     }
     s_have = false;
@@ -476,7 +474,7 @@ static void learn_save(void)
         return;
     }
     if (!s_label[0]) {
-        ui_alert(UI_ALERT_INFO, "Learn Button", "Give the button a name.", "OK");
+        ui_alert(UI_ALERT_INFO, "Learn Button", "Enter a name for the button.", "OK");
         return;
     }
     for (int i = 0; i < s_remote.count; i++) {
@@ -492,7 +490,7 @@ static void learn_save(void)
     int rc = ir_db_put(s_names[s_cur], s_label, &s_learned);
     if (rc < 0) {
         ui_alert(UI_ALERT_ERROR, "Learn Button",
-                 rc == IR_E_FULL ? "This remote is full." : "The remote could not be saved.", "OK");
+                 rc == IR_E_FULL ? "This remote is full." : "Couldn't save the remote.", "OK");
         return;
     }
     set_status("Learned %s", s_label);

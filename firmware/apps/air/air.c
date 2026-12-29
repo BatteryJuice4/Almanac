@@ -195,7 +195,7 @@ static void now_draw(ui_widget_t *w)
     if (!s_has) {
         ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y + 18, r.w, 16), "No sensor module", fg);
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 38, r.w, 14),
-                              "Plug in the Environment Sensor", fg);
+                              "Connect the Environment Sensor", fg);
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 52, r.w, 14),
                               "to see readings. The log is below.", fg);
     } else {
@@ -307,7 +307,7 @@ static void graph_draw(ui_widget_t *w)
     ui_text_draw(&ui_font_small, r.x + r.w - nw, r.y + r.h - lh, "now", fg);
     if (n == 0) {
         ui_draw_text_centered(&ui_font_std, ui_rect(plot.x, plot.y + plot.h / 2 - 7, plot.w, 14),
-                              hal_fs_mounted("/sd") ? "Nothing logged yet" : "No card", fg);
+                              hal_fs_mounted("/sd") ? "No readings yet" : "No card", fg);
         return;
     }
     /* At least a sensible span, so sensor noise doesn't fill the graph. */
@@ -383,7 +383,7 @@ static void module_changed(void)
 
 static void choose_units(bool temp)
 {
-    int b = temp ? ui_alert(UI_ALERT_CONFIRM, "Temperature Units", "Show temperatures in:",
+    int b = temp ? ui_alert(UI_ALERT_CONFIRM, "Temperature Units", "Show temperature in:",
                             "Celsius|Fahrenheit|Cancel")
                  : ui_alert(UI_ALERT_CONFIRM, "Pressure Units", "Show pressure in:",
                             "hPa|inHg|Cancel");
@@ -453,7 +453,7 @@ static void air_handle(const evt_t *e)
             choose_units(e->ctl.id == CMD_UNITS_T);
         } else if (e->ctl.id == CMD_CLEAR) {
             if (ui_alert(UI_ALERT_WARNING, "Clear Log",
-                         "Delete every logged reading? This cannot be undone.",
+                         "Delete all readings? This can't be undone.",
                          "Delete|Cancel") == 0) {
                 alog_clear();
                 load_log();
@@ -461,8 +461,7 @@ static void air_handle(const evt_t *e)
             ui_form_draw(&s_form);
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "Air",
-                     "Readings from the Environment Sensor module. While this app is open, a "
-                     "reading is added to PDA/air.csv on the card every 15 minutes.",
+                     "Readings from the Environment Sensor module. While this app is open, a reading is saved to PDA/air.csv on the SD card every 15 minutes.",
                      "OK");
         }
         break;

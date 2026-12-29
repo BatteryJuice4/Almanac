@@ -33,8 +33,7 @@ static ui_list_t s_list = {s_items, 0, -1, 0, NULL};
 static ui_widget_t s_w[] = {
     {ID_ON, UI_CHECK, 0, {4, 20, 232, 15}, "Back up every night", NULL, 0, NULL, UI_A_WIDE},
     {ID_HINT, UI_LABEL, 0, {4, 38, 232, 36},
-     "Addresses, events, to-dos, memos, expenses and settings, kept on the card. The last seven "
-     "stay. Tap one to put it back.",
+     "Contacts, events, to-dos, memos, expenses and settings, saved to the SD card. The last 7 are kept. Tap one to restore it.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {ID_LIST, UI_LIST, 0, {4, 78, 232, 134}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL,
      UI_S_LIST_COLUMNS},

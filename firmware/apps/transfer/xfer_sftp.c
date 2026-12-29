@@ -226,7 +226,7 @@ static void check_host_key(void)
     char t[320];
     if (known)
         snprintf(t, sizeof(t),
-                 tr("The key for %s has CHANGED. Someone may be impersonating it. Only trust the new key if you know why it changed.\n\nNew key: %s %s"),
+                 tr("The key for %s has CHANGED. Someone may be impersonating this computer. Trust the new key only if you know why it changed.\n\nNew key: %s %s"),
                  s->site.host, type, s->fp);
     else
         snprintf(t, sizeof(t), tr("First connection to %s. Its %s key:\n%s\n\nTrust it?"), s->site.host,

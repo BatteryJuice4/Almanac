@@ -173,9 +173,9 @@ static void problem(const char *title, const char *what, int rc)
 {
     char msg[96];
     const char *why = rc == HAL_FS_ENOSPC   ? "The SD card is full."
-                      : rc == HAL_FS_EEXIST ? "That name is taken."
-                      : rc == HAL_FS_ENOVOL ? "There is no memory card."
-                                            : "The card could not do it.";
+                      : rc == HAL_FS_EEXIST ? "That name is already taken."
+                      : rc == HAL_FS_ENOVOL ? "No SD card."
+                                            : "The SD card couldn't complete the action.";
     snprintf(msg, sizeof(msg), "%s %s", what, why);
     ui_alert(UI_ALERT_ERROR, title, msg, "OK");
 }
@@ -474,7 +474,7 @@ static void new_folder(void)
         return;
     }
     if (!name_ok(name) || !join(s->path, sizeof(s->path), s_cwd, name)) {
-        ui_alert(UI_ALERT_ERROR, "New Folder", "That name can't be used.", "OK");
+        ui_alert(UI_ALERT_ERROR, "New Folder", "That name isn't allowed.", "OK");
         return;
     }
     int rc = hal_fs_mkdir(s->path);
@@ -498,7 +498,7 @@ static void rename_chosen(void)
         return;
     }
     if (!name_ok(name) || !join(to, sizeof(to), s_cwd, name)) {
-        ui_alert(UI_ALERT_ERROR, "Rename", "That name can't be used.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Rename", "That name isn't allowed.", "OK");
         return;
     }
     hal_fs_entry_t st;
@@ -579,7 +579,7 @@ static void delete_chosen(void)
     }
     int rc = remove_tree(s->path, 0);
     if (rc < 0) {
-        problem("Delete", "Not all of it was deleted.", rc);
+        problem("Delete", "Some items weren't deleted.", rc);
     }
     show(NULL);
 }
@@ -693,14 +693,14 @@ static void paste(void)
     }
     const char *title = s_clip_cut ? "Move" : "Copy";
     if (hal_fs_stat(s_clip, &st) != 0) {
-        ui_alert(UI_ALERT_ERROR, title, "It isn't there any more.", "OK");
+        ui_alert(UI_ALERT_ERROR, title, "It no longer exists.", "OK");
         s_clip[0] = '\0';
         show(NULL);
         return;
     }
     size_t cl = strlen(s_clip);
     if (st.is_dir && !strncmp(s_cwd, s_clip, cl) && (s_cwd[cl] == '\0' || s_cwd[cl] == '/')) {
-        ui_alert(UI_ALERT_ERROR, title, "A folder can't go inside itself.", "OK");
+        ui_alert(UI_ALERT_ERROR, title, "Can't move a folder into itself.", "OK");
         return;
     }
     const char *b = strrchr(s_clip, '/');
@@ -727,7 +727,7 @@ static void paste(void)
         rc = copy_tree(from, to, 0);
     }
     if (rc < 0) {
-        problem(title, s_clip_cut ? "It wasn't moved." : "Not all of it was copied.", rc);
+        problem(title, s_clip_cut ? "Couldn't move it." : "Some items weren't copied.", rc);
     } else if (s_clip_cut) {
         s_clip[0] = '\0'; /* a cut is pasted once; a copy may be pasted again */
     }

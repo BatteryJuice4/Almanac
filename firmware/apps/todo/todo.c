@@ -717,7 +717,7 @@ static void beam_item(void)
         }
     }
     if (strspn(t.text, " ") == strlen(t.text)) {
-        ui_alert(UI_ALERT_INFO, "Beam Item", "Write the item first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Beam Item", "Enter a description first.", "OK");
         return;
     }
     t.priority = (uint8_t)edit_priority();
@@ -847,7 +847,7 @@ static bool todo_receive(const char *body, int len)
 {
     todo_t t;
     if (!todo_db_parse(body, len, &t)) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't read the item.", "OK");
         return false;
     }
     t.parent[0] = '\0'; /* an item of its own here */
@@ -857,7 +857,7 @@ static bool todo_receive(const char *body, int len)
     }
     int at = todo_db_add(&t);
     if (at < 0 || todo_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be saved. The list may be full.",
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't save the item. The list may be full.",
                  "OK");
         return false;
     }
@@ -923,7 +923,7 @@ static bool todo_qr_store(const char *body, int len)
         t.due = TODO_NO_DUE;
         char v[TODO_TEXT_MAX];
         if (!ics_prop(body, len, "SUMMARY", t.text, sizeof(t.text)) || !t.text[0]) {
-            ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be read.", "OK");
+            ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't read the item.", "OK");
             return false;
         }
         int y, m, d;
@@ -966,7 +966,7 @@ static bool todo_qr_store(const char *body, int len)
     }
     if (!added || !ok || todo_db_save() < 0) {
         ui_alert(UI_ALERT_ERROR, beam_alert_title(),
-                 "The items could not be saved. The list may be full.", "OK");
+                 "Couldn't save the items. The list may be full.", "OK");
         return false;
     }
     s_open = first >= 0 ? first : -1;
@@ -1102,7 +1102,7 @@ static void todo_handle(const evt_t *e)
             }
             break;
         case CMD_ABOUT:
-            ui_alert(UI_ALERT_INFO, "To Do List", "Items are kept in data/todo.json.", "OK");
+            ui_alert(UI_ALERT_INFO, "To Do List", "Items are saved in data/todo.json.", "OK");
             break;
         }
         return;

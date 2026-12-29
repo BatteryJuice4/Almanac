@@ -544,14 +544,14 @@ static void list_draw(ui_form_t *f)
     } else if (!S->nrows) {
         if (S->tab == TAB_UPDATES) {
             l1 = S->napps ? "Every app is up to date." : "No apps yet.";
-            l2 = S->napps ? NULL : "Tap Refresh to look.";
+            l2 = S->napps ? NULL : "Tap Refresh to check.";
         } else if (S->tab == TAB_INSTALLED) {
-            l1 = "No apps on the card.";
+            l1 = "No apps on the SD card.";
         } else if (S->napps) {
-            l1 = "Nothing matches.";
+            l1 = "No matches.";
         } else {
             l1 = "No apps yet.";
-            l2 = "Tap Refresh to look.";
+            l2 = "Tap Refresh to check.";
         }
     }
     ui_color_t c = ui_role(UI_ROLE_TEXT);
@@ -669,8 +669,8 @@ static void refresh_end(void)
         ui_alert(
             UI_ALERT_WARNING, "Store",
             S->nsources == 1
-                ? "The source couldn't be read, or its list wasn't signed by its key."
-                : "Some sources couldn't be read, or their lists weren't signed by their keys.",
+                ? "Couldn't read the source, or its list isn't signed with its key."
+                : "Couldn't read some sources, or their lists aren't signed with their keys.",
             "OK");
     }
 }
@@ -678,7 +678,7 @@ static void refresh_end(void)
 static void refresh(void)
 {
     if (!S->nsources) {
-        ui_alert(UI_ALERT_INFO, "Store", "Add a source first: tap Sources.", "OK");
+        ui_alert(UI_ALERT_INFO, "Store", "Add a source first. Tap Sources.", "OK");
         return;
     }
     S->bad_sources = 0;
@@ -793,10 +793,10 @@ static void icons_from(int i)
         S->job_icon = i;
         bool ok;
         if (S->job == JOB_NONE) {
-            ok = start(JOB_ICON, url, S->buf, PKG_PBM_MAX + 1, NULL, PKG_PBM_MAX, "Getting icons...");
+            ok = start(JOB_ICON, url, S->buf, PKG_PBM_MAX + 1, NULL, PKG_PBM_MAX, "Loading icons...");
         } else {
             S->job = JOB_ICON;
-            ui_progress_draw(i * 100 / S->napps, "Getting icons...");
+            ui_progress_draw(i * 100 / S->napps, "Loading icons...");
             ok = store_get(&S->get, url, S->buf, PKG_PBM_MAX + 1, NULL, PKG_PBM_MAX);
         }
         if (ok) {
@@ -1101,7 +1101,7 @@ static void open_app(int i)
     }
     char url[STORE_URL_MAX + 48];
     snprintf(url, sizeof(url), "%sapps/%s.json", S->sources[S->src_of[i]].url, a->id);
-    if (!start(JOB_PAGE, url, S->page, PAGE_CAP, NULL, PAGE_CAP - 1, "Getting its page...")) {
+    if (!start(JOB_PAGE, url, S->page, PAGE_CAP, NULL, PAGE_CAP - 1, "Loading...")) {
         show_app(i);
     }
 }
@@ -1173,8 +1173,7 @@ static void install(void)
         break;
     case ACT_OLDER:
         snprintf(q, sizeof(q),
-                 "Go back from %.30s %s to the older %s (%s)? Its data is kept, but an older "
-                 "version might not read it.",
+                 "Downgrade %.30s from %s to %s (%s)? Its data is kept, but the older version may not be able to read it.",
                  a->name, have, v->version, size);
         break;
     case ACT_REPLACE:
@@ -1310,7 +1309,7 @@ static void got_package(void)
     if (!ok) {
         ui_alert(
             UI_ALERT_ERROR, "Store",
-            "The download isn't the package the source's signed list names. Nothing was installed.",
+            "The download doesn't match the source's signed list. Nothing was installed.",
             "OK");
     } else if (rc != PKGZIP_OK) {
         char m[120];
@@ -1329,7 +1328,7 @@ static void remove_app(const char *id, const char *name)
         return;
     }
     if (pkg_remove(id) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Store", "It couldn't be removed from the card.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Store", "Couldn't remove it from the SD card.", "OK");
     } else {
         store_set_origin(id, NULL);
     }
@@ -1362,7 +1361,7 @@ static void src_draw(ui_form_t *f)
     if (!S->nsources) {
         ui_draw_text_centered(&ui_font_std,
                               ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
-                              "No sources: tap Add...", ui_role(UI_ROLE_TEXT));
+                              "No sources. Tap Add...", ui_role(UI_ROLE_TEXT));
     }
 }
 
@@ -1385,13 +1384,13 @@ static void add_source(void)
         return;
     }
     if (!store_source_url(typed, S->new_url, sizeof(S->new_url))) {
-        ui_alert(UI_ALERT_ERROR, "Store", "That isn't an address the store can use.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Store", "That address isn't valid.", "OK");
         show_sources();
         return;
     }
     char url[STORE_URL_MAX + 16];
     snprintf(url, sizeof(url), "%skey.pub", S->new_url);
-    if (!start(JOB_KEY, url, S->buf, 256, NULL, 200, "Getting its key...")) {
+    if (!start(JOB_KEY, url, S->buf, 256, NULL, 200, "Getting key...")) {
         show_sources();
     }
 }
@@ -1410,7 +1409,7 @@ static void got_key(void)
     }
     stop_job();
     if (!store_hex32(hex, src.key)) {
-        ui_alert(UI_ALERT_ERROR, "Store", "That address isn't an app source (it has no key.pub).",
+        ui_alert(UI_ALERT_ERROR, "Store", "That address isn't an app source (no key.pub found).",
                  "OK");
         show_sources();
         return;
@@ -1419,7 +1418,7 @@ static void got_key(void)
     store_fingerprint(src.key, fp);
     snprintf(
         q, sizeof(q),
-        "Its key's fingerprint is:\n%s\n\nTrust it only if the source's owner gives the same one.",
+        "Key fingerprint:\n%s\n\nTrust it only if it matches the one the source's owner gives.",
         fp);
     if (ui_alert(UI_ALERT_CONFIRM, "Trust This Source?", q, "Trust|Cancel") != 0) {
         show_sources();
@@ -1436,7 +1435,7 @@ static void got_key(void)
     ui_prompt("Add a Source", "Name:", name, sizeof(name));
     snprintf(src.name, sizeof(src.name), "%.39s", name[0] ? name : host);
     if (!store_source_add(&src)) {
-        ui_alert(UI_ALERT_ERROR, "Store", "No room for another source (8 at most).", "OK");
+        ui_alert(UI_ALERT_ERROR, "Store", "Source limit reached (8 max).", "OK");
     }
     show_sources();
 }
@@ -1752,7 +1751,7 @@ static void app_start(void)
     if (!S || !S->apps || !S->src_of || !S->icons || !S->has_icon || !S->rows || !S->buf ||
         !S->page || !S->text || !S->view || !S->work) {
         S = NULL;
-        ui_alert(UI_ALERT_ERROR, "Store", "There isn't enough memory for the Store.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Store", "Not enough memory to open Store.", "OK");
         os_switch_app(os_home());
         return;
     }

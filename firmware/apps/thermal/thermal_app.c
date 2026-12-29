@@ -582,7 +582,7 @@ static void save(void)
 
 static void choose_units(void)
 {
-    int b = ui_alert(UI_ALERT_CONFIRM, "Units", "Show temperatures in:", "Celsius|Fahrenheit");
+    int b = ui_alert(UI_ALERT_CONFIRM, "Units", "Show temperature in:", "Celsius|Fahrenheit");
     if (b == 0 || b == 1) {
         s->fahrenheit = b == 1;
         cfg_set_int("therm.f", b);

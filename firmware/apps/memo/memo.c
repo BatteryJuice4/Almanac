@@ -108,7 +108,7 @@ static ui_widget_t s_edit_w[] = {
      UI_LABEL,
      UI_F_RIGHT | UI_F_HIDDEN,
      {112, 224, 124, 11},
-     "Too long: read-only",
+     "Too long. Read-only.",
      &ui_font_small,
      0,
      NULL, UI_A_BOTTOM | UI_A_RIGHT},
@@ -275,7 +275,7 @@ static void show_edit(int index)
         } else if (rc < 0) {
             ui_alert(UI_ALERT_ERROR, "Memo Pad",
                      rc == MEMO_E_SHUT ? "This private memo is encrypted, and its key isn't on this device."
-                                       : "This memo could not be read.",
+                                       : "Couldn't read this memo.",
                      "OK");
             show_list(index);
             return;
@@ -314,7 +314,7 @@ static int save_current(void)
     }
     int rc = memo_db_save_ex(s_cur, s_text, (s_edit_w[5].flags & UI_F_ON) != 0);
     if (rc < -1) {
-        ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "Couldn't save the memo. The SD card may be full.",
                  "OK");
         return s_cur;
     }
@@ -341,7 +341,7 @@ static void delete_current(void)
         snprintf(s_undo_name, sizeof(s_undo_name), "%s", memo_db_name(s_cur));
     }
     if (s_cur >= 0 && memo_db_delete(s_cur) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "Couldn't delete the memo.", "OK");
         return;
     }
     s_dirty = false;
@@ -397,7 +397,7 @@ static void save_template(void)
 {
     char title[MEMO_TITLE_MAX];
     if (!s_text[strspn(s_text, " \t\r\n")]) {
-        ui_alert(UI_ALERT_INFO, "Save as Template", "Write the memo first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Write something first.", "OK");
         return;
     }
     memo_title_of(s_text, title, sizeof(title));
@@ -566,7 +566,7 @@ static void follow_link(int at)
         int made = memo_db_save(-1, t);
         if (made < 0) {
             s_back_n -= from >= 0;
-            ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
+            ui_alert(UI_ALERT_ERROR, "Memo Pad", "Couldn't save the memo. The SD card may be full.",
                      "OK");
             show_edit(from);
             return;
@@ -748,7 +748,7 @@ static bool memo_open_file(const char *path)
 static void record_voice(void)
 {
     if (s_readonly) {
-        ui_alert(UI_ALERT_INFO, "Record Voice Note", "This memo is too big to change.", "OK");
+        ui_alert(UI_ALERT_INFO, "Record Voice Note", "This memo is too large to edit.", "OK");
         return;
     }
     if (!s_text[0] && s_cur < 0) {
@@ -768,7 +768,7 @@ static void play_voice(void)
     char file[HAL_FS_NAME_MAX];
     if (!voice_link_find(s_text, file, sizeof(file))) {
         ui_alert(UI_ALERT_INFO, "Play Voice Note",
-                 "This memo has no voice note. Record Voice Note adds one.", "OK");
+                 "This memo has no voice note. Use Record Voice Note to add one.", "OK");
         return;
     }
     save_current();
@@ -831,7 +831,7 @@ static void memo_start(void)
 static void beam_current(void)
 {
     if (s_readonly) {
-        ui_alert(UI_ALERT_INFO, "Beam Memo", "This memo is too big to beam.", "OK");
+        ui_alert(UI_ALERT_INFO, "Beam Memo", "This memo is too large to send.", "OK");
         return;
     }
     save_current();
@@ -850,7 +850,7 @@ static bool memo_receive(const char *body, int len)
 {
     char *text = os_app_alloc((size_t)len + 1);
     if (!text || !memo_db_init()) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Not enough memory to keep the memo.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Not enough memory to save the memo.", "OK");
         return false;
     }
     memcpy(text, body, (size_t)len);
@@ -858,7 +858,7 @@ static bool memo_receive(const char *body, int len)
     memo_db_load();
     int i = memo_db_save(-1, text);
     if (i < 0) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The memo could not be saved. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't save the memo. The SD card may be full.",
                  "OK");
         return false;
     }
@@ -883,7 +883,7 @@ static void memo_stop(void)
 static void about(void)
 {
     ui_alert(UI_ALERT_INFO, "Memo Pad",
-             "Each memo is a Markdown file in data/memos. Memos save themselves.", "OK");
+             "Each memo is a Markdown file in data/memos. Memos save automatically.", "OK");
 }
 
 /* Holding a memo's row in the list: Beam or Delete it without opening it. */
@@ -910,7 +910,7 @@ static void row_menu(int row)
     if (rc < 0 && !s_readonly) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad",
                  rc == MEMO_E_SHUT ? "This private memo is encrypted, and its key isn't on this device."
-                                   : "This memo could not be read.",
+                                   : "Couldn't read this memo.",
                  "OK");
     } else {
         beam_current();

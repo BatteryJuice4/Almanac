@@ -148,7 +148,7 @@ static void view_draw(ui_widget_t *w)
         ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, cy - 20, r.w, 16), "No camera module",
                               fg);
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, cy, r.w, 14),
-                              "Plug in the Camera module.", fg);
+                              "Connect the Camera module.", fg);
     } else {
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, cy - 7, r.w, 14),
                               camera_ready() ? "Waiting for image..." : "Starting camera...",
@@ -258,14 +258,14 @@ static void got_code(void)
                 s->joined = os_app_alloc(QR_JOINED_MAX + 1);
                 if (!s->join || !s->join_buf || !s->joined) {
                     s->join = NULL;
-                    set_status("Not enough memory for a code in parts.");
+                    set_status("Not enough memory to read a multi-part code.");
                     return;
                 }
                 qr_join_init(s->join, s->join_buf);
             }
             int rc = qr_join_add(s->join, a);
             if (rc == QR_EBIG) {
-                set_status("That code holds too much.");
+                set_status("That code has too much data.");
                 return;
             }
             if (rc != QR_JOIN_DONE) {
@@ -359,7 +359,7 @@ static void take(void)
         return;
     }
     if (!hal_fs_mounted("/sd")) {
-        ui_alert(UI_ALERT_ERROR, "Camera", "Insert the memory card to keep photos.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Camera", "Insert an SD card to save photos.", "OK");
         ui_form_draw(&s->form);
         return;
     }
@@ -369,11 +369,11 @@ static void take(void)
     if (!photo_path(s->path, sizeof(s->path)) ||
         !camera_capture(s->path, s_sizes[s->size].w, s_sizes[s->size].h, QUALITY)) {
         torch_flash(false);
-        ui_alert(UI_ALERT_ERROR, "Camera", "The photo could not be started.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Camera", "Couldn't take the photo.", "OK");
         ui_form_draw(&s->form);
         return;
     }
-    set_status("Taking the photo...");
+    set_status("Taking photo...");
 }
 
 static void set_mode(bool scan)
@@ -394,7 +394,7 @@ static void set_mode(bool scan)
 
 static void choose_size(void)
 {
-    int b = ui_alert(UI_ALERT_CONFIRM, "Photo Size", "Take photos at:", "Large|Medium|Small");
+    int b = ui_alert(UI_ALERT_CONFIRM, "Photo Size", "Photo size:", "Large|Medium|Small");
     if (b >= 0 && b < 3) {
         s->size = b;
         cfg_set_int("cam.size", b);
@@ -542,8 +542,7 @@ static void cam_handle(const evt_t *e)
             set_status(cfg_get_bool("camera.flash", false) ? tr("Flash on") : tr("Flash off"));
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Camera",
-                     "Photos are saved as JPEG files in PDA/photos on the card. Scan reads QR "
-                     "codes: Wi-Fi networks, contacts, events and more.",
+                     "Photos are saved as JPEG files in PDA/photos on the SD card. Scan reads QR codes for Wi-Fi networks, contacts, events and more.",
                      "OK");
             ui_form_draw(&s->form);
         }

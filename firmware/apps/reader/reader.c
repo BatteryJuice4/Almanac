@@ -841,8 +841,7 @@ static void reader_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Reader",
-                     "Reads books from PDA/books on the card: EPUB (without DRM), .txt, .md and "
-                     ".html. Tap low on the page to go on, high to go back.",
+                     "Reads books from PDA/books on the SD card: EPUB (without DRM), .txt, .md and .html. Tap the bottom of the page to go forward, the top to go back.",
                      "OK");
             break;
         }

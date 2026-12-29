@@ -436,9 +436,8 @@ static void show_edit(int index)
         if (rc < 0) {
             ui_alert(UI_ALERT_ERROR, "Sketch Pad",
                      rc == SKETCH_E_FORMAT
-                         ? "This picture was saved by another program and cannot be opened "
-                           "here. It is kept on the card as it is."
-                         : "This sketch could not be read.",
+                         ? "This image was made by another app and can't be opened here. It stays unchanged on the SD card."
+                         : "Couldn't read this sketch.",
                      "OK");
             show_list(index);
             return;
@@ -462,7 +461,7 @@ static int save_current(void)
     }
     int rc = sketch_db_save(s_cur, s_pix);
     if (rc < -1) {
-        ui_alert(UI_ALERT_ERROR, "Sketch Pad", "The sketch could not be saved. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, "Sketch Pad", "Couldn't save the sketch. The SD card may be full.",
                  "OK");
         return s_cur;
     }
@@ -497,7 +496,7 @@ static void delete_sketch(void)
         return;
     }
     if (s_cur >= 0 && sketch_db_delete(s_cur) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Sketch Pad", "The sketch could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Sketch Pad", "Couldn't delete the sketch.", "OK");
         return;
     }
     s_dirty = false;
@@ -551,8 +550,7 @@ static void sketch_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Sketch Pad",
-                     "Each sketch is a picture (PNG) in PDA/sketches on the card. Sketches "
-                     "save themselves.",
+                     "Each sketch is a PNG image in PDA/sketches on the SD card. Sketches save automatically.",
                      "OK");
             break;
         }

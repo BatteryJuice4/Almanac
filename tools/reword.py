@@ -61,9 +61,12 @@ def main():
         if lines[i] and not lines[i].startswith("# "):
             index[lines[i].split("\t")[0]] = i
     bad = False
+    made = set()  # texts an earlier line makes
     for n, cells in changes:
         old, new = cells[0], cells[1]
-        if old not in index and len(cells) == 2 and cells[1] not in index:
+        if len(cells) > 2:
+            made.add(new)
+        if old not in index and len(cells) == 2 and new not in index and new not in made:
             print(f"{args[0]}:{n}: neither text is in strings.tsv: {old!r}")
             bad = True
             continue

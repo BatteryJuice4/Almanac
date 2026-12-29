@@ -925,14 +925,14 @@ static void ask_pin(void)
     if (cell_state() != CELL_PIN) {
         ui_alert(UI_ALERT_INFO, "SIM PIN",
                  cell_state() == CELL_PUK
-                     ? "The SIM is blocked. Unblock it with its PUK in a phone."
-                     : "The SIM is not asking for its PIN.",
+                     ? "SIM locked. Use a phone to unlock it with its PUK."
+                     : "The SIM doesn't need a PIN.",
                  "OK");
         return;
     }
     char pin[12] = "";
     if (ui_prompt_secret("SIM PIN", "PIN:", pin, sizeof(pin)) && !cell_enter_pin(pin)) {
-        ui_alert(UI_ALERT_ERROR, "SIM PIN", "A PIN is 4 to 8 digits.", "OK");
+        ui_alert(UI_ALERT_ERROR, "SIM PIN", "PIN must be 4 to 8 digits.", "OK");
     }
 }
 
@@ -974,7 +974,7 @@ static void send(void)
     }
     int texts = cell_texts_needed(s_text);
     if (texts == 0) {
-        ui_alert(UI_ALERT_ERROR, "Messages", "That text is too long to send.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Messages", "This text is too long to send.", "OK");
         return;
     }
     if (texts > 1) {
@@ -989,8 +989,8 @@ static void send(void)
     }
     if (!(texts > 1 ? cell_send_long(s_num, s_text) : cell_send(s_num, s_text))) {
         ui_alert(UI_ALERT_ERROR, "Messages",
-                 cell_sending() ? "Another text is being sent. Try again in a moment."
-                                : "No network. The text was not sent.",
+                 cell_sending() ? "Another text is sending. Try again in a moment."
+                                : "No network. Text not sent.",
                  "OK");
         return;
     }
@@ -1050,8 +1050,8 @@ static void send_again(const msg_t *m)
     uint32_t at = m->at;
     if (!cell_send(s_num, text)) {
         ui_alert(UI_ALERT_ERROR, "Messages",
-                 cell_sending() ? "Another text is being sent. Try again in a moment."
-                                : "No network. The text was not sent.",
+                 cell_sending() ? "Another text is sending. Try again in a moment."
+                                : "No network. Text not sent.",
                  "OK");
         return;
     }
@@ -1066,7 +1066,7 @@ static void command(uint16_t id)
     switch (id) {
     case CMD_ONOFF:
         if (!cell_present()) {
-            ui_alert(UI_ALERT_INFO, "Messages", "Plug in the cellular module first.", "OK");
+            ui_alert(UI_ALERT_INFO, "Messages", "Connect the cellular module first.", "OK");
             break;
         }
         if (cell_on() || !air_refuses()) {
@@ -1160,9 +1160,9 @@ static void app_handle(const evt_t *e)
     }
     if (part_news(e)) {
         if (e->ctl.id == CELL_EV_SENT && e->ctl.value == 0) {
-            ui_alert(UI_ALERT_ERROR, "Messages", "The text could not be sent.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Messages", "Couldn't send the text.", "OK");
         } else if (e->ctl.id == CELL_EV_PIN && e->ctl.value == 0) {
-            ui_alert(UI_ALERT_ERROR, "SIM PIN", "Wrong PIN. After 3 wrong ones the SIM is blocked.",
+            ui_alert(UI_ALERT_ERROR, "SIM PIN", "Incorrect PIN. After 3 incorrect tries, the SIM locks.",
                      "OK");
         }
         if (e->ctl.id == CELL_EV_TEXT || e->ctl.id == CELL_EV_SENT) {
