@@ -50,6 +50,10 @@ const char *ui_wday_letter(int wday);
 /* Text centered in r (horizontally and by cap height). */
 void ui_draw_text_centered(const ui_font_t *f, ui_rect_t r, const char *s, ui_color_t c);
 
+/* s (translated) word-wrapped into r.w from r.y, one line every line height, each line
+ * centered when `center`; lines below r.y + r.h are left out. Returns the lines drawn. */
+int ui_draw_text_para(const ui_font_t *f, ui_rect_t r, const char *s, ui_color_t c, bool center);
+
 /* Form title: a tab at the top-left with the title, and a rule across the screen. */
 #define UI_TITLE_H 17
 void ui_draw_title(const char *title);

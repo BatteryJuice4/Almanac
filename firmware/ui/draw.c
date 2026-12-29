@@ -194,6 +194,42 @@ void ui_draw_text_centered(const ui_font_t *f, ui_rect_t r, const char *s, ui_co
     ui_text_draw(f, x, ui_text_center_y(f, r.y, r.h), s, c);
 }
 
+typedef struct {
+    const ui_font_t *f;
+    ui_rect_t r;
+    ui_color_t c;
+    bool center;
+    int y, n;
+} para_t;
+
+static void para_line(void *ctx, const char *start, int len)
+{
+    para_t *p = ctx;
+    if (p->y + p->f->line_height > p->r.y + p->r.h) {
+        return;
+    }
+    char t[160];
+    if (len > (int)sizeof(t) - 1) {
+        len = (int)sizeof(t) - 1;
+    }
+    memcpy(t, start, (size_t)len);
+    t[len] = 0;
+    int x = p->r.x;
+    if (p->center) {
+        x += (p->r.w - ui_text_width(p->f, t)) / 2;
+    }
+    ui_text_draw_n(p->f, x, p->y, t, len, p->c);
+    p->y += p->f->line_height;
+    p->n++;
+}
+
+int ui_draw_text_para(const ui_font_t *f, ui_rect_t r, const char *s, ui_color_t c, bool center)
+{
+    para_t p = {f, r, c, center, r.y, 0};
+    ui_text_wrap(f, tr_fixed(s), r.w, para_line, &p);
+    return p.n;
+}
+
 void ui_draw_bell(int x, int y, bool crossed, ui_color_t c, ui_color_t bg)
 {
     ui_fb_fill_rect(x + 3, y, 2, 1, c);

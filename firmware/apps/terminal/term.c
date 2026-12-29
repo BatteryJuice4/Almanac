@@ -603,14 +603,10 @@ static void set_draw(ui_form_t *f)
 {
     (void)f;
     ui_color_t c = ui_role(UI_ROLE_TEXT);
-    static const char *const lines[] = {
-        "For the Maker module's serial port: 8 data",
-        "bits, no parity, 1 stop bit. Turn on local",
-        "echo if the other device does not repeat",
-        "what you type.",
-    };
-    for (int i = 0; i < 4; i++)
-        ui_text_draw(&ui_font_small, 4, 100 + i * 12, lines[i], c);
+    ui_draw_text_para(&ui_font_small, ui_rect(4, 100, ui_fb_width() - 8, 60),
+                      "For the Maker module's serial port: 8 data bits, no parity, 1 stop bit. "
+                      "Turn on Local echo if the other device doesn't show what you type.",
+                      c, false);
 }
 
 static ui_form_t s_set_form = {

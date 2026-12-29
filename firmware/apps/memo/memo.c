@@ -544,8 +544,8 @@ static void follow_link(int at)
     }
     if (i < 0) {
         char msg[160];
-        snprintf(msg, sizeof(msg), tr("There is no memo called \u201c%s\u201d. Make one?"), name);
-        if (ui_alert(UI_ALERT_CONFIRM, "Memo Pad", msg, "Make|Cancel") != 0) {
+        snprintf(msg, sizeof(msg), tr("No memo named \u201c%s\u201d. Create it?"), name);
+        if (ui_alert(UI_ALERT_CONFIRM, "Memo Pad", msg, "Create|Cancel") != 0) {
             return;
         }
     } else if (priv_masked(memo_db_private(i)) && !priv_unlock()) {

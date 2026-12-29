@@ -308,7 +308,7 @@ static void add_finger(void)
     bool other = fprint_count() && fprint_other();
     if (other && ui_alert(UI_ALERT_WARNING, "Different Reader",
                           "Your saved fingerprints are in another reader. Adding one to this reader removes them from this device.",
-                          "Go On|Cancel") != 0) {
+                          "Continue|Cancel") != 0) {
         fp_redraw();
         return;
     }

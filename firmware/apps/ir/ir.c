@@ -408,9 +408,10 @@ static void learn_art(ui_widget_t *w)
     const ui_font_t *f = &ui_font_std;
     if (!s_have) {
         ui_text_draw(&ui_font_bold, 10, y, "Waiting for a button...", ink);
-        ui_text_draw(f, 10, y + 18, "Point your remote at the top of the", ink);
-        ui_text_draw(f, 10, y + 18 + f->line_height, "device, a hand's width away, and", ink);
-        ui_text_draw(f, 10, y + 18 + 2 * f->line_height, "press the button once.", ink);
+        ui_draw_text_para(f, ui_rect(10, y + 18, ui_fb_width() - 20, 3 * f->line_height),
+                          "Point your remote at the top of the device, a hand's width away, and "
+                          "press the button once.",
+                          ink, false);
         return;
     }
     char line[48];
@@ -421,8 +422,9 @@ static void learn_art(ui_widget_t *w)
         snprintf(line, sizeof(line), "%u timings (not NEC)", s_learned.count);
     }
     ui_text_draw(f, 10, y + 18, line, ink);
-    ui_text_draw(f, 10, y + 18 + f->line_height, "Name it and tap Save, or press", ink);
-    ui_text_draw(f, 10, y + 18 + 2 * f->line_height, "the button again to re-learn.", ink);
+    ui_draw_text_para(f, ui_rect(10, y + 18 + f->line_height, ui_fb_width() - 20, 2 * f->line_height),
+                      "Name it and tap Save, or press the button again to learn it again.", ink,
+                      false);
 }
 
 static void learn_open(void)

@@ -225,7 +225,7 @@ static void scan_done(void)
 /* ---- Pairing a keyboard ---------------------------------------------------------------- */
 
 enum { ID_P_CANCEL = 1 };
-static char s_p_text[3][48];
+static char s_p_text[200]; /* translated already */
 static char s_p_key[12]; /* the passkey, or "" */
 static ui_widget_t s_pw[] = {
     {ID_P_CANCEL, UI_BUTTON, 0, {6, 216, 52, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
@@ -238,20 +238,17 @@ static void pair_draw(ui_form_t *f)
 {
     (void)f;
     ui_color_t c = ui_role(UI_ROLE_TEXT);
-    for (int i = 0; i < 3; i++) {
-        ui_text_draw(&ui_font_std, 8, 30 + i * 14, s_p_text[i], c);
-    }
+    ui_draw_text_para(&ui_font_std, ui_rect(8, 30, ui_app_width() - 16, 62), s_p_text, c, false);
     if (s_p_key[0]) {
         int w = ui_text_width(&ui_font_large, s_p_key);
         ui_text_draw(&ui_font_large, (ui_app_width() - w) / 2, 100, s_p_key, c);
     }
 }
 
-static void pair_say(const char *a, const char *b, const char *c)
+/* fmt is translated here, then filled with the name (or "" when it takes none). */
+static void pair_say(const char *fmt, const char *name)
 {
-    snprintf(s_p_text[0], sizeof(s_p_text[0]), "%s", a);
-    snprintf(s_p_text[1], sizeof(s_p_text[1]), "%s", b);
-    snprintf(s_p_text[2], sizeof(s_p_text[2]), "%s", c);
+    snprintf(s_p_text, sizeof(s_p_text), tr(fmt), name ? name : "");
     ui_form_draw(&s_pform);
 }
 
@@ -259,13 +256,13 @@ static const char *pair_error(int rc)
 {
     switch (rc) {
     case HAL_BT_E_NOT_FOUND:
-        return "did not answer. Check that it is on and in pairing mode, then try again.";
+        return "%s didn't respond. Make sure it's on and in pairing mode, then try again.";
     case HAL_BT_E_AUTH:
-        return "refused to pair. If it asked for a number, check that it was typed right.";
+        return "%s refused to pair. If it asked for a number, check that it was typed correctly.";
     case HAL_BT_E_NOT_KBD:
-        return "is not a keyboard that this device can use.";
+        return "%s isn't a keyboard this device can use.";
     default:
-        return "could not be paired. Try again.";
+        return "Couldn't pair %s. Try again.";
     }
 }
 
@@ -287,11 +284,9 @@ static void pair(const hal_bt_dev_t *kb)
     s_pform.title = "Pair Keyboard";
     s_pform.track = -1;
     s_p_key[0] = '\0';
-    char line[48];
-    snprintf(line, sizeof(line), "Connecting to %.24s...", kb->name);
     /* No save-behind: the result is shown over this screen, then the Bluetooth screen is
      * repainted with the new state. */
-    pair_say(line, "", "");
+    pair_say("Connecting to %s...", kb->name);
     hal_bt_kbd_pair(kb);
 
     int result = HAL_BT_E_FAILED;
@@ -303,8 +298,7 @@ static void pair(const hal_bt_dev_t *kb)
         } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PASSKEY) {
             snprintf(s_p_key, sizeof(s_p_key), "%06lu",
                      (unsigned long)(hal_bt_passkey() % 1000000u));
-            snprintf(line, sizeof(line), "On %.24s, type this number,", kb->name);
-            pair_say(line, "then press Enter:", "");
+            pair_say("On %s, type this number, then press Enter:", kb->name);
         } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PAIRED) {
             result = e.ctl.value;
             done = true;
@@ -313,7 +307,7 @@ static void pair(const hal_bt_dev_t *kb)
             hal_bt_kbd_cancel(); /* HAL_BT_EV_PAIRED follows */
             cancelled = true;
             s_p_key[0] = '\0';
-            pair_say("Stopping...", "", "");
+            pair_say("Stopping...", NULL);
         }
     }
     evt_post_simple(EVT_REDRAW);
@@ -326,10 +320,10 @@ static void pair(const hal_bt_dev_t *kb)
         hal_bt_kbd_device(&got); /* its identity address, if it gave one */
         snprintf(got.name, sizeof(got.name), "%s", kb->name);
         bt_keyboard_paired(&got);
-        snprintf(msg, sizeof(msg), "%.24s is paired. You can type with it now.", kb->name);
+        snprintf(msg, sizeof(msg), tr("%s is paired. You can now type with it."), kb->name);
         ui_alert(UI_ALERT_INFO, "Pair Keyboard", msg, "OK");
     } else if (!cancelled) {
-        snprintf(msg, sizeof(msg), "%.24s %s", kb->name, pair_error(result));
+        snprintf(msg, sizeof(msg), tr(pair_error(result)), kb->name);
         ui_alert(UI_ALERT_ERROR, "Pair Keyboard", msg, "OK");
     }
 }
@@ -338,12 +332,12 @@ static void pair(const hal_bt_dev_t *kb)
 
 static void pair_audio(const hal_bt_dev_t *d)
 {
-    char msg[160], line[48];
+    char msg[160];
     s_pform.title = "Pair Headphones";
     s_pform.track = -1;
     s_p_key[0] = '\0';
-    snprintf(line, sizeof(line), "Connecting to %.24s...", d->name);
-    pair_say(line, "If it does not answer, put it in", "pairing mode and try again.");
+    pair_say("Connecting to %s...\nIf it doesn't respond, put it in pairing mode and try again.",
+             d->name);
     hal_bt_audio_pair(d);
     int result = HAL_BT_E_FAILED;
     bool done = false, cancelled = false;
@@ -367,11 +361,11 @@ static void pair_audio(const hal_bt_dev_t *d)
     }
     if (result == HAL_BT_OK) {
         aout_bt_paired(d);
-        snprintf(msg, sizeof(msg), "%.24s is paired. Sound plays on it while it is connected.",
+        snprintf(msg, sizeof(msg), tr("%s is paired. Sound plays on it while it's connected."),
                  d->name);
         ui_alert(UI_ALERT_INFO, "Pair Headphones", msg, "OK");
     } else {
-        snprintf(msg, sizeof(msg), "%.24s %s", d->name, pair_error(result));
+        snprintf(msg, sizeof(msg), tr(pair_error(result)), d->name);
         ui_alert(UI_ALERT_ERROR, "Pair Headphones", msg, "OK");
     }
 }
@@ -406,11 +400,11 @@ static void pair_phone(void)
     s_pform.title = "Pair Phone";
     s_pform.track = -1;
     s_p_key[0] = '\0';
-    char line[48];
-    snprintf(line, sizeof(line), "connect to \"%.24s\".", bt_name());
     /* No save-behind: the result is shown over this screen, then the Bluetooth screen is
      * repainted with the new state. */
-    pair_say("On the phone, open the Almanac app", "or the sync page in Chrome, then", line);
+    pair_say("On your phone, open the Almanac app or the sync page in Chrome, then connect to "
+             "\u201c%s\u201d.",
+             bt_name());
     hal_bt_phone_pair(true);
 
     int result = HAL_BT_E_FAILED;
@@ -422,7 +416,7 @@ static void pair_phone(void)
         } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PASSKEY) {
             snprintf(s_p_key, sizeof(s_p_key), "%06lu",
                      (unsigned long)(hal_bt_passkey() % 1000000u));
-            pair_say("Type this number on the phone", "when it asks:", "");
+            pair_say("Type this number on your phone when asked:", NULL);
         } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PHONE_PAIRED) {
             result = e.ctl.value;
             done = true;
@@ -445,7 +439,7 @@ static void pair_phone(void)
             snprintf(ph.name, sizeof(ph.name), "Phone");
         }
         bt_phone_paired(&ph);
-        snprintf(msg, sizeof(msg), "%.24s is paired. It can now sync and send notifications.",
+        snprintf(msg, sizeof(msg), tr("%s is paired. It can now sync and send notifications."),
                  ph.name);
         ui_alert(UI_ALERT_INFO, "Pair Phone", msg, "OK");
     } else if (result != 1) {

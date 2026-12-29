@@ -209,9 +209,8 @@ static void pos_draw(ui_widget_t *w)
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     if (!gps_present()) {
         ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y + 26, r.w, 16), "No GPS module", fg);
-        ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 46, r.w, 14),
-                              "Plug in the GPS module to see", fg);
-        ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 60, r.w, 14), "where you are.", fg);
+        ui_draw_text_para(&ui_font_std, ui_rect(r.x + 8, r.y + 46, r.w - 16, 42),
+                          "Plug in the GPS module to see where you are.", fg, true);
         return;
     }
     const nmea_fix_t *f = gps_fix();

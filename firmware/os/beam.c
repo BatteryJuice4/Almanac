@@ -225,11 +225,12 @@ static void list_note(ui_form_t *f)
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     int y = s_w[2].r.y + 6;
     if (s_list.count == 0 && !strcmp(s_status, "No Almanacs found.")) {
-        ui_text_draw(&ui_font_std, 12, y, "Check that the other Almanac is", c);
-        ui_text_draw(&ui_font_std, 12, y + 14, "nearby, with Bluetooth on.", c);
+        ui_draw_text_para(&ui_font_std, ui_rect(12, y, s_w[2].r.w - 16, 42),
+                          "Make sure the other Almanac is nearby, with Bluetooth on.", c, false);
     } else if (s_list.count == 0 && hal_bt_state() == HAL_BT_OFF) {
-        ui_text_draw(&ui_font_std, 12, y, "Bluetooth is off. Tap Bluetooth", c);
-        ui_text_draw(&ui_font_std, 12, y + 14, "On to find Almanacs farther away.", c);
+        ui_draw_text_para(&ui_font_std, ui_rect(12, y, s_w[2].r.w - 16, 42),
+                          "Bluetooth is off. Tap Turn On Bluetooth to find Almanacs farther away.", c,
+                          false);
     }
 }
 

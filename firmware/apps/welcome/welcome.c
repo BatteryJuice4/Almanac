@@ -48,7 +48,7 @@ static const char *const k_head[PAGES] = {"Welcome to Almanac", "Place and Time"
 static const char *const k_text[PAGES] = {
     "Answer a few questions to get started. You can change everything later in Settings.",
     "Choose a city near you so the clock adjusts for daylight saving time.",
-    "Write letters one at a time in the box below the screen: letters on the left, numbers on the right. Or tap abc for a keyboard.",
+    "Write one letter at a time in the box below the screen: letters on the left, numbers on the right. Or tap abc for a keyboard.",
     "Records marked Private can stay hidden until you enter the password. The device can also ask for it when turned on. You can skip this.",
     "House: your apps. Type a name to find one.\nMenu: the app's options and Help.\nMagnifier: search everything you've written.\n\nPress and hold an app icon or a list row for more options.",
 };

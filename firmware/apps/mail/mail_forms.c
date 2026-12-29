@@ -28,6 +28,7 @@
 #include "os/os.h"
 #include "os/tr.h"
 #include "os/tz.h"
+#include "ui/draw.h"
 
 #define TEXT_MAX   8192
 #define QUOTE_MAX  (32 * 1024)
@@ -116,9 +117,9 @@ static ui_widget_t s_details_w[] = {
 static void details_draw(ui_form_t *f)
 {
     (void)f;
-    ui_text_draw(&ui_font_small, 4, 80, "Bcc addresses get the message without",
-                 ui_role(UI_ROLE_TEXT));
-    ui_text_draw(&ui_font_small, 4, 92, "the others seeing them.", ui_role(UI_ROLE_TEXT));
+    ui_draw_text_para(&ui_font_small, ui_rect(4, 80, ui_fb_width() - 8, 36),
+                      "Bcc recipients get the message without the others seeing them.",
+                      ui_role(UI_ROLE_TEXT), false);
 }
 
 static ui_form_t s_details_form = {

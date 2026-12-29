@@ -210,7 +210,7 @@ static void open_row(int row)
         date_text(s_items[row].when, date, sizeof(date));
         snprintf(msg, sizeof(msg), tr("%s\n%s, deleted %s."), title_of(row),
                  trash_kind_name(s_items[row].kind), date);
-        int b = ui_alert(UI_ALERT_INFO, "Trash", msg, "Put Back|Delete|Cancel");
+        int b = ui_alert(UI_ALERT_INFO, "Trash", msg, "Restore|Delete|Cancel");
         if (b == 0) {
             put_back(row);
             return;

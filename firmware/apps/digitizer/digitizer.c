@@ -47,11 +47,10 @@ static void draw(void)
     ui_color_t t = ui_role(UI_ROLE_TEXT);
     int y = h * 30 / 100;
     ui_draw_text_centered(&ui_font_bold, ui_rect(0, y, w, 16), "Digitizer", t);
-    ui_draw_text_centered(&ui_font_std, ui_rect(0, y + 20, w, 16),
-                          s_retry ? "That didn't work. Try again:" : "Tap the center of the",
-                          t);
-    ui_draw_text_centered(&ui_font_std, ui_rect(0, y + 36, w, 16),
-                          s_retry ? "tap each target's center." : "target with the stylus.", t);
+    ui_draw_text_para(&ui_font_std, ui_rect(8, y + 22, w - 16, 32),
+                      s_retry ? "That didn't work. Try again: tap the center of each target."
+                              : "Tap the center of the target with the stylus.",
+                      t, true);
     static const char *const steps[] = {"Target 1 of 3", "Target 2 of 3", "Target 3 of 3"};
     ui_draw_text_centered(&ui_font_small, ui_rect(0, y + 58, w, 11), steps[s_step], t);
     if (!s_first) {

@@ -197,12 +197,10 @@ static void list_draw(ui_form_t *f)
     bool card = hal_fs_mounted("/sd");
     ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER),
                           card ? "No photos yet." : "No SD card.", fg);
-    ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                          card ? "Take some with Camera, or copy" : "Insert an SD card to see photos.", fg);
-    if (card) {
-        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              "pictures to PDA/photos on the card.", fg);
-    }
+    ui_draw_text_para(&ui_font_small, ui_anchor_rect(ui_rect(8, 110, 224, 36), UI_A_WIDE | UI_A_VCENTER),
+                      card ? "Take some with Camera, or copy pictures to PDA/photos on the SD card."
+                           : "Insert an SD card to see photos.",
+                      fg, true);
 }
 
 static void show_list(void)
