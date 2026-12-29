@@ -99,7 +99,7 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
             snprintf(ask, sizeof(ask), tr("Delete the template \"%s\"?"), m->name[row]);
             if (ui_alert(UI_ALERT_CONFIRM, "Delete Template", ask, "OK|Cancel") == 0 &&
                 hal_fs_remove(path) < 0) {
-                ui_alert(UI_ALERT_ERROR, "Templates", "It could not be deleted.", "OK");
+                ui_alert(UI_ALERT_ERROR, "Templates", "Couldn't delete it.", "OK");
             }
             return false;
         }

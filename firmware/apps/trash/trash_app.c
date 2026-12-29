@@ -52,7 +52,7 @@ static ui_widget_t s_w[] = {
      UI_A_BOTTOM | UI_A_WIDE},
 };
 
-static const ui_menu_item_t s_menu_items[] = {{CMD_ALL_BACK, "Put Back All...", 'B'},
+static const ui_menu_item_t s_menu_items[] = {{CMD_ALL_BACK, "Restore All...", 'B'},
                                               {CMD_EMPTY, "Empty Trash...", 'E'}};
 static const ui_menu_t s_menus[] = {{"Trash", s_menu_items, 2}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
@@ -127,7 +127,7 @@ static void list_draw(ui_form_t *f)
                               "Trash is empty.", ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small,
                               ui_anchor_rect(ui_rect(0, 112, 240, 12), UI_A_WIDE | UI_A_VCENTER),
-                              "Deleted records stay here for 30 days.", ui_role(UI_ROLE_TEXT));
+                              "Deleted items are kept here for 30 days.", ui_role(UI_ROLE_TEXT));
     }
 }
 
@@ -193,7 +193,7 @@ static void put_back(int row)
 static void delete_one(int row)
 {
     if (trash_delete(&s_items[row]) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Trash", "It could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Trash", "Couldn't delete it.", "OK");
     }
     load();
     show();
@@ -226,12 +226,12 @@ static void open_row(int row)
 
 static void all_back(void)
 {
-    if (s_n == 0 || ui_alert(UI_ALERT_CONFIRM, "Put Back All",
-                             "Put everything in this list back where it was?", "OK|Cancel") != 0) {
+    if (s_n == 0 || ui_alert(UI_ALERT_CONFIRM, "Restore All",
+                             "Restore everything in this list?", "OK|Cancel") != 0) {
         return;
     }
     int bad = 0, i = 0;
-    ui_progress_open("Trash", "Putting back...");
+    ui_progress_open("Trash", "Restoring...");
     for (i = 0; i < s_n; i++) {
         if (!ui_progress_set(i * 100 / s_n, NULL)) {
             break;
@@ -241,7 +241,7 @@ static void all_back(void)
     ui_progress_close();
     if (bad) {
         char msg[96];
-        snprintf(msg, sizeof(msg), tr("%d of %d could not be put back. They are still in Trash."), bad, i);
+        snprintf(msg, sizeof(msg), tr("%d of %d couldn't be restored and are still in Trash."), bad, i);
         ui_alert(UI_ALERT_ERROR, "Trash", msg, "OK");
     }
     load();
@@ -251,7 +251,7 @@ static void all_back(void)
 static void empty(void)
 {
     if (s_n == 0 || ui_alert(UI_ALERT_WARNING, "Empty Trash",
-                             "Delete everything in this list for good? This can't be undone.",
+                             "Permanently delete everything in this list? This can't be undone.",
                              "Delete|Cancel") != 0) {
         return;
     }

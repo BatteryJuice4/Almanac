@@ -187,7 +187,7 @@ bool xs_connect(const xf_site_t *site, char *why, int cap)
         s->site.port = 22;
     s->h = hal_net_open(s->site.host, s->site.port, 0);
     if (s->h < 0) {
-        snprintf(why, (size_t)cap, tr("Could not connect: %s"), tr(mail_net_error_text(s->h)));
+        snprintf(why, (size_t)cap, tr("Couldn't connect: %s"), tr(mail_net_error_text(s->h)));
         s->h = -1;
         return false;
     }
@@ -287,12 +287,12 @@ static int sftp_rc(int rc, char *msg, int cap)
 {
     if (rc == LIBSSH2_ERROR_SFTP_PROTOCOL && s->sftp) {
         unsigned long fx = libssh2_sftp_last_error(s->sftp);
-        const char *w = fx == LIBSSH2_FX_NO_SUCH_FILE              ? "It is not there."
-                        : fx == LIBSSH2_FX_PERMISSION_DENIED       ? "Not allowed on the computer."
-                        : fx == LIBSSH2_FX_FILE_ALREADY_EXISTS     ? "That name is in use."
+        const char *w = fx == LIBSSH2_FX_NO_SUCH_FILE              ? "Not found."
+                        : fx == LIBSSH2_FX_PERMISSION_DENIED       ? "Permission denied on the computer."
+                        : fx == LIBSSH2_FX_FILE_ALREADY_EXISTS     ? "That name is already taken."
                         : fx == LIBSSH2_FX_NO_SPACE_ON_FILESYSTEM  ? "The computer's disk is full."
-                        : fx == LIBSSH2_FX_DIR_NOT_EMPTY           ? "The folder is not empty."
-                                                                   : "The computer refused.";
+                        : fx == LIBSSH2_FX_DIR_NOT_EMPTY           ? "The folder isn't empty."
+                                                                   : "The computer refused the request.";
         snprintf(msg, (size_t)cap, "%s", w);
         return RC_FX(fx);
     }
@@ -313,9 +313,9 @@ static const char *fs_words(int rc)
 {
     switch (rc) {
     case HAL_FS_ENOSPC: return "The SD card is full.";
-    case HAL_FS_ENOVOL: return "There is no card.";
-    case HAL_FS_ENOENT: return "It is not on the card.";
-    default: return "The card could not be written.";
+    case HAL_FS_ENOVOL: return "No SD card.";
+    case HAL_FS_ENOENT: return "Not found on the SD card.";
+    default: return "Can't write to the SD card.";
     }
 }
 
@@ -456,7 +456,7 @@ static int job_step(void)
                 hal_fs_remove(s->b); /* replacing it (the user said so) */
                 if (hal_fs_rename(part, s->b) < 0) {
                     s->rc = -1;
-                    snprintf(s->msg, sizeof(s->msg), "%s", "The file could not be named.");
+                    snprintf(s->msg, sizeof(s->msg), "%s", "Couldn't rename the file.");
                 }
             }
             if (s->rc != 0)
@@ -503,7 +503,7 @@ static int job_step(void)
                 int n = hal_fs_read(s->fd, s->buf, CHUNK);
                 if (n < 0) {
                     s->rc = -1;
-                    snprintf(s->msg, sizeof(s->msg), "%s", "The card could not be read.");
+                    snprintf(s->msg, sizeof(s->msg), "%s", "Couldn't read the SD card.");
                     s->js = JS_CLOSE;
                     return 0;
                 }
@@ -588,7 +588,7 @@ static int step(void)
             return last_errno();
         }
         if (!next_auth()) {
-            fail("The computer offers no way to log in that the Almanac has.");
+            fail("The computer doesn't support any sign-in method this Almanac can use.");
             return -1;
         }
         return 0;
@@ -617,7 +617,7 @@ static int step(void)
         }
         if (!next_auth()) {
             fail(s->state == ST_AUTH_KEY && missing ? "The key is missing."
-                                                    : "Could not log in: wrong user name or password.");
+                                                    : "Login failed. Wrong user name or password.");
             return -1;
         }
         return 0;
@@ -628,7 +628,7 @@ static int step(void)
             rc = last_errno();
             if (rc == LIBSSH2_ERROR_EAGAIN)
                 return rc;
-            fail("The computer has no SFTP (its SSH server's sftp subsystem is off).");
+            fail("SFTP isn't enabled on the computer's SSH server.");
             return -1;
         }
         s->state = ST_READY;
@@ -647,7 +647,7 @@ static void keepalive(void)
     if (!s->sess || s->state != ST_READY)
         return;
     if (hal_time_ms() - ssh_heard() > DEAD_MS) {
-        fail("The computer stopped answering.");
+        fail("The computer stopped responding.");
         return;
     }
     if (s->job != XJ_NONE)
@@ -693,13 +693,13 @@ void xs_event(const evt_t *e)
     case HAL_NET_EV_OPEN:
         if (e->ctl.value != HAL_NET_OK) {
             char t[100];
-            snprintf(t, sizeof(t), tr("Could not connect: %s"), tr(mail_net_error_text(e->ctl.value)));
+            snprintf(t, sizeof(t), tr("Couldn't connect: %s"), tr(mail_net_error_text(e->ctl.value)));
             fail(t);
             return;
         }
         s->sess = ssh_session_new(s->h);
         if (!s->sess) {
-            fail("SSH could not start (out of memory).");
+            fail("Couldn't start SSH (out of memory).");
             return;
         }
         s->state = ST_HANDSHAKE;
@@ -729,7 +729,7 @@ void xs_answer(const char *answer)
     int kind = s->q;
     s->q = XQ_NONE;
     if (!answer) {
-        fail(kind == XQ_TRUST || kind == XQ_CHANGED ? "The computer's key was not trusted." : "Cancelled.");
+        fail(kind == XQ_TRUST || kind == XQ_CHANGED ? "The host key wasn't trusted." : "Cancelled.");
         return;
     }
     switch (kind) {
@@ -813,7 +813,7 @@ bool xs_start(void)
 bool xs_connect(const xf_site_t *site, char *why, int cap)
 {
     (void)site;
-    snprintf(why, (size_t)cap, "%s", "SSH is not in this build.");
+    snprintf(why, (size_t)cap, "%s", "SSH isn't available in this build.");
     return false;
 }
 void xs_close(void)

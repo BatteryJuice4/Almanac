@@ -207,10 +207,10 @@ static void dial_draw(ui_widget_t *w)
     ui_fb_rect(r.x, r.y, r.w, r.h, frame);
     int x = r.x + 6, wmax = r.w - 12;
     if (!radio_there()) {
-        ui_text_draw_trunc(&ui_font_bold, x, r.y + 12, tr("No radio receiver."), wmax, ink);
+        ui_text_draw_trunc(&ui_font_bold, x, r.y + 12, tr("No radio available."), wmax, ink);
         const char *hint = part_module_hint(PDA_FEAT_RADIO);
         char b[64];
-        snprintf(b, sizeof(b), tr("Plug in %s."), hint ? tr(hint) : "");
+        snprintf(b, sizeof(b), tr("Connect %s."), hint ? tr(hint) : "");
         ui_text_draw_trunc(&ui_font_std, x, r.y + 30, b, wmax, ink);
         return;
     }
@@ -312,7 +312,7 @@ static void redraw(void)
 static void play_band(int band)
 {
     if (!radio_play(band, 0, "")) {
-        ui_alert(UI_ALERT_INFO, "Radio", "The radio could not start.", "OK");
+        ui_alert(UI_ALERT_INFO, "Radio", "Couldn't start the radio.", "OK");
     }
 }
 
@@ -331,14 +331,14 @@ static void save_preset(void)
     snprintf(name, sizeof(name), "%s", st.name);
     int i = radio_preset_find(st.band, st.khz);
     if (i >= 0) {
-        ui_toast("It is a preset already.", NULL, 0);
+        ui_toast("Already saved as a preset.", NULL, 0);
         return;
     }
     if (radio_preset_add(st.band, st.khz, name) < 0) {
         ui_alert(UI_ALERT_ERROR, "Radio",
                  radio_preset_count() >= RADIO_PRESETS_MAX
-                     ? "The list of presets is full."
-                     : "The presets could not be saved on the card.",
+                     ? "Preset list is full."
+                     : "Couldn't save presets to the SD card.",
                  "OK");
         return;
     }
@@ -381,7 +381,7 @@ static void sleep_timer(void)
     int c = ui_choose("Sleep Timer", tr_items, 6, 0);
     if (c >= 0) {
         if (c > 0 && !radio_playing()) {
-            ui_alert(UI_ALERT_INFO, "Sleep Timer", "The radio is not playing.", "OK");
+            ui_alert(UI_ALERT_INFO, "Sleep Timer", "The radio isn't playing.", "OK");
             return;
         }
         radio_sleep_after(mins[c]);
@@ -551,7 +551,7 @@ static void rd_handle(const evt_t *e)
     if (e->type == EVT_LST_SELECT && e->ctl.id == ID_LIST) {
         radio_preset_t p;
         if (radio_preset_get(e->ctl.value, &p) && !radio_play(p.band, p.khz, "")) {
-            ui_alert(UI_ALERT_INFO, "Radio", "This preset is outside the region's band.", "OK");
+            ui_alert(UI_ALERT_INFO, "Radio", "This preset is outside your region's band.", "OK");
         }
         redraw();
         return;
@@ -585,7 +585,7 @@ static void rd_handle(const evt_t *e)
         case CMD_DELETE: {
             int i = current_preset();
             if (i < 0) {
-                ui_alert(UI_ALERT_INFO, "Radio", "This station is not a preset.", "OK");
+                ui_alert(UI_ALERT_INFO, "Radio", "This station isn't a preset.", "OK");
             } else if (e->ctl.id == CMD_RENAME) {
                 rename_preset(i);
             } else {

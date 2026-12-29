@@ -79,7 +79,7 @@ static void photo_end(bool ok, const char *why)
         return;
     }
     if (ok)
-        why = "The card could not be written.";
+        why = "Can't write to the SD card.";
     else
         fs_writer_abort(&s->w);
     snprintf(s->error, sizeof(s->error), "%s", why);
@@ -160,7 +160,7 @@ bool camera_capture(const char *path, int w, int h, int quality)
         return false;
     snprintf(s->path, sizeof(s->path), "%s", path);
     if (fs_writer_open(&s->w, path) < 0) {
-        snprintf(s->error, sizeof(s->error), "The card could not be written.");
+        snprintf(s->error, sizeof(s->error), "Can't write to the SD card.");
         return false;
     }
     s->photo = true;

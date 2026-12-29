@@ -92,7 +92,7 @@ void tnet_connect(const term_host_t *h)
     }
     s_h = hal_net_open(h->host, h->port, 0);
     if (s_h < 0) {
-        snprintf(t, sizeof(t), "Could not connect: %s", mail_net_error_text(s_h));
+        snprintf(t, sizeof(t), "Couldn't connect: %s", mail_net_error_text(s_h));
         s_h = -1;
         tnet_end(t);
         return;
@@ -135,7 +135,7 @@ void tnet_event(const evt_t *e)
     switch (HAL_NET_EV(e->ctl.id)) {
     case HAL_NET_EV_OPEN:
         if (e->ctl.value != HAL_NET_OK) {
-            snprintf(t, sizeof(t), "Could not connect: %s", mail_net_error_text(e->ctl.value));
+            snprintf(t, sizeof(t), "Couldn't connect: %s", mail_net_error_text(e->ctl.value));
             tnet_end(t);
             return;
         }

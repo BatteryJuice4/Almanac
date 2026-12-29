@@ -364,7 +364,7 @@ static void fill(const char *keep)
         hint = s->nsites ? tr("Choose a computer above and tap Connect. It needs an SSH server with SFTP (built into Linux and macOS; on Windows, install OpenSSH Server).")
                          : tr("Add a computer with New Site... in the menu above. It needs an SSH server with SFTP (built into Linux and macOS; on Windows, install OpenSSH Server).");
     else if (queue && !n)
-        hint = tr("Nothing is being sent. Upload and Download put files here.");
+        hint = tr("No transfers. Files you upload or download appear here.");
     ui_widget_t *hw = ui_form_get(&s_form, ID_HINT);
     hw->text = hint ? hint : "";
     ui_form_show(&s_form, ID_HINT, hint != NULL);
@@ -517,7 +517,7 @@ static bool may_replace_local(const char *path)
     if (s->replace_all || hal_fs_stat(path, &st) < 0)
         return true;
     char msg[160];
-    snprintf(msg, sizeof(msg), tr("%s is already on the card. Replace it?"), base_name(path));
+    snprintf(msg, sizeof(msg), tr("%s already exists on the SD card. Replace it?"), base_name(path));
     int b = ui_alert(UI_ALERT_CONFIRM, tr("Download"), msg, tr("Replace|All|Skip"));
     ui_form_draw(&s_form);
     if (b == 1)
@@ -615,7 +615,7 @@ static void queue_done(int rc, const char *msg, int count)
         int r = hal_fs_mkdir(q->local);
         if (r < 0 && r != HAL_FS_EEXIST) {
             q->state = QS_FAIL;
-            snprintf(q->why, sizeof(q->why), "%s", tr("The card could not be written."));
+            snprintf(q->why, sizeof(q->why), "%s", tr("Can't write to the SD card."));
             return;
         }
         xq_t *items = os_app_alloc_raw(sizeof(xq_t) * 32);
@@ -746,7 +746,7 @@ static void ask_questions(void)
         switch (q) {
         case XQ_TRUST:
         case XQ_CHANGED:
-            ok = ui_alert(q == XQ_CHANGED ? UI_ALERT_WARNING : UI_ALERT_CONFIRM, tr("Computer's Key"), text,
+            ok = ui_alert(q == XQ_CHANGED ? UI_ALERT_WARNING : UI_ALERT_CONFIRM, tr("Host Key"), text,
                           tr("Trust|Cancel")) == 0;
             xs_answer(ok ? "yes" : NULL);
             break;
@@ -828,11 +828,11 @@ static void after_session(void)
 static void connect(void)
 {
     if (!xs_available()) {
-        problem("SFTP", tr("SSH is not in this build."));
+        problem("SFTP", tr("SSH isn't available in this build."));
         return;
     }
     if (s->site < 0) {
-        problem("SFTP", tr("Add a computer first: New Site..."));
+        problem("SFTP", tr("Add a computer first with New Site..."));
         return;
     }
     char why[120];
@@ -850,7 +850,7 @@ static void connect(void)
 static void disconnect(void)
 {
     if (waiting()) {
-        if (ui_alert(UI_ALERT_CONFIRM, tr("Disconnect"), tr("Files are still being sent. Disconnect?"),
+        if (ui_alert(UI_ALERT_CONFIRM, tr("Disconnect"), tr("Transfers are still in progress. Disconnect?"),
                      tr("Disconnect|Cancel")) != 0) {
             ui_form_draw(&s_form);
             return;
@@ -875,7 +875,7 @@ static void send_chosen(void)
         return;
     }
     if (!s->pc_listed) {
-        problem("SFTP", tr("The computer's folder is still being read."));
+        problem("SFTP", tr("Still loading the computer's folder."));
         return;
     }
     xq_t it = {.state = QS_WAIT, .size = c->size};
@@ -889,7 +889,7 @@ static void send_chosen(void)
         for (int i = 0; i < s->npc && !c->dir; i++) {
             if (!strcmp(s->pc[i].name, c->name)) {
                 char msg[160];
-                snprintf(msg, sizeof(msg), tr("%s is already on the computer. Replace it?"), c->name);
+                snprintf(msg, sizeof(msg), tr("%s already exists on the computer. Replace it?"), c->name);
                 int b = ui_alert(UI_ALERT_CONFIRM, tr("Upload"), msg, tr("Replace|Cancel"));
                 ui_form_draw(&s_form);
                 if (b != 0)
@@ -920,7 +920,7 @@ static void send_chosen(void)
     }
     s->q[s->nq++] = it;
     char t[80];
-    snprintf(t, sizeof(t), tr(s_tab == TAB_CARD ? "Sending %s to the computer." : "Bringing %s to the card."),
+    snprintf(t, sizeof(t), tr(s_tab == TAB_CARD ? "Uploading %s." : "Downloading %s."),
              c->name);
     ui_toast(t, NULL, 1500);
     run_next();
@@ -961,13 +961,13 @@ static void new_folder(void)
         return;
     }
     if (!name_ok(name)) {
-        problem(tr("New Folder"), tr("That name cannot be used."));
+        problem(tr("New Folder"), tr("That name isn't allowed."));
         return;
     }
     if (s_tab == TAB_CARD) {
         char p[HAL_FS_PATH_MAX];
         if (!join(p, sizeof(p), s_card_cwd, name) || hal_fs_mkdir(p) < 0) {
-            problem(tr("New Folder"), tr("The folder could not be made."));
+            problem(tr("New Folder"), tr("Couldn't create the folder."));
             return;
         }
         show(name);
@@ -983,7 +983,7 @@ static void rename_chosen(void)
 {
     const xf_ent_t *c = chosen();
     if (!c || s_tab != TAB_PC) {
-        problem(tr("Rename"), tr("Rename works on the computer's files; the card's are renamed in Files."));
+        problem(tr("Rename"), tr("Rename works only on the computer's files. Rename SD card files in Files."));
         return;
     }
     char name[HAL_FS_NAME_MAX];
@@ -993,7 +993,7 @@ static void rename_chosen(void)
         return;
     }
     if (!name_ok(name)) {
-        problem(tr("Rename"), tr("That name cannot be used."));
+        problem(tr("Rename"), tr("That name isn't allowed."));
         return;
     }
     char from[XF_PATH_MAX], to[XF_PATH_MAX];
@@ -1006,13 +1006,13 @@ static void delete_chosen(void)
 {
     const xf_ent_t *c = chosen();
     if (!c || s_tab != TAB_PC) {
-        problem(tr("Delete"), tr("Delete works on the computer's files; the card's are deleted in Files."));
+        problem(tr("Delete"), tr("Delete works only on the computer's files. Delete SD card files in Files."));
         return;
     }
     char msg[160];
     snprintf(msg, sizeof(msg),
              c->dir ? tr("Delete the folder %s from the computer? Only an empty folder can be deleted.")
-                    : tr("Delete %s from the computer? It cannot be undone."),
+                    : tr("Delete %s from the computer? This can't be undone."),
              c->name);
     if (ui_alert(UI_ALERT_WARNING, tr("Delete"), msg, tr("Delete|Cancel")) == 0) {
         char p[XF_PATH_MAX];
@@ -1283,7 +1283,7 @@ static void edit_ok(void)
     int at = s->edit_i;
     if (at < 0) {
         if (s->nsites >= XF_SITES_MAX) {
-            ui_alert(UI_ALERT_INFO, tr("Site"), tr("There are as many sites as there can be."), "OK");
+            ui_alert(UI_ALERT_INFO, tr("Site"), tr("Site limit reached."), "OK");
             ui_form_draw(&s_edit_form);
             return;
         }
@@ -1292,7 +1292,7 @@ static void edit_ok(void)
     s->sites[at] = h;
     s->site = at;
     if (xsites_save(s->sites, s->nsites) < 0)
-        ui_alert(UI_ALERT_ERROR, tr("Site"), tr("The site could not be saved."), "OK");
+        ui_alert(UI_ALERT_ERROR, tr("Site"), tr("Couldn't save the site."), "OK");
     edit_close();
 }
 
