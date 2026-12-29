@@ -76,6 +76,16 @@ check flip_settings_$THEME
 key volup
 wait 50
 check flip_volume_$THEME
+key right                       # while it shows: the next volume, every one shown
+key down                        # its level, lower
+wait 50
+check flip_volkeys_$THEME       # Alarms marked, 80
+key volup                       # the side keys: the volume marked
+wait 50
+check flip_volkeys2_$THEME      # Alarms 90
+key back                        # closes it, nothing else
+wait 50
+check flip_volclosed_$THEME
 # the pointer: * held; OK is the pen
 app datebook
 key star down

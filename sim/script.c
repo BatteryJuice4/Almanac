@@ -1666,6 +1666,25 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "setting") == 0 && argc == 4 && strcmp(argv[2], "is") == 0) {
+        /* setting KEY is VALUE: a system setting holds that (a whole number, or a text) */
+        char *end;
+        long num = strtol(argv[3], &end, 10);
+        if (*argv[3] && !*end) {
+            int32_t v = cfg_get_int(argv[1], INT32_MIN);
+            if (v != (int32_t)num) {
+                char msg[160];
+                snprintf(msg, sizeof(msg), "%s is %ld, not %s", argv[1], (long)v, argv[3]);
+                fail("setting %s", msg);
+            }
+        } else if (strcmp(cfg_get_str(argv[1], ""), argv[3]) != 0) {
+            char msg[200];
+            snprintf(msg, sizeof(msg), "%s is '%s', not '%s'", argv[1], cfg_get_str(argv[1], ""),
+                     argv[3]);
+            fail("setting %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "setting") == 0 && argc == 3) {
         /* A system setting, as Settings would save it (a whole number as a number); the
          * silkscreen is drawn again (its writing area follows "lang"). */

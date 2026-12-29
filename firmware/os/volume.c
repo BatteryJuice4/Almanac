@@ -3,6 +3,9 @@
  */
 #include "os/volume.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include "hal.h"
 #include "os/aout.h"
 #include "os/call.h"
@@ -107,11 +110,81 @@ bool vol_key(uint16_t code, bool show)
     if (code != KEY_VOL_UP && code != KEY_VOL_DOWN) {
         return false;
     }
-    vol_kind_t k = vol_active();
+    vol_kind_t k = volbar_shown() ? volbar_marked() : vol_active(); /* the bar's, while it shows */
     int v = vol_step(k, code == KEY_VOL_UP ? 1 : -1);
     LOG_I(TAG, "%s: %d", vol_name(k), v);
     if (show) {
         volbar_show(k);
     }
     return true;
+}
+
+/* ---- Each output's media volume ---- */
+
+#define FIRST_EARS 40 /* headphones and earbuds the first time, at most */
+
+static void bt_key(const uint8_t a[6], char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "vol.out.bt%02x%02x%02x%02x%02x%02x", a[0], a[1], a[2], a[3], a[4],
+             a[5]);
+}
+
+/* The setting that keeps the output's media volume; "" for none. */
+static void out_key(int kind, char *out, int cap)
+{
+    hal_bt_dev_t d;
+    out[0] = '\0';
+    switch (kind) {
+    case AOUT_SPEAKER:
+        snprintf(out, (size_t)cap, "vol.out.speaker");
+        break;
+    case AOUT_HEADPHONES:
+        snprintf(out, (size_t)cap, "vol.out.jack");
+        break;
+    case AOUT_MODULE:
+        snprintf(out, (size_t)cap, "vol.out.module");
+        break;
+    case AOUT_BLUETOOTH:
+        if (aout_bt_list(&d, 1) == 1) { /* the first is the one connected */
+            bt_key(d.addr, out, cap);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void vol_output_changed(void)
+{
+    int kind = aout_current();
+    char now[40], was[40];
+    out_key(kind, now, sizeof(now));
+    snprintf(was, sizeof(was), "%s", cfg_get_str("vol.out", ""));
+    if (!now[0] || !strcmp(now, was)) {
+        return;
+    }
+    int cur = vol_get(VOL_MEDIA);
+    if (was[0]) {
+        cfg_set_int(was, cur); /* the one left keeps its level */
+    }
+    int v = (int)cfg_get_int(now, -1);
+    if (v < 0) { /* the first time */
+        bool ears = kind == AOUT_HEADPHONES || kind == AOUT_BLUETOOTH;
+        v = ears && cur > FIRST_EARS ? FIRST_EARS : cur;
+    }
+    cfg_set_str("vol.out", now);
+    if (v != cur) {
+        cfg_set_int(k_key[VOL_MEDIA], clamp(v));
+        media_volume_changed();
+        radio_volume_changed();
+    }
+    LOG_I(TAG, "media on %s: %d", now + 8, vol_get(VOL_MEDIA));
+    cfg_save();
+}
+
+void vol_output_forget(const uint8_t addr[6])
+{
+    char k[40];
+    bt_key(addr, k, sizeof(k));
+    cfg_forget(k);
 }

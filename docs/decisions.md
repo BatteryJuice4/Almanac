@@ -5030,3 +5030,10 @@ on Android. Choices (user): with nothing playing the buttons change **notificati
 volume, **alarms**; **each volume at 0 mutes only its own alerts** (they vibrate); the bar can be
 **dragged, and its icon shows every volume**. While a call comes in the buttons set the ring
 volume (they silenced it before). `os/volume.h`, `ui/volbar.h`, `docs/alert-sounds.md`.
+
+## 2026-12-29: The phone's keys on the volume bar; a media volume for each output (user)
+
+While the bar shows, a phone's **Left/Right choose the volume and Up/Down set it** (Back
+closes it). Each output **remembers only its media volume** (as Android), **each Bluetooth
+device its own** (by address), and **headphones and earbuds start at 40** the first time to
+protect hearing; the speaker and the module keep the current level.

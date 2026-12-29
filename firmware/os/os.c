@@ -977,7 +977,7 @@ bool os_sys_handle(const evt_t *e)
         return true; /* a macro's turn, or a tap that stopped one */
     }
     volbar_tick(); /* the volume bar's time is up: what was under it comes back */
-    if (volbar_pen(e)) {
+    if (volbar_pen(e) || (phone() && volbar_key(e))) {
         return true; /* on the volume bar, or the tap that closed it (ui/volbar.h) */
     }
     snd_handle(e); /* the first tap silences an alarm */

@@ -1,0 +1,57 @@
+# themes: both
+# Each output's media volume (os/volume.h, 2026-12-29): plugging headphones in or connecting
+# Bluetooth earbuds brings back the media volume they had last; going back to the speaker
+# brings back its own. The first time, headphones and earbuds start at 40 at most.
+part builtin speaker
+reboot
+wait 100
+settime 2026-12-29T09:00
+setting vol.out is vol.out.speaker  # voice.volume (70 at first) is the speaker's
+jack in                         # headphones, the first time: 40
+wait 50
+aout is headphones
+setting voice.volume is 40
+setting vol.out.speaker is 70
+setting voice.volume 25         # set lower in the headphones
+jack out                        # the speaker's own again
+wait 50
+aout is speaker
+setting voice.volume is 70
+setting vol.out.jack is 25
+jack in
+wait 50
+setting voice.volume is 25
+app sounds
+wait 50
+tap 150 184                     # Volumes... (beside the output): media 25
+wait 50
+check outvol_panel_$THEME
+wait 5500
+jack out
+wait 50
+setting voice.volume is 70
+
+# Bluetooth earbuds: their own, by their address.
+app bluetooth
+wait 50
+tap 99 28                       # On
+wait 50
+tap 72 224                      # Look
+wait 50
+tap 229 206                     # the list's down arrow
+wait 50
+tap 60 185                      # Sam's Earbuds
+wait 50
+tap 30 220                      # OK
+wait 50
+aout is bluetooth
+setting voice.volume is 40      # the first time
+setting voice.volume 55
+btaudio away                    # back to the speaker
+wait 50
+aout is speaker
+setting voice.volume is 70
+btaudio near                    # the earbuds again: their 55
+wait 50
+aout is bluetooth
+setting voice.volume is 55

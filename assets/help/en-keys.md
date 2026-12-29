@@ -269,8 +269,10 @@ How the device works and looks.
   in or connected is used; choose its name to pick another.
 - **Volumes:** the side keys change the volume that matters at the moment: a call's during
   a call, the ring while one comes in, the alarm's while it rings, media while something
-  plays, otherwise notifications. A bar beside the keys shows it. One at 0 makes its alerts
-  only vibrate.
+  plays, otherwise notifications. A bar beside the keys shows it: **Left** and **Right**
+  choose another volume, **Up** and **Down** set it, **Back** closes it. One at 0 makes its
+  alerts only vibrate. The speaker, headphones and each Bluetooth device keep their own
+  media volume.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then choose one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
 - **Parts** lists what the device can do and where each thing comes from. With **Open a module's

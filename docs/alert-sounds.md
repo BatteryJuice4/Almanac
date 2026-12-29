@@ -111,7 +111,14 @@ Recordings play on the output in use: the speaker, or headphones when they are p
   (they no longer stop it), media while something plays (music, the radio, an app's sound),
   else notifications. The volume bar (`ui/volbar.h`) shows it at the right, beside the
   buttons: drag it, tap its icon for every volume; it goes 2 s after the last press or touch
-  (5 s opened from Settings ▸ Sounds ▸ Volumes...).
+  (5 s opened from Settings ▸ Sounds ▸ Volumes...). While it shows, a phone's Left and Right
+  choose the volume (every one showing), Up and Down set it, Back closes it, and the side keys
+  change the one marked.
+- **Each output keeps its own media volume** (user, 2026-12-29): the speaker, the jack, the
+  audio module and each Bluetooth device by its address (`vol.out.*`; `vol.out` names whose
+  `voice.volume` is). When the output changes, the one left keeps its level and the one now in
+  use gets its own back; the first time, headphones and Bluetooth start at 40 at most. A
+  forgotten Bluetooth device's level goes with it. Alert volumes stay one for all.
 - **The schedule** shows the crossed-out bell while it has Do Not Disturb on (the launcher's
   bell too); turning it off then keeps it off until the schedule ends (`sound.quiet_skip`).
 - "Vibrate only" (from a spec, Do Not Disturb or muted) vibrates even with Settings ▸ Sounds at

@@ -342,3 +342,38 @@ void volbar_tick(void)
         volbar_hide();
     }
 }
+
+vol_kind_t volbar_marked(void)
+{
+    return s_shown && s_mark < s_n ? s_kinds[s_mark] : vol_active();
+}
+
+bool volbar_key(const evt_t *e)
+{
+    if (!s_shown || (e->type != EVT_KEY_DOWN && e->type != EVT_CHAR)) {
+        return false;
+    }
+    uint16_t c = e->type == EVT_KEY_DOWN ? e->key.code : 0;
+    if (c == KEY_VOL_UP || c == KEY_VOL_DOWN) {
+        return false; /* the OS's: the marked volume a step */
+    }
+    if (c == KEY_LEFT || c == KEY_RIGHT) {
+        vol_kind_t k = s_kinds[s_mark];
+        if (!s_all) {
+            open_bar(k, true, VOLBAR_MS); /* every volume, this one marked */
+        }
+        int m = s_mark + (c == KEY_RIGHT ? 1 : -1);
+        s_mark = m < 0 ? 0 : m >= s_n ? s_n - 1 : m;
+        paint();
+        s_until = hal_time_ms() + VOLBAR_MS;
+        return true;
+    }
+    if (c == KEY_UP || c == KEY_DOWN) {
+        vol_step(s_kinds[s_mark], c == KEY_UP ? 1 : -1);
+        paint();
+        s_until = hal_time_ms() + VOLBAR_MS;
+        return true;
+    }
+    volbar_hide();
+    return c == KEY_BACK; /* Back only closes it; the rest goes on */
+}

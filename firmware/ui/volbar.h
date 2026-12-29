@@ -7,7 +7,7 @@
  * It is drawn over whatever is there, dialogs too (an alarm ringing), keeping what is under it
  * (hal_volbar_area) and putting it back when it goes; ui_fb_flush's second overlay draws it
  * again over rows that change. A tap outside it closes it and goes nowhere else. A dialog
- * opening, or another app, takes it away.
+ * opening, or another app, takes it away. A phone's arrow keys work it (volbar_key).
  */
 #ifndef PDA_UI_VOLBAR_H
 #define PDA_UI_VOLBAR_H
@@ -26,6 +26,12 @@ void volbar_show_all(vol_kind_t k);  /* every volume, k marked */
 void volbar_hide(void);              /* put back what was under it */
 bool volbar_shown(void);
 bool volbar_pen(const evt_t *e);     /* for the OS: true when the pen was the bar's */
+/* The volume marked: the side buttons change it while the bar shows. */
+vol_kind_t volbar_marked(void);
+/* A phone's keys while it shows (user, 2026-12-29): Left and Right the volume before or after
+ * (every one showing), Up and Down its level, Back closes it; any other key closes it and
+ * goes on as usual (false). The side buttons are the OS's (vol_key). */
+bool volbar_key(const evt_t *e);
 int32_t volbar_wait_ms(void);        /* -1: not shown */
 void volbar_tick(void);
 void volbar_reset(void);             /* another app: gone, nothing put back */

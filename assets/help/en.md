@@ -353,6 +353,9 @@ How the device works and looks.
   a call's during a call, the ring while one comes in, the alarm's while it rings, media
   while something plays, otherwise notifications. A bar shows it beside the buttons; tap
   its icon to see them all. It goes by itself two seconds later.
+- The speaker, headphones and each Bluetooth device keep their own **Media** volume: plug
+  headphones in and it is what it was last time there; unplug and the speaker's comes
+  back. Headphones and earbuds start at 40 the first time.
 - **Do Not Disturb** (also the bell on the Home screen) keeps alerts quiet. **Apps...** chooses
   what each app may do while it is on: **Silent**, **Vibrate only** or **Sound**, for its
   notifications, reminders and alarms. At first every app is silent and the Clock vibrates;

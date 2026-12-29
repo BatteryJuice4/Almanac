@@ -11,6 +11,7 @@
 #include "os/media.h"
 #include "os/cfg.h"
 #include "os/part.h"
+#include "os/volume.h"
 #include "os/tr.h"
 
 #define TAG "aout"
@@ -123,6 +124,7 @@ static void changed(int src_before)
     if (now != s_cur) {
         LOG_I(TAG, "sound now goes to %s", aout_name(now));
         s_cur = now;
+        vol_output_changed(); /* its own media volume (os/volume.h) */
         audio_output_moved();
         media_output_moved();
         alertwav_output_moved();
@@ -190,6 +192,7 @@ void aout_init(void)
         add_newest(AOUT_BLUETOOTH);
     }
     s_cur = aout_current();
+    vol_output_changed(); /* the media volume of the output there now */
 }
 
 bool aout_handle(const evt_t *e)
@@ -414,6 +417,7 @@ void aout_bt_forget(const hal_bt_dev_t *dev)
         }
     }
     hal_bt_audio_forget(dev);
+    vol_output_forget(dev->addr); /* its media volume too */
     bt_save(d, m);
     bt_name_now();
     if (was_first) {

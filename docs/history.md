@@ -1702,3 +1702,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (the alarm volume), `ui.alarmsounds`, `ui.sounds`, `ui.dnd`, `ui.alertsounds`; changed pictures: the Sounds page
    (`sounds_*`, `dnd_*`, `audioout_*`, `panel_audio_*`, `panel_sounds_*`), `flip_volume_*` (the bar, not a toast).
    Untested on hardware.
+
+67. **The phone's keys on the volume bar; each output's media volume** (2026-12-29, user): while the bar shows, a
+   phone's Left and Right choose the volume (every one showing), Up and Down set it, Back closes it, and the side
+   keys change the one marked (`volbar_key`, `volbar_marked`). The speaker, the jack, the audio module and each
+   Bluetooth device (by address) keep their own media volume (`vol_output_changed` from `os/aout.c`, settings
+   `vol.out.*`): plugging headphones in or connecting earbuds brings back theirs, going back brings back the
+   speaker's; headphones and earbuds start at 40 at most the first time. The script's `setting KEY is VALUE`.
+   Tests: `ui.outvolume` (new), `ui.flip` (new pictures `flip_volkeys*`, `flip_volclosed*`). Untested on hardware.
