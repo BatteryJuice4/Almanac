@@ -229,7 +229,7 @@ static void message(uint8_t type, const uint8_t *p, int len)
         if (s->photo && len >= 4 && cam_get32(p) == s->got) {
             int n = len - 4;
             if (s->got + (uint32_t)n > s->size) {
-                photo_end(false, "The photo came through damaged.");
+                photo_end(false, "The photo was damaged in transfer.");
                 break;
             }
             fs_writer_put(&s->w, (const char *)p + 4, n);
@@ -241,7 +241,7 @@ static void message(uint8_t type, const uint8_t *p, int len)
     case CAM_PHOTO_END:
         if (s->photo && len >= 4) {
             bool ok = s->size > 0 && s->got == s->size && cam_get32(p) == s->crc;
-            photo_end(ok, "The photo came through damaged.");
+            photo_end(ok, "The photo was damaged in transfer.");
         }
         break;
     case CAM_CODE:
@@ -275,7 +275,7 @@ static void message(uint8_t type, const uint8_t *p, int len)
             msg[l] = '\0';
         }
         if (len >= 1 && p[0] == CAM_ERR_PHOTO) {
-            photo_end(false, "The camera could not take the photo.");
+            photo_end(false, "Couldn't take the photo.");
         } else {
             snprintf(s->error, sizeof(s->error), "%s", msg[0] ? msg : "The camera failed.");
             s->fn(CAMERA_EV_ERROR);

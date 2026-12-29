@@ -289,8 +289,7 @@ static int allowed(void)
         const pkg_t *p = pkg_find(id);
         char msg[200];
         snprintf(msg, sizeof(msg),
-                 "Let %s use the network? It could send and receive information over the "
-                 "internet. You can change this in the app's Info.",
+                 "Allow %s to use the network? It will be able to send and receive data over the internet. You can change this later in the app's Info.",
                  p && p->info.name[0] ? p->info.name : id);
         v = ui_alert(UI_ALERT_CONFIRM, "Network", msg, "Allow|Don't Allow") == 0;
         appnet_set_perm(id, v);

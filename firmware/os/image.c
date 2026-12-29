@@ -61,12 +61,12 @@ const char *image_error_text(int rc)
     case JPEG_OK:
         return "";
     case JPEG_EOPEN:
-        return "The picture could not be read.";
+        return "Couldn't open the image.";
     case JPEG_EKIND:
-        return "This kind of picture cannot be shown.";
+        return "This image format isn't supported.";
     case JPEG_EMEM:
-        return "Not enough memory to show this picture.";
+        return "Not enough memory to show this image.";
     default:
-        return "The picture is damaged, or is not a PNG or JPEG.";
+        return "The image is damaged or isn't a PNG or JPEG.";
     }
 }

@@ -244,7 +244,7 @@ const char *cell_state_text(void)
     case CELL_DENIED:
         return "SIM rejected by network";
     case CELL_READY:
-        return s_oper[0] ? s_oper : "On the network";
+        return s_oper[0] ? s_oper : "Connected";
     case CELL_FAILED:
     default:
         return "Modem not responding";
@@ -439,7 +439,7 @@ static void show_alert(void)
         notify_post(s_app ? s_app->name : "", title, s_alert_text); /* until it is read */
         snd_text(s_app ? s_app->name : "messages", s_alert_from); /* the contact's text tone */
         if (lock_active()) { /* nothing private on the lock screen */
-            ui_alert(UI_ALERT_INFO, "Messages", "A new text message.", "OK");
+            ui_alert(UI_ALERT_INFO, "Messages", "New text message", "OK");
         } else if (ui_alert(UI_ALERT_INFO, shown, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&
                    s_app) {
             os_switch_app(s_app);

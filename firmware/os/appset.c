@@ -521,7 +521,7 @@ bool appset_dialog(const char *id, const char *title)
             }
         }
         if (changed && save(a) != PDA_OK) {
-            ui_alert(UI_ALERT_ERROR, ttl, "The settings could not be saved.", "OK");
+            ui_alert(UI_ALERT_ERROR, ttl, "Couldn't save settings.", "OK");
         }
     }
     ui_form_closed(&f);

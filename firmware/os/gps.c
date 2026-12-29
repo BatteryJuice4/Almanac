@@ -283,9 +283,9 @@ bool gps_record_start(const char **why)
         return true;
     }
     if (!gps_present()) {
-        reason = "Plug in the GPS module first.";
+        reason = "Connect the GPS module first.";
     } else if (!hal_fs_mounted("/sd")) {
-        reason = "Insert the memory card: tracks are saved on it.";
+        reason = "Insert an SD card to save tracks.";
     }
     if (reason) {
         if (why) {

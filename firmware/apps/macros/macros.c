@@ -59,8 +59,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      UI_F_HIDDEN,
      {16, 70, 208, 60},
-     "No macros yet. Tap Record, do what the macro should do, then tap Stop on the writing "
-     "area.",
+     "No macros yet. Tap Record, do the steps you want to repeat, then tap Stop in the writing area.",
      NULL,
      0,
      NULL,
@@ -179,7 +178,7 @@ static int chosen(void)
         return s_list.sel;
     }
     ui_alert(UI_ALERT_INFO, "Macros",
-             s_count ? "Choose a macro first." : "There are no macros yet.", "OK");
+             s_count ? "Choose a macro first." : "No macros yet.", "OK");
     return -1;
 }
 
@@ -273,7 +272,7 @@ static bool open_steps(int i)
     free_file();
     if (!read_file(i)) {
         free_file();
-        ui_alert(UI_ALERT_ERROR, "Macros", "The macro could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Macros", "Couldn't read the macro.", "OK");
         return false;
     }
     s_step_line = os_app_alloc(sizeof(int) * MAX_STEPS);
@@ -313,7 +312,7 @@ static void delete_step(void)
         return;
     }
     if (!write_back(s_ent[s_cur].path, s_ent[s_cur].name, s_step_line[k])) {
-        ui_alert(UI_ALERT_ERROR, "Steps", "The macro could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Steps", "Couldn't save the macro.", "OK");
         return;
     }
     int sel = k;
@@ -332,8 +331,7 @@ static void run(int i)
 static void record(void)
 {
     if (ui_alert(UI_ALERT_INFO, "Record Macro",
-                 "Recording starts at the launcher. Do what the macro should do, then tap "
-                 "Stop on the writing area.",
+                 "Recording starts from the home screen. Do the steps you want to repeat, then tap Stop in the writing area.",
                  "Record|Cancel") != 0) {
         return;
     }
@@ -359,7 +357,7 @@ static void rename_macro(int i)
     bool ok = read_file(i) && write_back(path, name, -1);
     free_file();
     if (!ok) {
-        ui_alert(UI_ALERT_ERROR, "Rename Macro", "The macro could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Rename Macro", "Couldn't save the macro.", "OK");
         return;
     }
     if (!same_file) {

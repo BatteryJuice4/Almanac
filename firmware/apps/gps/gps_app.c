@@ -284,7 +284,7 @@ static void sky_draw(ui_widget_t *w)
     }
     if (!k) {
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 18, r.w, 14),
-                              gps_on() ? "No satellites heard yet" : "", fg);
+                              gps_on() ? "Searching for satellites" : "", fg);
         return;
     }
     int top = r.y + 2, base = r.y + r.h - 12, h = base - top;
@@ -350,8 +350,7 @@ static void choose(int cmd)
     int b;
     if (cmd == CMD_COORD) {
         b = ui_alert(UI_ALERT_CONFIRM, "Coordinates",
-                     "Show positions in decimal degrees, degrees and minutes (DM), or degrees, "
-                     "minutes and seconds (DMS)?",
+                     "Show coordinates in decimal degrees, degrees and minutes (DM), or degrees, minutes and seconds (DMS)?",
                      "Decimal|DM|DMS|Cancel");
         if (b >= 0 && b < 3) {
             s_coord = b;
@@ -359,7 +358,7 @@ static void choose(int cmd)
             cfg_save();
         }
     } else {
-        b = ui_alert(UI_ALERT_CONFIRM, "Units", "Show heights, speeds and distances in:",
+        b = ui_alert(UI_ALERT_CONFIRM, "Units", "Show altitude, speed and distance in:",
                      "Metric|Imperial|Cancel");
         if (b == 0 || b == 1) {
             s_imperial = b == 1;
@@ -383,7 +382,7 @@ static void record(void)
     } else {
         const char *why = NULL;
         if (!gps_record_start(&why)) {
-            ui_alert(UI_ALERT_WARNING, "Record", why ? why : "The track could not be started.", "OK");
+            ui_alert(UI_ALERT_WARNING, "Record", why ? why : "Couldn't start recording the track.", "OK");
         }
     }
     draw_all();
@@ -392,10 +391,10 @@ static void record(void)
 static void set_clock(void)
 {
     if (gps_set_clock()) {
-        ui_alert(UI_ALERT_INFO, "Set Clock", "The clock is set to the satellites' time.", "OK");
+        ui_alert(UI_ALERT_INFO, "Set Clock", "Clock set from GPS time.", "OK");
     } else {
         ui_alert(UI_ALERT_WARNING, "Set Clock",
-                 "No fix yet. Go outside, where the sky is open, and try again.", "OK");
+                 "No GPS fix yet. Go outside with a clear view of the sky and try again.", "OK");
     }
     draw_all();
 }
@@ -453,9 +452,7 @@ static void gpsapp_handle(const evt_t *e)
     case EVT_MENU:
         if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "GPS",
-                     "Your position from the GPS module. Record saves a track (GPX) in "
-                     "PDA/tracks on the card; it goes on in other apps and with the screen off, "
-                     "until you tap Stop.",
+                     "Your location from the GPS module. Record saves a track (GPX) in PDA/tracks on the SD card. Recording continues in other apps and with the screen off until you tap Stop.",
                      "OK");
         } else {
             choose(e->ctl.id);

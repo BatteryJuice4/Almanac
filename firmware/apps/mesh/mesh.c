@@ -317,7 +317,7 @@ static void sync(void)
         snprintf(s_status, sizeof(s_status), "No radio. Plug in the Meshtastic module.");
     } else if (!info) {
         snprintf(s_status, sizeof(s_status), "%s",
-                 air_on() ? "Airplane mode is on: no radio." : "Starting the radio...");
+                 air_on() ? "Airplane mode is on." : "Starting radio...");
     } else {
         snprintf(s_status, sizeof(s_status), "%s on %.12s, %d node%s heard", info->short_name,
                  info->channel[0] ? info->channel : "LongFast", mesh_node_count(),
@@ -435,7 +435,7 @@ static void send(void)
         return;
     }
     if (!mesh_send(s_to_nums[s_to_sel], s_text)) {
-        ui_alert(UI_ALERT_ERROR, "Mesh", "The radio is not ready. Try again in a moment.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Mesh", "The radio isn't ready. Try again in a moment.", "OK");
         return;
     }
     ui_field_set_text(&s_form, ID_TEXT, "");
@@ -472,7 +472,7 @@ static void app_handle(const evt_t *e)
     if (part_news(e)) {
         if (e->ctl.id == MESH_EV_TEXT || e->ctl.id == MESH_EV_SENT) {
             if (e->ctl.id == MESH_EV_SENT && e->ctl.value == 0) {
-                ui_alert(UI_ALERT_ERROR, "Mesh", "The radio could not send that.", "OK");
+                ui_alert(UI_ALERT_ERROR, "Mesh", "Couldn't send the message.", "OK");
             }
             if (s_msgs) {
                 load();

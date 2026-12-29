@@ -240,20 +240,20 @@ bool beam_app_store(const char *body, int len)
 {
     const beam_info_t *in = beam_incoming();
     if (!pkg_valid_id(in->id)) {
-        return fail("The app's name is not one this device accepts.");
+        return fail("This app's name isn't allowed on this device.");
     }
     hal_fs_mkdir("/sd/PDA");
     hal_fs_mkdir(PKG_DIR);
     pkg_remove_tree(INCOMING); /* left by an earlier try */
     if (!beam_app_unpack(body, len, INCOMING)) {
-        return fail("The app could not be saved on the memory card.");
+        return fail("Couldn't save the app to the SD card.");
     }
     pkg_info_t info;
     if (!pkg_read_manifest(INCOMING, in->id, &info)) {
-        return fail("The app that arrived is damaged or not for this device.");
+        return fail("The received app is damaged or isn't for this device.");
     }
     if (!pkg_swap_in(INCOMING, in->id)) {
-        return fail("The app could not be installed.");
+        return fail("Couldn't install the app.");
     }
     LOG_I(TAG, "installed %s %s (%d bytes)", in->id, info.version, len);
     return true;

@@ -168,8 +168,8 @@ static uint32_t blocks_ms(uint32_t blocks)
 static const char *fs_why(int rc)
 {
     return rc == HAL_FS_ENOSPC   ? "The SD card is full."
-           : rc == HAL_FS_ENOVOL ? "The card was taken out."
-                                 : "The recording could not be saved.";
+           : rc == HAL_FS_ENOVOL ? "SD card removed."
+                                 : "Couldn't save the recording.";
 }
 
 /* Writes the kept blocks to the card. False (recording stopped) if it failed. */

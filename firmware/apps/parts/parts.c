@@ -30,7 +30,7 @@ static ui_widget_t s_w[] = {
      UI_S_LIST_COLUMNS},
     {ID_WAKE, UI_CHECK, 0, {6, 178, 228, 16}, "Open a module's app on waking", NULL, 0, NULL,
      UI_A_BOTTOM | UI_A_WIDE},
-    {ID_NOTE, UI_LABEL, 0, {6, 196, 228, 12}, "Tap one for more.", &ui_font_small, 0, NULL,
+    {ID_NOTE, UI_LABEL, 0, {6, 196, 228, 12}, "Tap one for details.", &ui_font_small, 0, NULL,
      UI_A_BOTTOM},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
@@ -64,7 +64,7 @@ static void fill(void)
 /* Built in and a module could bring it: which one? */
 static void choose(int f)
 {
-    static const char *const items[] = {"The module, when one is in", "Always the built-in one"};
+    static const char *const items[] = {"Module, if connected", "Always built-in"};
     int k = ui_choose(part_title(f), items, 2, part_prefers_builtin(f) ? 1 : 0);
     if (k >= 0) {
         part_set_builtin(f, k == 1);

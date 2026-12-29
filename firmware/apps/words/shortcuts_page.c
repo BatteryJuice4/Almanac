@@ -131,7 +131,7 @@ static void ok(void)
 {
     const char *why = shortcuts_check(s_code);
     if (why || !s_text[0]) {
-        ui_alert(UI_ALERT_WARNING, "Shortcut", why ? why : "Write the text it becomes.", "OK");
+        ui_alert(UI_ALERT_WARNING, "Shortcut", why ? why : "Enter the text it expands to.", "OK");
         return;
     }
     if (s_was[0] && strcmp(s_was, s_code) != 0) {
@@ -139,7 +139,7 @@ static void ok(void)
     }
     if (!shortcuts_set(s_code, s_text)) {
         ui_alert(UI_ALERT_WARNING, "Shortcut",
-                 "It could not be saved. Is there a memory card, with room?", "OK");
+                 "Couldn't save it. Check that an SD card is inserted and has space.", "OK");
     }
     show_list();
 }
@@ -158,7 +158,7 @@ static void shortcuts_handle(const evt_t *e)
             show_edit(e->ctl.value);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             if (shortcuts_count() >= SHORTCUTS_MAX) {
-                ui_alert(UI_ALERT_INFO, "Shortcuts", "There is room for 100 shortcuts.", "OK");
+                ui_alert(UI_ALERT_INFO, "Shortcuts", "Shortcut limit reached (100 max).", "OK");
                 return;
             }
             show_edit(-1);

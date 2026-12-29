@@ -208,7 +208,7 @@ static bool s_handover_wait;             /* ...once Bluetooth is ready */
 static ui_list_t s_list = {.items = s_items, .sel = -1};
 static ui_widget_t s_w[] = {
     {ID_TO, UI_LABEL, 0, {6, 22, 228, 14}, s_to, NULL, 0, NULL, UI_A_WIDE},
-    {ID_NFC, UI_LABEL, 0, {6, 36, 228, 14}, "Hold the backs together, or pick one:", NULL, 0, NULL, UI_A_WIDE},
+    {ID_NFC, UI_LABEL, 0, {6, 36, 228, 14}, "Hold the devices back to back, or choose one:", NULL, 0, NULL, UI_A_WIDE},
     {ID_LIST, UI_LIST, 0, {6, 40, 228, 146}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
     {ID_STATUS, UI_LABEL, 0, {6, 194, 228, 14}, s_status, NULL, 0, NULL, UI_A_BOTTOM | UI_A_WIDE},
     {ID_SEND, UI_BUTTON, 0, {6, 216, 44, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM},
@@ -259,7 +259,7 @@ static void sync(void)
     int st = hal_bt_state();
     bool idle = st == HAL_BT_READY && !s_handover_wait;
     s_w[4].flags = idle && s_list.sel >= 0 ? 0 : UI_F_DISABLED;
-    s_w[5].text = st == HAL_BT_OFF ? "Bluetooth On" : "Scan Again";
+    s_w[5].text = st == HAL_BT_OFF ? "Turn On Bluetooth" : "Scan Again";
     s_w[5].r.w = st == HAL_BT_OFF ? 84 : 74;
     s_w[5].flags = idle || st == HAL_BT_OFF ? 0 : UI_F_DISABLED;
     s_w[6].r.x = (int16_t)(s_w[5].r.x + s_w[5].r.w + 6);
@@ -286,13 +286,13 @@ static bool send_to(const hal_bt_dev_t *to, beam_kind_t kind, const char *title,
 {
     uint8_t *buf = hal_bt_beam_buffer();
     if (!buf) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "A beam received just now is waiting. Try again.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Beam", "An incoming item is waiting. Try again.", "OK");
         return false;
     }
     int n = build_fill(buf, HAL_BT_BEAM_MAX, kind, title, bt_name(), fill, ctx);
     if (n < 0 || !hal_bt_beam_send(to, n)) {
         hal_bt_beam_done();
-        ui_alert(UI_ALERT_ERROR, "Beam", "Could not start sending.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Beam", "Couldn't start sending.", "OK");
         return false;
     }
     snprintf(s_dest, sizeof(s_dest), "%s", to->name[0] ? to->name : "the other Almanac");
@@ -453,7 +453,7 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     s_nfc = hal_nfc_present();
     s_ir = irbeam_present();
     if (!s_nfc && !s_ir && hal_bt_state() == HAL_BT_OFF) {
-        if (ui_alert(UI_ALERT_CONFIRM, "Beam", "Bluetooth is off. Turn it on to beam?",
+        if (ui_alert(UI_ALERT_CONFIRM, "Beam", "Bluetooth is off. Turn it on to send?",
                      "Turn On|Cancel") != 0) {
             return false;
         }
@@ -465,9 +465,9 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     clean(t, sizeof(t), title[0] ? title : "Untitled");
     bool hint = s_nfc || s_ir;
     snprintf(s_to, sizeof(s_to), "Send \"%s\"%s", t, hint ? "." : " to:");
-    s_w[1].text = s_nfc && s_ir ? "Point at it, hold back to back, or pick:"
-                  : s_ir        ? "Point it at the other one, or pick one:"
-                                : "Hold the backs together, or pick one:";
+    s_w[1].text = s_nfc && s_ir ? "Point at it, touch backs, or choose:"
+                  : s_ir        ? "Point at the other device, or choose one:"
+                                : "Hold the devices back to back, or choose one:";
     s_w[1].flags = hint ? 0 : UI_F_HIDDEN;
     s_w[2].r.y = (int16_t)(hint ? 54 : 40);
     s_w[2].r.h = (int16_t)(hint ? 132 : 146);

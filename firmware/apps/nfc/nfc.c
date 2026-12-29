@@ -146,9 +146,8 @@ static void main_extra(ui_form_t *f)
         return;
     }
     const char *hint = hal_nfc_present()
-                           ? "No saved tags yet. Tap Read and hold a tag or card to the back of the "
-                             "device. Tags you save are listed here."
-                           : "This device has no NFC.";
+                           ? "No saved tags yet. Tap Read and hold a tag or card to the back of the device. Saved tags appear here."
+                           : "This device doesn't have NFC.";
     draw_wrapped(&ui_font_std, 10, 40, ui_app_width() - 20, hint, 8);
 }
 
@@ -203,10 +202,9 @@ static void wait_art(ui_widget_t *w)
         body = "Hold a tag or card flat against the back of the device and keep it still.";
     } else if (s_mode == M_WRITE) {
         head = "Ready to write...";
-        body = "Hold the tag to write flat against the back of the device. What is on it now "
-               "is replaced.";
+        body = "Hold the tag flat against the back of the device. Its current contents will be replaced.";
     } else {
-        head = s_reads ? "Read by a reader." : "Acting as the tag...";
+        head = s_reads ? "Hold near a reader." : "Emulating tag...";
         snprintf(buf, sizeof(buf), "Hold the back of the device to a reader or phone. It reads %s.",
                  s->tag.name[0] ? s->tag.name : "this tag");
         body = buf;
@@ -281,29 +279,27 @@ static void tag_info(ui_widget_t *w)
         y = info_row(y, "Memory:", v, w->r.w);
     }
     if (t->has_sig) {
-        y = info_row(y, "Signed:", "Yes (by its maker)", w->r.w);
+        y = info_row(y, "Signed:", "Yes (by manufacturer)", w->r.w);
     }
     y += 4;
     const uint8_t *m;
     uint32_t n;
     if (t->kind == NFC_K_SECURE) {
-        y = info_row(y, "Data:", "This card keeps its data locked. Only what it is can be read, "
-                                 "so it cannot be copied or acted as.", w->r.w);
+        y = info_row(y, "Data:", "This card's data is locked. Only its type can be read, so it can't be copied or emulated.", w->r.w);
     } else if (t->kind == NFC_K_CLASSIC) {
         int known = 0;
         for (int b = 0; b < t->units; b++) {
             known += nfc_tag_known(t, b) ? 1 : 0;
         }
         if (known == 0) {
-            y = info_row(y, "Data:", "None of its sectors could be read: this card does not use "
-                                     "known keys. Add its keys to PDA/nfc/keys.txt.", w->r.w);
+            y = info_row(y, "Data:", "Couldn't read any sectors. This card doesn't use known keys. Add its keys to PDA/nfc/keys.txt.", w->r.w);
         } else {
             snprintf(v, sizeof(v), "%d of %d blocks read with known keys.%s", known, t->units,
                      known < t->units ? " The rest use keys this device does not have." : "");
             y = info_row(y, "Data:", v, w->r.w);
         }
     } else if (t->kind == NFC_K_F || t->kind == NFC_K_V || t->kind == NFC_K_UNKNOWN) {
-        y = info_row(y, "Data:", "Only what it is can be read for now.", w->r.w);
+        y = info_row(y, "Data:", "Only the card type can be read for now.", w->r.w);
     } else if (!nfc_tag_ndef(t, &m, &n) || n == 0) {
         y = info_row(y, "Data:", "None (blank)", w->r.w);
     } else {
@@ -356,7 +352,7 @@ static void open_saved(int i)
     }
     int rc = nfc_file_load(&s->tag, s->names[i]);
     if (rc < 0) {
-        ui_alert(UI_ALERT_ERROR, "NFC", "This saved tag could not be read from the memory card.", "OK");
+        ui_alert(UI_ALERT_ERROR, "NFC", "Couldn't read this saved tag from the SD card.", "OK");
         return;
     }
     snprintf(s_stem, sizeof(s_stem), "%s", s->names[i]);
@@ -371,7 +367,7 @@ static void save_as(void)
     while (ui_prompt("Save Tag", "Name:", name, sizeof(name))) {
         char stem[NFC_NAME_MAX];
         if (!nfc_file_stem(name, stem, sizeof(stem))) {
-            ui_alert(UI_ALERT_INFO, "Save Tag", "Use letters, digits, spaces, - or _.", "OK");
+            ui_alert(UI_ALERT_INFO, "Save Tag", "Use letters, numbers, spaces, - or _.", "OK");
             continue;
         }
         if (strcmp(stem, s_stem) && nfc_file_exists(name)) {
@@ -382,7 +378,7 @@ static void save_as(void)
             }
         }
         if (nfc_file_save(&s->tag, name) < 0) {
-            ui_alert(UI_ALERT_ERROR, "Save Tag", "The tag could not be saved on the memory card.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Save Tag", "Couldn't save the tag to the SD card.", "OK");
             return;
         }
         snprintf(s_stem, sizeof(s_stem), "%s", stem);
@@ -405,7 +401,7 @@ static void delete_tag(void)
         return;
     }
     if (nfc_file_remove(s_stem) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Delete Tag", "The tag could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Delete Tag", "Couldn't delete the tag.", "OK");
         return;
     }
     snprintf(s_status, sizeof(s_status), "Deleted %s", s_stem);
@@ -460,7 +456,7 @@ static void act_as_tag(void)
     nfc_emu_init(&s->emu, &s->tag, true);
     nfc_emu_target(&s->tag, &as);
     if (!hal_nfc_listen(&as, nfc_emu_respond, &s->emu)) {
-        ui_alert(UI_ALERT_ERROR, "Act as Tag", "The device could not act as this tag.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Act as Tag", "Couldn't emulate this tag.", "OK");
         return;
     }
     s_reads = 0;
@@ -506,7 +502,7 @@ static void wait_tick(void)
             hal_nfc_off();
             snprintf(s_status, sizeof(s_status), "%s", "Tag written");
             wait_close();
-            ui_alert(UI_ALERT_INFO, s_wait.title, "The tag was written.", "OK");
+            ui_alert(UI_ALERT_INFO, s_wait.title, "Tag written.", "OK");
             return;
         }
         if (rc == NFC_E_FULL || rc == NFC_E_LOCKED || rc == NFC_E_TYPE || rc == HAL_NFC_E_NOCHIP) {
@@ -575,7 +571,7 @@ static void main_handle(const evt_t *e)
             wait_open(M_READ, "Read Tag");
         }
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WRITE) {
-        int c = ui_alert(UI_ALERT_CONFIRM, "Write", "What should go on the tag?", "Link|Text|Cancel");
+        int c = ui_alert(UI_ALERT_CONFIRM, "Write", "What do you want to write?", "Link|Text|Cancel");
         if (c == 0 || c == 1) {
             write_new(c == 0);
         }
@@ -614,7 +610,7 @@ static void tag_handle(const evt_t *e)
         if (s_stem[0]) {
             delete_tag();
         } else {
-            ui_alert(UI_ALERT_INFO, "Delete Tag", "This tag is not saved.", "OK");
+            ui_alert(UI_ALERT_INFO, "Delete Tag", "This tag isn't saved.", "OK");
         }
     }
 }

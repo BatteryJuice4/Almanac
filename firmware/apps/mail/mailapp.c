@@ -331,10 +331,10 @@ static void list_draw(ui_form_t *f)
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     if (!hal_fs_mounted("/sd")) {
         ui_draw_text_centered(&ui_font_std, a, "No card.", c);
-        ui_draw_text_centered(&ui_font_small, b, "Mail is kept on the microSD card.", c);
+        ui_draw_text_centered(&ui_font_small, b, "Mail is saved on the SD card.", c);
     } else if (mail_acct_count() == 0) {
         ui_draw_text_centered(&ui_font_std, a, "No mail account yet.", c);
-        ui_draw_text_centered(&ui_font_small, b, "Tap Get Mail to add one.", c);
+        ui_draw_text_centered(&ui_font_small, b, "Tap Get Mail to check for new mail.", c);
     } else if (s_n == 0) {
         static const char *const empty[] = {"No messages.", "Nothing to send.", "No drafts.",
                                             "No sent messages.", "Trash is empty."};
@@ -645,7 +645,7 @@ static void show_msg(int i)
     mstore_msg_t *m = &s_msgs[i];
     s_raw_n = mstore_read(a->id, mui_box, m->file, s_raw, RAW_MAX);
     if (s_raw_n < 0) {
-        ui_alert(UI_ALERT_ERROR, MUI_TITLE, "This message could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, MUI_TITLE, "Couldn't open this message.", "OK");
         mui_show_list(NULL);
         return;
     }
@@ -721,11 +721,11 @@ static void delete_msg(bool ask)
     if (s_cur < 0 || s_cur >= s_n)
         return;
     const char *q =
-        mui_box == MBOX_TRASH ? "Delete this message for good?" : "Delete this message?";
+        mui_box == MBOX_TRASH ? "Permanently delete this message?" : "Delete this message?";
     if (ask && ui_alert(UI_ALERT_CONFIRM, "Delete Message", q, "OK|Cancel") != 0)
         return;
     if (mail_delete(mui_acct, mui_box, s_msgs[s_cur].file) != 0) {
-        ui_alert(UI_ALERT_ERROR, MUI_TITLE, "The message could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, MUI_TITLE, "Couldn't delete the message.", "OK");
         return;
     }
     int at = s_cur;
@@ -789,8 +789,7 @@ void mail_find_setup(void)
 static void about(void)
 {
     ui_alert(UI_ALERT_INFO, "About Mail",
-             "Messages are kept on the card in PDA/mail, one .eml file each. Accounts and "
-             "passwords stay in the device.",
+             "Messages are saved as .eml files in PDA/mail on the SD card. Accounts and passwords stay on the device.",
              "OK");
 }
 
@@ -870,7 +869,7 @@ static void command(int id)
         break;
     case CMD_EMPTY_TRASH:
         if (acct() && ui_alert(UI_ALERT_CONFIRM, "Empty Trash",
-                               "Delete every message in Trash for good?", "OK|Cancel") == 0) {
+                               "Permanently delete all messages in Trash?", "OK|Cancel") == 0) {
             mstore_empty_trash(acct()->id, 0xFFFFFFFFu);
             mui_show_list(NULL);
         }

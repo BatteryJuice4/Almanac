@@ -502,7 +502,7 @@ const char *nfc_error_text(int rc)
     case NFC_E_LOCKED:
         return "The tag is read-only.";
     case HAL_NFC_E_NOCHIP:
-        return "This device has no NFC.";
+        return "This device doesn't have NFC.";
     default:
         return "The tag did not answer as expected.";
     }

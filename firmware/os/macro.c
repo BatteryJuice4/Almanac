@@ -667,7 +667,7 @@ bool macro_play(const char *path, bool real_speed)
     }
     int fd = hal_fs_open(path, HAL_FS_READ);
     if (fd < 0) {
-        ui_alert(UI_ALERT_ERROR, "Macro", "The macro could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Macro", "Couldn't read the macro.", "OK");
         return false;
     }
     int n = hal_fs_read(fd, s_buf, s_cap - 1);
@@ -676,7 +676,7 @@ bool macro_play(const char *path, bool real_speed)
     hal_fs_close(fd);
     if (n < 0 || more) {
         ui_alert(UI_ALERT_ERROR, "Macro",
-                 n < 0 ? "The macro could not be read." : "The macro is too long to play.", "OK");
+                 n < 0 ? "Couldn't read the macro." : "The macro is too long to play.", "OK");
         return false;
     }
     s_buf[n] = '\0';

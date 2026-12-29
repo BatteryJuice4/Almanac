@@ -88,8 +88,7 @@ static void my_words(void)
         int n = words_mine_count();
         if (n == 0) {
             ui_alert(UI_ALERT_INFO, "My Words",
-                     "No words of your own yet. A word typed twice that no list has is added "
-                     "here, and one put back after a correction.",
+                     "No personal words yet. Words you type twice that aren't in the dictionary appear here, as do words you restore after a correction.",
                      "OK");
             break;
         }

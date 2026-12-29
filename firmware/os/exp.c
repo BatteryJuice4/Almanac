@@ -257,8 +257,7 @@ static void plugged(bool quiet)
         s_state = EXP_UNKNOWN;
         LOG_W(TAG, "a module is in, but its ID could not be read");
         ui_alert(UI_ALERT_WARNING, "Expansion",
-                 "This module is not known to the PDA, or it is not plugged in all the way. "
-                 "Take it out and put it in again.",
+                 "This module isn't recognized, or it isn't fully inserted. Remove it and insert it again.",
                  "OK");
         return;
     }

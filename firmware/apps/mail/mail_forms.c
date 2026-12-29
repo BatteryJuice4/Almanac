@@ -701,7 +701,7 @@ static void lookup(void)
     char name[52], mail[48], one[110], who[110];
     int r = addr_pick("Lookup", ADDR_PICK_EMAIL, NULL, name, sizeof(name), mail, sizeof(mail));
     if (r == ADDR_PICK_NONE) {
-        ui_alert(UI_ALERT_INFO, "Lookup", "No one in Address Book has an e-mail address.", "OK");
+        ui_alert(UI_ALERT_INFO, "Lookup", "No contacts have an email address.", "OK");
     }
     if (r != 0)
         return;
@@ -852,7 +852,7 @@ static void save_account(void)
     }
     unsigned ip = (unsigned)atoi(e_iport), sp = (unsigned)atoi(e_sport);
     if (ip == 0 || ip > 65535 || sp == 0 || sp > 65535) {
-        ui_alert(UI_ALERT_WARNING, e_title, "A port is a number from 1 to 65535.", "OK");
+        ui_alert(UI_ALERT_WARNING, e_title, "Port must be a number from 1 to 65535.", "OK");
         return;
     }
     snprintf(a.name, sizeof(a.name), "%.23s", e_name[0] ? e_name : e_addr);
@@ -871,7 +871,7 @@ static void save_account(void)
     a.smtp_sec = sec_for_port(sp);
     a.sent_on_server = ui_form_is_on(&s_edit_form, ID_E_SENT);
     if (mail_acct_put(s_edit_i, &a) < 0) {
-        ui_alert(UI_ALERT_ERROR, e_title, "The account could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, e_title, "Couldn't save the account.", "OK");
         return;
     }
     maccts_open();
@@ -884,8 +884,8 @@ static void delete_account(void)
         return;
     char msg[160];
     snprintf(msg, sizeof(msg),
-             "Delete %s and all its mail on this card? The server keeps its copy.", a->name);
-    if (ui_alert(UI_ALERT_CONFIRM, "Delete Account", msg, "Delete|Cancel") != 0)
+             "Remove %s and its mail from this device? Mail on the server isn't affected.", a->name);
+    if (ui_alert(UI_ALERT_CONFIRM, "Remove Account", msg, "Delete|Cancel") != 0)
         return;
     char id[MAIL_ACCT_ID_MAX];
     snprintf(id, sizeof(id), "%s", a->id);
@@ -993,7 +993,7 @@ static void prefs_save(void)
     p.keep_days = s_keep_vals[s_keep_list.sel];
     p.max_kb = s_size_vals[s_size_list.sel];
     if (mail_prefs_set(&p) != 0)
-        ui_alert(UI_ALERT_ERROR, "Mail Preferences", "The preferences could not be saved.",
+        ui_alert(UI_ALERT_ERROR, "Mail Preferences", "Couldn't save preferences.",
                  "OK");
 }
 
