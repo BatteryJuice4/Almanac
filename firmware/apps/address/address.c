@@ -662,7 +662,7 @@ static int edit_commit(void)
     } else {
         rec = addr_db_add(v);
         if (rec < 0) {
-            ui_alert(UI_ALERT_ERROR, "Address", "The address book is full.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Address", "Contacts are full.", "OK");
             return -1;
         }
     }
@@ -806,7 +806,7 @@ static void row_menu(int row)
 static bool address_receive(const char *body, int len)
 {
     if (addr_db_import(body, len) < 0) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The contact could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't save the contact.", "OK");
         return false;
     }
     s_open_last = true;
@@ -1029,7 +1029,7 @@ static void address_handle(const evt_t *e)
             beam_card();
             break;
         case CMD_ABOUT:
-            ui_alert(UI_ALERT_INFO, "Address", "Cards are kept in data/contacts.vcf.", "OK");
+            ui_alert(UI_ALERT_INFO, "Address", "Contacts are saved in data/contacts.vcf.", "OK");
             break;
         }
         return;

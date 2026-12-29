@@ -198,8 +198,7 @@ static void handle(const evt_t *e)
     case ID_WX:
         if (on && !wxwatch_available()) {
             ui_alert(UI_ALERT_INFO, "Power",
-                     "The weather service in use has no alerts. Choose another in Weather's "
-                     "settings.",
+                     "Your weather service doesn't provide alerts. Choose another in Weather settings.",
                      "OK");
             show();
         } else {

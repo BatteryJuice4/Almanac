@@ -282,7 +282,7 @@ static void list_draw(ui_form_t *f)
                                                  : "No expenses in this period.";
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER), what, ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              rw ? "Tap New to add one." : "Fix PDA/expenses.csv on a computer.",
+                              rw ? "Tap New to add one." : "Fix expenses.csv on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }
 }
@@ -506,7 +506,7 @@ static bool expense_qr_store(const char *body, int len)
 {
     exp_rec_t r;
     if (!exp_db_parse_row(body, len, &r)) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The expense could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't read the expense.", "OK");
         return false;
     }
     if (!exp_db_init() || (exp_db_load(), !exp_db_writable())) {
@@ -515,7 +515,7 @@ static bool expense_qr_store(const char *body, int len)
         return false;
     }
     if (exp_db_put(-1, &r) < 0 || exp_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The expense could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't save the expense.", "OK");
         return false;
     }
     return true;
@@ -595,8 +595,7 @@ static void expense_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Expenses",
-                     "Expenses are kept in PDA/expenses.csv on the card, which a spreadsheet can "
-                     "open.",
+                     "Expenses are saved in PDA/expenses.csv on the SD card. Any spreadsheet app can open it.",
                      "OK");
             break;
         }

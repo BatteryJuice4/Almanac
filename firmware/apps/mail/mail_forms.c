@@ -140,7 +140,7 @@ static ui_widget_t s_accts_w[] = {
      UI_LABEL,
      0,
      {4, 140, 232, 11},
-     "Tap an account to change it.",
+     "Tap an account to edit it.",
      &ui_font_small,
      0,
      NULL},
@@ -216,7 +216,7 @@ static ui_widget_t s_edit_w[] = {
     {ID_E_SMTP_PORT, UI_FIELD, 0, {202, ER(6), 36, 14}, NULL, NULL, 0, &e_sport_f, UI_A_RIGHT},
     EL(7, "Signature:"),
     {ID_E_SIG, UI_FIELD, 0, {82, ER(7), 156, 14}, NULL, NULL, 0, &e_sig_f, UI_A_WIDE},
-    {ID_E_SENT, UI_CHECK, 0, {2, ER(8), 236, 16}, "Keep sent mail on the server", NULL, 0, NULL},
+    {ID_E_SENT, UI_CHECK, 0, {2, ER(8), 236, 16}, "Keep sent mail on server", NULL, 0, NULL},
     {ID_E_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_E_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_E_DELETE, UI_BUTTON, 0, {98, 220, 46, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
@@ -640,13 +640,13 @@ static void send(void)
     if (n1 < 0 || (n2 = check_addrs(s_cc)) < 0 || (n3 = check_addrs(s_bcc)) < 0)
         return;
     if (n1 + n2 + n3 == 0) {
-        ui_alert(UI_ALERT_WARNING, "Send", "Who is it to? Write an address in To.", "OK");
+        ui_alert(UI_ALERT_WARNING, "Send", "Add a recipient in To.", "OK");
         s_write_form.focus = ID_W_TO;
         mui_show(&s_write_form);
         return;
     }
     if (save_to(MBOX_OUTBOX) != 0) {
-        ui_alert(UI_ALERT_ERROR, "Send", "The message could not be saved. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, "Send", "Couldn't save the message. The SD card may be full.",
                  "OK");
         return;
     }
@@ -655,8 +655,7 @@ static void send(void)
     close_write(-1);
     if (!started && !mail_busy())
         ui_alert(UI_ALERT_INFO, "Send",
-                 "The message is in the Outbox. It goes the next time Mail checks with Wi-Fi "
-                 "on.",
+                 "Message saved to Outbox. It will be sent the next time Mail syncs over Wi-Fi.",
                  "OK");
 }
 
@@ -673,13 +672,13 @@ static void cancel(void)
             sig_only = !strcmp(s_text, only);
         }
         if (!sig_only) {
-            int b = ui_alert(UI_ALERT_CONFIRM, "Cancel", "Keep this message in Drafts?",
+            int b = ui_alert(UI_ALERT_CONFIRM, "Cancel", "Save this message as a draft?",
                              "Keep|Discard|Back");
             if (b == 2 || b < 0)
                 return;
             if (b == 0) {
                 if (save_to(MBOX_DRAFTS) != 0) {
-                    ui_alert(UI_ALERT_ERROR, MUI_TITLE, "The draft could not be saved.", "OK");
+                    ui_alert(UI_ALERT_ERROR, MUI_TITLE, "Couldn't save the draft.", "OK");
                     return;
                 }
                 close_write(MBOX_DRAFTS);
@@ -780,7 +779,7 @@ void maccts_open(void)
     s_acct_list.sel = -1;
     ui_form_show(&s_accts_form, ID_A_NEW, n < MAIL_ACCT_MAX);
     ui_form_get(&s_accts_form, ID_A_HINT)->text =
-        n ? "Tap an account to change it." : "No accounts yet. Tap New to add one.";
+        n ? "Tap an account to edit it." : "No accounts yet. Tap New to add one.";
     mui_show(&s_accts_form);
 }
 

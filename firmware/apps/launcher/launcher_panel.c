@@ -629,7 +629,7 @@ void launcher_panel_choose(void)
     apps.count = (int16_t)napps;
     int n = 0, y = 40, set = chosen();
     w[n++] = (ui_widget_t){P_HINT, UI_LABEL, 0, {6, 18, 228, 22},
-                           "The buttons beside the time; the battery's look is in Settings > Power.",
+                           "Buttons next to the time. Battery style is in Settings > Power.",
                            &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP};
     w[n++] = (ui_widget_t){P_OK, UI_BUTTON, 0, {4, 221, 40, 17}, "OK", NULL, 0, NULL, UI_A_BOTTOM};
     w[n++] = (ui_widget_t){P_CANCEL, UI_BUTTON, 0, {50, 221, 54, 17}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM};
@@ -649,7 +649,7 @@ void launcher_panel_choose(void)
     y += col ? 17 : 0;
     if (napps) {
         w[n++] = (ui_widget_t){P_APPS_L, UI_LABEL, 0, {6, (int16_t)(y + 2), 228, 13},
-                               "Apps' icons, in a folder when the row is full:", &ui_font_small, 0, NULL,
+                               "App icons (in a folder when the row is full):", &ui_font_small, 0, NULL,
                                UI_A_WIDE};
         int lh = 216 - (y + 16);
         lh = lh < 32 ? 32 : lh;

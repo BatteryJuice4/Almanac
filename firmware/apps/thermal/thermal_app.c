@@ -68,7 +68,7 @@ static ui_widget_t s_w0[] = {
 
 static const ui_menu_item_t s_opt_items[] = {{CMD_UNITS, "Units...", 0},
                                              {CMD_EMIS, "Emissivity...", 0},
-                                             {CMD_CENTRE, "Spot at Centre", 0},
+                                             {CMD_CENTRE, "Center Spot", 0},
                                              {0, NULL, 0},
                                              {CMD_ABOUT, "About Thermal", 0}};
 static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 5}};
@@ -258,7 +258,7 @@ static void view_draw(ui_widget_t *w)
             ui_draw_text_centered(&ui_font_bold, ui_rect(im.x, cy - 20, im.w, 16),
                                   "No thermal camera", fg);
             ui_draw_text_centered(&ui_font_std, ui_rect(im.x, cy, im.w, 14),
-                                  "Plug in the Thermal module.", fg);
+                                  "Connect the Thermal module.", fg);
         } else {
             ui_draw_text_centered(
                 &ui_font_std, ui_rect(im.x, cy - 7, im.w, 14),
@@ -345,7 +345,7 @@ static void idle_status(void)
     if (!s->open) {
         set_status("");
     } else if (s->hold) {
-        set_status(tr("Held. Tap Live to go on."));
+        set_status(tr("Paused. Tap Live to resume."));
     } else if (!s->have) {
         set_status("");
     } else {
@@ -405,9 +405,9 @@ static void listener(thermal_ev_t ev)
         break;
     case THERMAL_EV_ERROR: {
         int e = thermal_error();
-        set_status(e == THERM_ERR_SENSOR  ? "The module's sensor does not answer."
-                   : e == THERM_ERR_CALIB ? "The sensor's calibration could not be read."
-                                          : "The module refused a request.");
+        set_status(e == THERM_ERR_SENSOR  ? "The module's sensor isn't responding."
+                   : e == THERM_ERR_CALIB ? "Couldn't read the sensor's calibration."
+                                          : "The module rejected a request.");
         break;
     }
     }
@@ -528,14 +528,14 @@ static void save(void)
         return;
     }
     if (!hal_fs_mounted("/sd")) {
-        ui_alert(UI_ALERT_ERROR, "Thermal", "Insert the memory card to save pictures.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Thermal", "Insert an SD card to save images.", "OK");
         ui_form_draw(&s->form);
         return;
     }
     fs_mkdirs(SAVE_DIR);
     char base[HAL_FS_PATH_MAX - 4], png[HAL_FS_PATH_MAX], csv[HAL_FS_PATH_MAX];
     if (!save_base(base, sizeof(base))) {
-        set_status("Could not save the picture.");
+        set_status("Couldn't save the image.");
         return;
     }
     snprintf(png, sizeof(png), "%s.png", base);
@@ -570,7 +570,7 @@ static void save(void)
     }
     if (rc != 0) {
         LOG_W(TAG, "save %s: %d", png, rc);
-        set_status("Could not save the picture.");
+        set_status("Couldn't save the image.");
         return;
     }
     char b[HAL_FS_PATH_MAX + 8]; /* set_status() cuts it to the line */
@@ -739,11 +739,7 @@ static void th_handle(const evt_t *e)
             draw_pic();
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Thermal",
-                     "Temperatures from the Thermal camera module (32 x 24, 55 degrees). "
-                     "Emissivity: 0.95 suits skin, paint, wood and most surfaces; shiny metal "
-                     "reads too cold. "
-                     "Save writes a picture (PNG) and the temperatures (CSV) to PDA/thermal "
-                     "on the card.",
+                     "Temperatures from the Thermal camera module (32 x 24, 55°). Emissivity 0.95 suits skin, paint, wood and most surfaces; shiny metal reads too cold. Save stores an image (PNG) and the temperatures (CSV) in PDA/thermal on the SD card.",
                      "OK");
             ui_form_draw(&s->form);
         }

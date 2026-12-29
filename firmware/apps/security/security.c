@@ -178,14 +178,13 @@ static void idle_info(void)
         snprintf(s_info, sizeof(s_info), "Starting the reader...");
     } else if (s_list.count && fprint_other()) {
         snprintf(s_info, sizeof(s_info),
-                 "These fingers are in another reader. This one can't unlock anything.");
+                 "These fingerprints are stored in another reader. This reader can't unlock anything.");
     } else if (s_list.count == 0) {
         snprintf(s_info, sizeof(s_info),
-                 "Tap Add to save a finger. The password always works too.");
+                 "Tap Add to add a fingerprint. Your password always works too.");
     } else {
         snprintf(s_info, sizeof(s_info),
-                 "A saved finger unlocks the device and private records. "
-                 "The password always works too.");
+                 "A saved fingerprint unlocks the device and private records. Your password always works too.");
     }
 }
 
@@ -297,7 +296,7 @@ static void close_fp_page(void)
 static void add_finger(void)
 {
     if (!fprint_present()) {
-        ui_alert(UI_ALERT_INFO, "Fingerprints", "Plug in the Fingerprint Reader first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Fingerprints", "Connect the Fingerprint Reader first.", "OK");
         fp_redraw();
         return;
     }
@@ -307,16 +306,15 @@ static void add_finger(void)
         return;
     }
     bool other = fprint_count() && fprint_other();
-    if (other && ui_alert(UI_ALERT_WARNING, "Another Reader",
-                          "Your saved fingers are in another reader. Adding one to this reader "
-                          "makes this device forget them.",
+    if (other && ui_alert(UI_ALERT_WARNING, "Different Reader",
+                          "Your saved fingerprints are in another reader. Adding one to this reader removes them from this device.",
                           "Go On|Cancel") != 0) {
         fp_redraw();
         return;
     }
     int slot = other ? 0 : fprint_free_slot();
     if (slot < 0) {
-        ui_alert(UI_ALERT_INFO, "Fingerprints", "Ten fingers are saved: delete one first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Fingerprints", "You've saved 10 fingerprints. Delete one first.", "OK");
         fp_redraw();
         return;
     }
@@ -331,7 +329,7 @@ static void add_finger(void)
     }
     fprint_set_name(slot, name);
     fprint_enroll(slot);
-    snprintf(s_info, sizeof(s_info), "Place a finger on the reader.");
+    snprintf(s_info, sizeof(s_info), "Place your finger on the reader.");
     fp_redraw();
 }
 
@@ -348,7 +346,7 @@ static void rename_finger(void)
     }
     char name[FPRINT_NAME_MAX];
     snprintf(name, sizeof(name), "%s", fprint_name(slot));
-    if (ui_prompt("Rename Finger", "Name:", name, sizeof(name)) && name[0]) {
+    if (ui_prompt("Rename Fingerprint", "Name:", name, sizeof(name)) && name[0]) {
         fprint_set_name(slot, name);
     }
     fp_redraw();
@@ -362,12 +360,12 @@ static void delete_finger(void)
     }
     if (!fprint_present() || fprint_other()) {
         ui_alert(UI_ALERT_INFO, "Fingerprints",
-                 "Plug in the Fingerprint Reader it was added to: the finger is stored in it.",
+                 "Connect the Fingerprint Reader this fingerprint was added to. It's stored there.",
                  "OK");
     } else {
         char q[80];
         snprintf(q, sizeof(q), "Delete \"%s\" from the reader?", fprint_name(slot));
-        if (ui_alert(UI_ALERT_CONFIRM, "Delete Finger", q, "Delete|Cancel") == 0) {
+        if (ui_alert(UI_ALERT_CONFIRM, "Delete Fingerprint", q, "Delete|Cancel") == 0) {
             fprint_delete(slot);
             s_list.sel = -1;
         }
@@ -379,7 +377,7 @@ static void enroll_step(int step)
 {
     switch (step) {
     case FPRINT_STEP_PLACE:
-        set_info("Place a finger on the reader.");
+        set_info("Place your finger on the reader.");
         break;
     case FPRINT_STEP_LIFT:
         set_info("Lift your finger.");
@@ -388,7 +386,7 @@ static void enroll_step(int step)
         set_info("Place the same finger again.");
         break;
     case FPRINT_STEP_RETRY:
-        set_info("Not clear. Lift it and try again.");
+        set_info("Couldn't read that. Lift your finger and try again.");
         break;
     case FPRINT_STEP_DONE:
         s_sticky = true;
@@ -398,7 +396,7 @@ static void enroll_step(int step)
     case FPRINT_STEP_FAILED:
         s_sticky = true;
         snprintf(s_info, sizeof(s_info),
-                 "The two touches were not the same finger. Tap Add to try again.");
+                 "The two scans didn't match. Tap Add to try again.");
         fp_redraw();
         break;
     default:
@@ -470,7 +468,7 @@ bool security_new_password(void)
     }
     bool ok = ui_prompt_secret("New Password", "Again:", b, sizeof(b));
     if (ok && strcmp(a, b) != 0) {
-        ui_alert(UI_ALERT_ERROR, "Password", "The two passwords were not the same.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Password", "Passwords don't match.", "OK");
         ok = false;
     } else if (ok) {
         priv_set_password(a);
@@ -528,7 +526,7 @@ static void mode_tapped(int mode)
 {
     if (mode != PRIV_SHOW && !priv_has_password()) {
         ui_alert(UI_ALERT_INFO, "Security",
-                 "Without a password anyone could show them again. Set a password first.", "OK");
+                 "Set a password first. Without one, anyone could show them again.", "OK");
     } else {
         priv_change_mode(mode);
     }
@@ -541,7 +539,7 @@ static void lock_tapped(void)
     if (!lock_enabled()) {
         if (!priv_has_password()) {
             ui_alert(UI_ALERT_INFO, "Security",
-                     "The lock asks for the password. Set a password first.", "OK");
+                     "The lock screen needs a password. Set one first.", "OK");
         } else {
             lock_set_enabled(true);
         }

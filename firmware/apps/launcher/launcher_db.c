@@ -284,17 +284,17 @@ const char *launcher_db_cat_check(const char *name, int except)
         p++;
     }
     if (!*p) {
-        return "Type a name for the category.";
+        return "Enter a category name.";
     }
     if (strlen(name) >= LDB_CAT_NAME_MAX) {
-        return "That name is too long (20 characters at most).";
+        return "Name is too long (20 characters max).";
     }
     if (eq_ci(name, "All") || eq_ci(name, "Unfiled")) {
         return "\"All\" and \"Unfiled\" are already used by the launcher.";
     }
     int other = launcher_db_cat_find(name);
     if (other >= 0 && other != except) {
-        return "There is already a category with that name.";
+        return "A category with that name already exists.";
     }
     return NULL;
 }

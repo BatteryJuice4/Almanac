@@ -94,8 +94,7 @@ bool launcher_delete_app(void)
     int n = pkg_count();
     if (n == 0) {
         ui_alert(UI_ALERT_INFO, "Delete App",
-                 "No apps are installed. Built-in apps cannot be deleted. To install one, "
-                 "copy its folder (name.pda) to PDA/apps on the memory card.",
+                 "No apps installed. Built-in apps can't be deleted. To install an app, copy its folder (name.pda) to PDA/apps on the SD card.",
                  "OK");
         return false;
     }
@@ -105,7 +104,7 @@ bool launcher_delete_app(void)
     s_items = os_app_alloc((size_t)n * sizeof(*s_items));
     if (!s_info || !s_rows || !s_items) {
         os_app_heap_release(mark);
-        ui_alert(UI_ALERT_ERROR, "Delete App", "Not enough memory to list the apps.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Delete App", "Not enough memory to list apps.", "OK");
         return false;
     }
     for (int i = 0; i < n; i++) {
@@ -232,7 +231,7 @@ static void show_info(const os_app_t *app)
             perm[np++] = (perm_t){"Bluetooth devices", "Bluetooth", pda_ble_perm, pda_ble_set_perm};
         }
         if (p->info.background) {
-            perm[np++] = (perm_t){"Running while off", "Background", remind_perm, remind_set_perm};
+            perm[np++] = (perm_t){"Runs in the background", "Background", remind_perm, remind_set_perm};
         }
         if (sb_perm(p->info.id) >= 0) { /* it asked to show icons in the title row */
             perm[np++] = (perm_t){"Icons in the title row", "Title Row", sb_perm, sb_set_perm};
@@ -245,8 +244,7 @@ static void show_info(const os_app_t *app)
             snprintf(perms + l, sizeof(perms) - l, " %s: %s.", perm[i].what, words[v[i] + 1]);
         }
         snprintf(msg, sizeof(msg),
-                 "Version %s%s%s. A %s app on the memory card, %u KB with its files. Category: "
-                 "%s.%s%s",
+                 "Version %s%s%s. A %s app on the SD card, %u KB with its files. Category: %s.%s%s",
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb,
                  cname ? cname : "Unfiled", uses, perms);
@@ -280,8 +278,7 @@ static void show_info(const os_app_t *app)
     if (p) {
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
         snprintf(msg, sizeof(msg),
-                 "Version %s%s%s. A %s app on the memory card, %u KB with its files. It uses "
-                 "version %u of the app interface. Category: %s.%s",
+                 "Version %s%s%s. A %s app on the SD card, %u KB with its files. Uses API level %u. Category: %s.%s",
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb, (unsigned)p->info.api,
                  cname ? cname : "Unfiled", uses);

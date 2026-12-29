@@ -54,8 +54,7 @@ static bool can_edit(void)
     }
     ui_alert(UI_ALERT_INFO, "Categories",
              hal_fs_mounted("/sd")
-                 ? "PDA/launcher.json on the memory card could not be read, so categories "
-                   "cannot be changed. Fix or remove that file on a computer."
+                 ? "Couldn't read PDA/launcher.json on the SD card, so categories can't be changed. Fix or delete that file on a computer."
                  : "Categories are saved on the SD card. Insert one to use them.",
              "OK");
     return false;
@@ -146,7 +145,7 @@ static void edit_handle(const evt_t *e)
     char name[LDB_CAT_NAME_MAX] = "";
     if (e->ctl.id == ID_E_NEW) {
         if (launcher_db_cat_count() >= LDB_CAT_MAX) {
-            ui_alert(UI_ALERT_INFO, "New Category", "That is as many categories as there can be.",
+            ui_alert(UI_ALERT_INFO, "New Category", "Category limit reached.",
                      "OK");
         } else if (ask_name("New Category", name, -1)) {
             sel = launcher_db_cat_add(name);
@@ -275,7 +274,7 @@ static void assign_handle(const evt_t *e)
                 }
             }
         } else if (!launcher_db_set_app_cat(s_apps[i]->name, e->ctl.value - 2)) {
-            ui_alert(UI_ALERT_ERROR, "Category", "There is no room for another app's category.",
+            ui_alert(UI_ALERT_ERROR, "Category", "No room to set another app's category.",
                      "OK");
         }
         row_text(i);

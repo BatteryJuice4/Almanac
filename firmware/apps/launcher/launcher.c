@@ -504,7 +504,7 @@ static void grid_draw(ui_widget_t *w)
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     if (s_nview == 0) {
         const char *msg = s_typed[0]                              ? "No matching apps."
-                          : s_recent || s_filter == LAUNCHER_RECENT ? "No apps used yet."
+                          : s_recent || s_filter == LAUNCHER_RECENT ? "No recent apps."
                           : s_filter == LAUNCHER_FAVORITES
                               ? "No favorites yet."
                           : s_filter == LAUNCHER_ALL ? "No apps."

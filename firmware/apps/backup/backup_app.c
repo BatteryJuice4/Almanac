@@ -117,7 +117,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
             if (got) {
                 break;
             }
-            ui_alert(UI_ALERT_INFO, "Restore", "Check what to put back first.", "OK");
+            ui_alert(UI_ALERT_INFO, "Restore", "Select what to restore first.", "OK");
             ui_form_draw(&f);
         } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == P_CANCEL) ||
                    (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
@@ -135,7 +135,7 @@ static void open_row(int row)
     char name[28];
     name_of(&s_it[row], name, sizeof(name));
     if (backup_look(s_it[row].name, &parts, &memos) < 0 || !parts) {
-        ui_alert(UI_ALERT_ERROR, "Backup", "This backup can't be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Backup", "Couldn't read this backup.", "OK");
         return;
     }
     unsigned got = ask_parts(name, parts, memos);
@@ -152,8 +152,8 @@ static void open_row(int row)
     }
     if (rc < 0) {
         ui_alert(UI_ALERT_ERROR, "Backup",
-                 rc == HAL_FS_ENOSPC ? "The card is full: not everything could be put back."
-                                     : "Not everything could be put back.",
+                 rc == HAL_FS_ENOSPC ? "The SD card is full. Some items weren't restored."
+                                     : "Some items weren't restored.",
                  "OK");
     } else {
         ui_alert(UI_ALERT_INFO, "Backup", "Restored from this backup.", "OK");
@@ -166,7 +166,7 @@ static void make_now(void)
     int rc = backup_make(NULL);
     ui_progress_close();
     if (rc == 1) {
-        ui_alert(UI_ALERT_INFO, "Backup", "Nothing has changed since the newest backup.", "OK");
+        ui_alert(UI_ALERT_INFO, "Backup", "Nothing has changed since the last backup.", "OK");
     } else if (rc < 0) {
         ui_alert(UI_ALERT_ERROR, "Backup",
                  rc == HAL_FS_ENOSPC ? tr("The SD card is full.") : tr("Backup failed."), "OK");

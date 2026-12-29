@@ -627,8 +627,8 @@ static void alerts_dialog(void)
     if (s_alert_n == 0) {
         ui_alert(UI_ALERT_INFO, "Weather Alerts",
                  s_wx && s_wx->from == WX_SVC_OWM
-                     ? "No alerts in force. OpenWeatherMap does not send alerts."
-                     : "No alerts in force for this place.",
+                     ? "No active alerts. OpenWeatherMap doesn't send alerts."
+                     : "No active alerts for this location.",
                  "OK");
         return;
     }
@@ -824,9 +824,7 @@ static void refresh_if_old(void)
 static bool choose_service_first(void)
 {
     int b = ui_alert(UI_ALERT_CONFIRM, "Weather Service",
-                     "Where should forecasts come from? The US National Weather Service covers "
-                     "the United States; MET Norway covers the whole world. More choices are in "
-                     "Preferences.",
+                     "Choose a forecast source. The US National Weather Service covers the United States; MET Norway covers the whole world. More options are in Preferences.",
                      "MET Norway|US NWS|More...");
     if (b == 0 || b == 1) {
         weather_set_service(b == 0 ? WX_SVC_METNO : WX_SVC_NWS);
@@ -877,18 +875,18 @@ static void prefs_key_shown(ui_form_t *f, int svc_i, char keys[][WEATHER_KEY_MAX
                  s == WX_SVC_OWM ? "openweathermap.org" : "pirateweather.net");
     } else {
         snprintf(hint, (size_t)hint_cap, "%s",
-                 s == WX_SVC_NWS ? "No key needed. Covers the US only."
-                                 : "No key needed. Covers the whole world.");
+                 s == WX_SVC_NWS ? "No key needed. US only."
+                                 : "No key needed. Worldwide.");
     }
 }
 
 /* What the background check does with the service chosen in the dialog. */
 static const char *watch_hint_for(wx_service_t s)
 {
-    return s == WX_SVC_OWM ? "OpenWeatherMap gives no alerts here."
+    return s == WX_SVC_OWM ? "OpenWeatherMap doesn't provide alerts."
            : s == WX_SVC_METNO
-               ? "Every 30 minutes while Wi-Fi is on; MET Norway's alerts cover Norway."
-               : "Every 30 minutes while Wi-Fi is on, into the notification list.";
+               ? "Every 30 minutes while Wi-Fi is on. MET Norway's alerts cover Norway only."
+               : "Every 30 minutes while Wi-Fi is on. Alerts appear in notifications.";
 }
 
 bool weather_prefs_dialog(void)
@@ -1214,7 +1212,7 @@ static bool wapp_net(const evt_t *e)
 /* Weather alerts checked in the background (os/wxwatch.c). */
 static const char *weather_bg_label(void)
 {
-    return wxwatch_enabled() ? "Turn Off Alert Checks" : NULL;
+    return wxwatch_enabled() ? "Turn Off Weather Alerts" : NULL;
 }
 
 static void weather_bg_stop(void)

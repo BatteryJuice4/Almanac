@@ -187,7 +187,7 @@ static void purge_daily(void)
 bool trash_gone_for_good(void)
 {
     return ui_alert(UI_ALERT_WARNING, "Trash",
-                    "It can't be kept in Trash: the card may be full. Delete it for good?",
+                    "Couldn't move it to Trash. The SD card may be full. Delete it permanently?",
                     "Delete|Cancel") == 0;
 }
 

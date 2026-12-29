@@ -176,8 +176,7 @@ static void show(void)
 static void failed(void)
 {
     ui_alert(UI_ALERT_ERROR, "Trash",
-             "It could not be put back: the card may be full, or the app's file can't be changed. "
-             "It is still in Trash.",
+             "Couldn't restore it. The SD card may be full, or the app's file can't be changed. It's still in Trash.",
              "OK");
 }
 
@@ -257,7 +256,7 @@ static void empty(void)
     }
     for (int i = 0; i < s_n; i++) {
         if (trash_delete(&s_items[i]) < 0) {
-            ui_alert(UI_ALERT_ERROR, "Trash", "Not everything could be deleted.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Trash", "Some items weren't deleted.", "OK");
             break;
         }
     }

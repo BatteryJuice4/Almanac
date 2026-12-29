@@ -370,7 +370,7 @@ static void status_draw(ui_widget_t *w)
         ui_text_draw_trunc(&ui_font_bold, x, r.y + 3, line, r.w - 16, fg);
         ui_text_draw(&ui_font_std, x, r.y + 20, tr("Connect the audio module to record."), fg);
     } else if (!has_mic_module()) {
-        ui_text_draw(&ui_font_std, x, r.y + 4, "Plug in the audio module to record", fg);
+        ui_text_draw(&ui_font_std, x, r.y + 4, "Connect the audio module to record", fg);
         ui_text_draw(&ui_font_std, x, r.y + 18, "and play. The camera module records.", fg);
     } else if (!audio_ready()) {
         snprintf(line, sizeof(line), "%s: starting...", m);
@@ -460,12 +460,12 @@ static void start_recording(void)
 {
     if (!can(AUD_CAP_RECORD)) {
         ui_alert(UI_ALERT_INFO, "Record",
-                 "Plug in the audio module (or the camera module) to record.", "OK");
+                 "Connect the audio or camera module to record.", "OK");
         draw_all();
         return;
     }
     if (s_n >= VOICE_MAX) {
-        ui_alert(UI_ALERT_WARNING, "Record", "There are too many recordings. Delete some first.",
+        ui_alert(UI_ALERT_WARNING, "Record", "Too many recordings. Delete some first.",
                  "OK");
         draw_all();
         return;
@@ -507,7 +507,7 @@ static void stop_recording(bool by_itself)
         s_for_memo[0] = '\0';
         if (!link_into_memo(memo_name, s_cur, ms)) {
             ui_alert(UI_ALERT_WARNING, "Voice Memo",
-                     "The recording is saved, but the memo could not be changed.", "OK");
+                     "Recording saved, but couldn't update the memo.", "OK");
         }
         back_to_memo(memo_name);
         return;
@@ -526,8 +526,8 @@ static void play_selected(void)
     if (!can_play()) {
         ui_alert(UI_ALERT_INFO, "Play",
                  can(AUD_CAP_RECORD)
-                     ? "This module has no speaker. Plug in the audio module to play."
-                     : "Plug in the audio module to play.",
+                     ? "This module has no speaker. Connect the audio module to play."
+                     : "Connect the audio module to play.",
                  "OK");
         draw_all();
         return;
@@ -652,12 +652,12 @@ static void rename_selected(void)
         path_of(name, to, sizeof(to));
         if (!name_ok(buf)) {
             ui_alert(UI_ALERT_WARNING, "Rename",
-                     "A name can't be empty or have / \\ : * ? \" < > |.", "OK");
+                     "Name can't be empty or contain / \\ : * ? \" < > |.", "OK");
         } else if (hal_fs_stat(to, &st) >= 0) {
-            ui_alert(UI_ALERT_WARNING, "Rename", "There is already a recording with that name.",
+            ui_alert(UI_ALERT_WARNING, "Rename", "A recording with that name already exists.",
                      "OK");
         } else if (hal_fs_rename(from, to) < 0) {
-            ui_alert(UI_ALERT_ERROR, "Rename", "The recording could not be renamed.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Rename", "Couldn't rename the recording.", "OK");
             draw_all();
             return;
         } else {
@@ -693,7 +693,7 @@ static void delete_selected(void)
         path_of(sel, p, sizeof(p));
         int at = s_table.sel;
         if (!trash_file(TRASH_VOICE, p, false) && trash_gone_for_good() && hal_fs_remove(p) < 0) {
-            ui_alert(UI_ALERT_ERROR, "Delete", "The recording could not be deleted.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Delete", "Couldn't delete the recording.", "OK");
         } else {
             text_path_of(sel, p, sizeof(p));
             hal_fs_remove(p); /* its text, if Desktop made one: made again from the recording */
@@ -744,7 +744,7 @@ static void attach_new_memo(void)
     memo_db_load();
     int i = memo_db_save(-1, text);
     if (i < 0) {
-        ui_alert(UI_ALERT_ERROR, "Attach to New Memo", "The memo could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Attach to New Memo", "Couldn't save the memo.", "OK");
         draw_all();
         return;
     }
@@ -755,8 +755,7 @@ static void choose_level(void)
 {
     static const int gains[3] = {25, 50, 80};
     int b = ui_alert(UI_ALERT_CONFIRM, "Recording Level",
-                     "How loud should recordings be? Low suits loud places, High a quiet voice "
-                     "further away.",
+                     "Choose a recording level. Low is for loud places, High for quiet or distant voices.",
                      "Low|Normal|High|Cancel");
     if (b >= 0 && b < 3) {
         s_gain = gains[b];
@@ -808,8 +807,8 @@ static void voice_start(void)
         s_for_memo[0] = s_play_name[0] = '\0';
         draw_all();
         ui_alert(UI_ALERT_INFO, "Voice Memo",
-                 rec ? "Plug in the audio module (or the camera module) to record."
-                     : "Plug in the audio module to play.",
+                 rec ? "Connect the audio or camera module to record."
+                     : "Connect the audio module to play.",
                  "OK");
     }
     module_changed();
@@ -947,9 +946,7 @@ static void voice_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "About Voice Memo",
-                     "Recordings are WAV files in PDA/voice on the card. The audio module "
-                     "records and plays; the camera module records. Memo Pad can record a "
-                     "voice note into a memo and play it back.",
+                     "Recordings are WAV files in PDA/voice on the SD card. The audio module records and plays; the camera module only records. Memo Pad can add a voice note to a memo and play it.",
                      "OK");
             draw_all();
             break;

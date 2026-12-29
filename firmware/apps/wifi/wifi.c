@@ -143,7 +143,7 @@ static void show_state(void)
         set_status("Turning on...", NULL);
         break;
     case HAL_WIFI_SCANNING:
-        set_status("Looking for networks...", NULL);
+        set_status("Scanning for networks...", NULL);
         break;
     case HAL_WIFI_CONNECTING:
         snprintf(line, sizeof(line), "Joining %s...", has_ssid ? ssid : "");
@@ -326,7 +326,7 @@ static void time_done(int rc)
 {
     if (rc != HAL_WIFI_OK) {
         refresh();
-        ui_alert(UI_ALERT_ERROR, "Set Clock", "The time server did not answer. Try again later.",
+        ui_alert(UI_ALERT_ERROR, "Set Clock", "The time server didn't respond. Try again later.",
                  "OK");
         return;
     }
@@ -366,7 +366,7 @@ static void saved_note(ui_form_t *f)
 {
     (void)f;
     if (s_saved_list.count == 0) {
-        ui_text_draw(&ui_font_std, 12, 44, "No networks are remembered.",
+        ui_text_draw(&ui_font_std, 12, 44, "No saved networks.",
                      ui_role(UI_ROLE_TEXT));
     }
 }

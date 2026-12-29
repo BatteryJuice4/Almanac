@@ -509,7 +509,7 @@ static void choose_key(int i)
     if (a == os_key_app_default(k_keys[i])) {
         cfg_forget(k_key_cfg[i]);
     } else if (!cfg_set_str(k_key_cfg[i], a->name)) {
-        ui_alert(UI_ALERT_ERROR, "Buttons", "This app can't be put on a button.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Buttons", "This app can't be assigned to a button.", "OK");
     }
     cfg_save();
 }

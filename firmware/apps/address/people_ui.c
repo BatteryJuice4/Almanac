@@ -129,13 +129,13 @@ static bool choose(char *list, int cap)
     char uid[RECID_MAX] = "", name[PERSON_NAME] = "";
     int r = addr_pick("With", ADDR_PICK_PERSON, NULL, name, sizeof(name), uid, sizeof(uid));
     if (r == ADDR_PICK_NONE) {
-        ui_alert(UI_ALERT_INFO, "With", "There is nobody in Address yet.", "OK");
+        ui_alert(UI_ALERT_INFO, "With", "No contacts yet.", "OK");
     }
     if (r != 0) {
         return false;
     }
     if (!people_add(list, cap, uid, name)) {
-        ui_alert(UI_ALERT_INFO, "With", "This person cannot be added.", "OK");
+        ui_alert(UI_ALERT_INFO, "With", "Couldn't add this contact.", "OK");
         return false;
     }
     return true;

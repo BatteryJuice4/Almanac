@@ -133,7 +133,7 @@ static void list_note(ui_form_t *f)
     const char *note = st == HAL_BT_OFF        ? "Bluetooth is off."
                        : st == HAL_BT_SCANNING ? ""
                        : s_looked              ? "Nothing found."
-                                               : "Tap Look to see what is nearby.";
+                                               : "Tap Scan to find nearby devices.";
     ui_text_draw(&ui_font_std, 12, 149, note, ui_role(UI_ROLE_TEXT));
 }
 
@@ -450,9 +450,8 @@ static void pair_phone(void)
         ui_alert(UI_ALERT_INFO, "Pair Phone", msg, "OK");
     } else if (result != 1) {
         ui_alert(UI_ALERT_ERROR, "Pair Phone",
-                 result == HAL_BT_E_AUTH ? "The phone was not paired. If it asked for a "
-                                           "number, check that it was typed right."
-                                         : "The phone was not paired. Try again.",
+                 result == HAL_BT_E_AUTH ? "Couldn't pair the phone. If it asked for a code, check that it was entered correctly."
+                                         : "Couldn't pair the phone. Try again.",
                  "OK");
     }
 }
@@ -485,7 +484,7 @@ static void forget(void)
     int k = 0;
     char msg[96];
     if (n > 1) {
-        k = ui_choose("Forget Which?", items, n, -1);
+        k = ui_choose("Forget Which Device?", items, n, -1);
         if (k < 0) {
             return;
         }
