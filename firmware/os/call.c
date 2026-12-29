@@ -148,7 +148,7 @@ const char *call_status(void)
     static char t[16];
     switch (C.state) {
     case CALL_DIALING:
-        return C.wait_modem ? tr("Starting the modem...") : tr("Calling...");
+        return C.wait_modem ? tr("Starting modem...") : tr("Calling...");
     case CALL_ALERTING:
         return tr("Ringing...");
     case CALL_INCOMING:
@@ -478,13 +478,13 @@ const char *call_dial(const char *number)
         return "This device can't make calls.";
     }
     if (call_busy()) {
-        return "There is a call already.";
+        return "You're already on a call.";
     }
     if (!n[0] || !strcmp(n, "+")) {
         return "Write a phone number.";
     }
     if (n[0] == '*' || n[0] == '#' || strchr(n, '#')) {
-        return "Codes with * and # can't be sent yet.";
+        return "Codes with * and # aren't supported yet.";
     }
     if (!sos) {
         if (air_on()) {
@@ -610,7 +610,7 @@ void call_voicemail(int count)
     cfg_save();
     s_version++;
     if (count > had) {
-        notify_post("calls", tr("New voicemail"), tr("Hold 1 in Calls to hear it."));
+        notify_post("calls", tr("New voicemail"), tr("Press and hold 1 in Calls to listen."));
         snd_notify("calls", NULL);
     }
     evt_post_simple(EVT_NOTIFY);
@@ -744,7 +744,7 @@ void call_at_done(const char *cmd, bool ok)
             waiting_over();
         }
     } else if (!ok && !strncmp(cmd, "ATD", 3)) {
-        over("The call didn't go through");
+        over("Call failed");
     } else if (!ok && !strcmp(cmd, "ATA") && C.state == CALL_INCOMING) {
         C.poll = hal_time_ms(); /* gone already? */
     }
@@ -794,7 +794,7 @@ void call_tick(void)
             C.begun = now;
             C.poll = now + POLL_MS;
         } else if (now >= C.begun + MODEM_MS) {
-            over("The modem does not answer");
+            over("Modem not responding");
         }
         return;
     }

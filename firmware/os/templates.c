@@ -107,7 +107,7 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
         if (len == HAL_FS_ENOSPC) { /* made on a computer: what fits */
             buf[utf8_clip(buf, TPL_BYTES - 1)] = '\0';
         } else if (len < 0) {
-            ui_alert(UI_ALERT_ERROR, "Templates", "That template could not be read.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Templates", "Couldn't read that template.", "OK");
             return false;
         }
         return true;
@@ -138,7 +138,7 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
         return false;
     }
     if (priv && ui_alert(UI_ALERT_WARNING, "Save as Template",
-                         "This record is private. Its template would not be: anyone can see it.",
+                         "This record is private, but templates aren't. Anyone could see it.",
                          "Cancel|Save Anyway") != 1) {
         return false;
     }
@@ -158,12 +158,12 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
     path_of(dir, name, ext, path);
     if (fs_exists(path)) {
         char ask[TPL_NAME + 60];
-        snprintf(ask, sizeof(ask), tr("There is a template \"%s\" already. Replace it?"), name);
+        snprintf(ask, sizeof(ask), tr("A template named \"%s\" already exists. Replace it?"), name);
         if (ui_alert(UI_ALERT_CONFIRM, "Save as Template", ask, "Replace|Cancel") != 0) {
             return false;
         }
     } else if (mem() && list(mem(), dir, ext) >= TPL_MAX) {
-        ui_alert(UI_ALERT_INFO, "Save as Template", "There are as many templates as fit.", "OK");
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Template limit reached.", "OK");
         return false;
     }
     fs_mkdirs(dir);
@@ -172,7 +172,7 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
         fs_writer_puts(&w, text);
     }
     if (fs_writer_commit(&w) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Save as Template", "The template could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Save as Template", "Couldn't save the template.", "OK");
         return false;
     }
     return true;

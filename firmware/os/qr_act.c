@@ -159,7 +159,7 @@ static bool hand_to(const os_app_t *app, beam_store_fn store, const qr_alm_t *hd
         return false;
     }
     if (store && !hal_fs_mounted("/sd")) {
-        ui_alert(UI_ALERT_ERROR, TITLE, "Insert the memory card to keep it.", "OK");
+        ui_alert(UI_ALERT_ERROR, TITLE, "Insert an SD card to save it.", "OK");
         return false;
     }
     int p = prefix ? (int)strlen(prefix) : 0;

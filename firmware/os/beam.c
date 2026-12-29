@@ -212,7 +212,7 @@ static ui_widget_t s_w[] = {
     {ID_LIST, UI_LIST, 0, {6, 40, 228, 146}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
     {ID_STATUS, UI_LABEL, 0, {6, 194, 228, 14}, s_status, NULL, 0, NULL, UI_A_BOTTOM | UI_A_WIDE},
     {ID_SEND, UI_BUTTON, 0, {6, 216, 44, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM},
-    {ID_AGAIN, UI_BUTTON, 0, {56, 216, 74, 16}, "Look Again", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_AGAIN, UI_BUTTON, 0, {56, 216, 74, 16}, "Scan Again", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_CANCEL, UI_BUTTON, 0, {136, 216, 52, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static void list_note(ui_form_t *f);
@@ -259,7 +259,7 @@ static void sync(void)
     int st = hal_bt_state();
     bool idle = st == HAL_BT_READY && !s_handover_wait;
     s_w[4].flags = idle && s_list.sel >= 0 ? 0 : UI_F_DISABLED;
-    s_w[5].text = st == HAL_BT_OFF ? "Bluetooth On" : "Look Again";
+    s_w[5].text = st == HAL_BT_OFF ? "Bluetooth On" : "Scan Again";
     s_w[5].r.w = st == HAL_BT_OFF ? 84 : 74;
     s_w[5].flags = idle || st == HAL_BT_OFF ? 0 : UI_F_DISABLED;
     s_w[6].r.x = (int16_t)(s_w[5].r.x + s_w[5].r.w + 6);
@@ -663,7 +663,7 @@ void beam_offer(const uint8_t *data, int len, void (*done)(void))
     }
     if (!hal_fs_mounted("/sd")) {
         answered();
-        ui_alert(UI_ALERT_ERROR, "Beam", "Insert the memory card to keep it.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Beam", "Insert an SD card to save it.", "OK");
         return;
     }
     os_switch_app_after(app, store_pending); /* the running app stops and saves first */

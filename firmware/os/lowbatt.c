@@ -75,10 +75,10 @@ void lowbatt_check(void)
     LOG_W(TAG, "battery at %d%%", pct);
     char text[NOTIFY_TEXT];
     if (now == LOWBATT_TOLD_EMPTY) {
-        snprintf(text, sizeof(text), tr("The battery is empty. Almanac turns off %s, with everything saved. Please charge it."),
+        snprintf(text, sizeof(text), tr("Battery empty. Your Almanac will turn off %s. Your data is saved."),
                  again ? tr("now") : tr("in a minute"));
     } else {
-        snprintf(text, sizeof(text), tr("%d%% is left. Please charge Almanac%s."), pct,
+        snprintf(text, sizeof(text), tr("%d%% battery remaining. Charge your Almanac%s."), pct,
                  now == LOWBATT_TOLD_VERY ? tr(" now") : tr(" soon"));
     }
     if (now != LOWBATT_TOLD_EMPTY) {

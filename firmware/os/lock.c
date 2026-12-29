@@ -128,7 +128,7 @@ static void lock_draw(ui_form_t *f)
     ui_draw_text_centered(&ui_font_bold, ui_rect(0, top + 120, w, 16), "Locked", fg);
     const char *hint = fprint_usable() ? "Touch the fingerprint reader, or tap Unlock "
                                          "and enter the password."
-                                       : "Tap Unlock and enter the password.";
+                                       : "Tap Unlock and enter your password.";
     int y = top + 142;
     ui_text_wrap(&ui_font_std, hint, w - 24, hint_line, &y);
 }
@@ -178,7 +178,7 @@ static void emergency(void)
 {
     char n[SMS_NUM_MAX] = "";
     if (ui_prompt_tel("Emergency Call", "Number:", n, sizeof(n))) {
-        const char *no = call_is_emergency(n) ? call_dial(n) : "Only emergency numbers can be called while the phone is locked.";
+        const char *no = call_is_emergency(n) ? call_dial(n) : "Only emergency calls are allowed while locked.";
         if (no) {
             ui_alert(UI_ALERT_INFO, "Emergency Call", no, "OK");
         }

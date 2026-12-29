@@ -53,15 +53,15 @@ static void blink(void)
 void screenpic_take(void)
 {
     if (s_secret || s_prompts > 0) {
-        ui_alert(UI_ALERT_INFO, "Screen Picture",
-                 s_prompts > 0 ? "Not while a password is asked for."
+        ui_alert(UI_ALERT_INFO, "Screenshot",
+                 s_prompts > 0 ? "Not available during password entry."
                                : "Not while private records may be showing. Close this app first, "
                                  "or hide them in Security.",
                  "OK");
         return;
     }
     if (!hal_fs_mounted("/sd")) {
-        ui_alert(UI_ALERT_INFO, "Screen Picture", "Insert the memory card first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Screenshot", "Insert an SD card first.", "OK");
         return;
     }
     static uint8_t row[HAL_LCD_MAX_WIDTH];
@@ -87,8 +87,8 @@ void screenpic_take(void)
     int rc = png_write_indexed(path, ui_fb_width(), ui_fb_height(), pal, 8, NULL, 0, row_of, NULL, row);
     if (rc < 0) {
         LOG_W(TAG, "not saved (%d)", rc);
-        ui_alert(UI_ALERT_ERROR, "Screen Picture",
-                 rc == HAL_FS_ENOSPC ? "The SD card is full." : "The picture could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Screenshot",
+                 rc == HAL_FS_ENOSPC ? "The SD card is full." : "Couldn't save the screenshot.", "OK");
         return;
     }
     LOG_I(TAG, "%s", path);

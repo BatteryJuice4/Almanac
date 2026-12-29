@@ -275,7 +275,7 @@ static void prefs_draw(ui_form_t *f)
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     static const char *const lines[] = {
         "Automatic sync uses Wi-Fi and the battery.",
-        "Off: mail comes only when you tap Get Mail.",
+        "Off. Mail arrives only when you tap Get Mail.",
         "Bigger messages are fetched in part. Inbox",
         "copies older than the time kept leave the",
         "card (not the server).",

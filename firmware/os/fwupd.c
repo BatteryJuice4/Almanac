@@ -182,7 +182,7 @@ void fwupd_init(void)
     hal_fs_remove(FWUPD_NOTE);
     if (sscanf(note, "build %u version %47[^\n]", &build, version) == 2 && build != id.build) {
         char text[NOTIFY_TEXT];
-        snprintf(text, sizeof(text), tr("%s didn't start: back to %s."),
+        snprintf(text, sizeof(text), tr("%s didn't start. Restored %s."),
                  version, id.version);
         notify_post("update", tr("Update undone"), text);
         LOG_W(TAG, "%s didn't start: back on %s", version, id.version);
@@ -209,7 +209,7 @@ static void keep(void)
     }
     hal_fs_remove(FWUPD_NOTE);
     char text[NOTIFY_TEXT];
-    snprintf(text, sizeof(text), tr("The Almanac now runs %s."), id.version);
+    snprintf(text, sizeof(text), tr("Updated to %s."), id.version);
     notify_post("update", tr("Updated"), text);
     LOG_I(TAG, "kept %s", id.version);
 }
@@ -235,7 +235,7 @@ static bool start_check(bool by_user)
         return true;
     }
     if (!area()) {
-        return failed("There is no memory for it.");
+        return failed("Not enough memory.");
     }
     if (!fwimg_key() || !hal_fw_slot()) {
         return failed("This Almanac can only be updated over USB.");
@@ -243,7 +243,7 @@ static bool start_check(bool by_user)
     char base[HTTP_URL_MAX];
     fwupd_address(base, sizeof(base));
     if (!base[0]) {
-        return failed("No update address is set.");
+        return failed("No update server set.");
     }
     if (!joined()) {
         return false;
@@ -251,7 +251,7 @@ static bool start_check(bool by_user)
     hal_fw_id_t id;
     hal_fw_id(&id);
     if (strlen(base) + strlen(id.device) + 6 >= sizeof(s_a->url)) {
-        return failed("The update address can't be used.");
+        return failed("The update server address isn't valid.");
     }
     strcpy(s_a->url, base);
     if (base[strlen(base) - 1] != '/') {
@@ -260,7 +260,7 @@ static bool start_check(bool by_user)
     strcat(s_a->url, id.device);
     strcat(s_a->url, ".fwh");
     if (!http_get(&s_a->http, s_a->url, NULL, NULL, (char *)s_a->head, sizeof(s_a->head))) {
-        return failed("The update address can't be used.");
+        return failed("The update server address isn't valid.");
     }
     s_by_user = by_user;
     s_state = FWUPD_CHECKING;
@@ -279,19 +279,19 @@ static bool usable(const uint8_t *head, int len, bool newer_only)
 {
     int rc = fwimg_check(head, len, fwimg_key(), &s_m);
     if (rc == FWIMG_E_SIGNATURE) {
-        return failed("It isn't signed by the Almanac's maker.");
+        return failed("This update isn't signed by the maker.");
     }
     if (rc != FWIMG_OK) {
         return failed(rc == FWIMG_E_NOKEY ? "This Almanac can only be updated over USB."
-                                          : "It isn't an update the Almanac understands.");
+                                          : "This file isn't a valid update.");
     }
     hal_fw_id_t id;
     hal_fw_id(&id);
     if (strcmp(s_m.device, id.device)) {
-        return failed("It is for another kind of Almanac.");
+        return failed("This update is for a different model.");
     }
     if (s_m.size > hal_fw_slot()) {
-        return failed("It is too big for this Almanac.");
+        return failed("This update is too large for this device.");
     }
     if (newer_only && s_m.build <= id.build) {
         return failed("That version or a newer one is already installed.");
@@ -303,12 +303,12 @@ static void checked(void)
 {
     http_t *r = &s_a->http;
     if (r->err) {
-        failed(r->err == HTTP_E_TIMEOUT ? "The update server didn't answer."
+        failed(r->err == HTTP_E_TIMEOUT ? "The update server isn't responding."
                                         : "The update server couldn't be reached.");
         return;
     }
     if (r->status == 404) {
-        failed("There are no updates for this Almanac.");
+        failed("No updates available.");
         return;
     }
     if (r->status != 200) {
@@ -330,7 +330,7 @@ static void checked(void)
     if (!s_by_user && cfg_get_int("upd.told", 0) != (int32_t)s_m.build) {
         cfg_set_int("upd.told", (int32_t)s_m.build);
         char text[NOTIFY_TEXT];
-        snprintf(text, sizeof(text), tr("Version %s can be installed."), s_m.version);
+        snprintf(text, sizeof(text), tr("Version %s is available."), s_m.version);
         notify_post("update", tr("Software update"), text);
     }
 }
@@ -359,7 +359,7 @@ bool fwupd_download(void)
     /* the file's address is beside the header's */
     char *slash = strrchr(s_a->url, '/');
     if (!slash || (size_t)(slash + 1 - s_a->url) + strlen(s_m.file) >= sizeof(s_a->url)) {
-        return failed("The update address can't be used.");
+        return failed("The update server address isn't valid.");
     }
     strcpy(slash + 1, s_m.file);
     http_opts_t o = {.req_buf = s_a->req,
@@ -370,7 +370,7 @@ bool fwupd_download(void)
                      .max_redirects = 3,
                      .sink = to_file};
     if (!http_request(&s_a->http, s_a->url, &o)) {
-        return failed("The update address can't be used.");
+        return failed("The update server address isn't valid.");
     }
     s_state = FWUPD_DOWNLOADING;
     LOG_I(TAG, "downloading %s", s_a->url);
@@ -383,10 +383,10 @@ static void downloaded(void)
     int rc = hal_fs_close(s_fd);
     s_fd = -1;
     if (r->err || r->status != 200 || rc < 0) {
-        failed(rc < 0 || r->err == HTTP_E_MEM ? "The card is full or can't be written."
-               : r->err == HTTP_E_TIMEOUT     ? "The update server didn't answer."
-               : r->err == HTTP_E_TOO_BIG     ? "It is too big for this Almanac."
-                                              : "The download didn't finish.");
+        failed(rc < 0 || r->err == HTTP_E_MEM ? "The SD card is full or read-only."
+               : r->err == HTTP_E_TIMEOUT     ? "The update server isn't responding."
+               : r->err == HTTP_E_TOO_BIG     ? "This update is too large for this device."
+                                              : "Download incomplete.");
         hal_fs_remove(FWUPD_CACHE);
         return;
     }
@@ -394,7 +394,7 @@ static void downloaded(void)
     int got = fwupd_install_file(FWUPD_CACHE, false);
     if (got == FWUPD_OLDER || (got == FWUPD_STARTED && s_m.build != want)) {
         fwupd_cancel();
-        failed("The download isn't the version that was found.");
+        failed("The download doesn't match the expected version.");
     }
 }
 
@@ -423,19 +423,19 @@ int fwupd_install_file(const char *path, bool older_ok)
         return FWUPD_REFUSED;
     }
     if (!area()) {
-        return failed_n("There is no memory for it.");
+        return failed_n("Not enough memory.");
     }
     if (!hal_fw_slot()) {
         return failed_n("This Almanac can only be updated over USB.");
     }
     s_fd = hal_fs_open(path, HAL_FS_READ);
     if (s_fd < 0) {
-        return failed_n("The file can't be read.");
+        return failed_n("Can't read the file.");
     }
     int len = hal_fs_read(s_fd, s_a->head, 8);
     int head = len == 8 ? fwimg_head_len(s_a->head) : -1;
     if (head < 0 || hal_fs_read(s_fd, s_a->head + 8, head - 8) != head - 8) {
-        return failed_n("It isn't an update the Almanac understands.");
+        return failed_n("This file isn't a valid update.");
     }
     if (!usable(s_a->head, head, false)) {
         return FWUPD_REFUSED;
@@ -456,7 +456,7 @@ int fwupd_install_file(const char *path, bool older_ok)
     s_older = s_m.build < id.build;
     hal_fs_entry_t st;
     if (hal_fs_stat(path, &st) < 0 || st.size != (uint32_t)head + s_m.size) {
-        return failed_n("The file is cut short or too long.");
+        return failed_n("The file is the wrong size.");
     }
     s_head_len = (uint32_t)head;
     s_off = 0;
@@ -480,11 +480,11 @@ static bool image_part(uint32_t off, uint8_t *buf, uint32_t n)
 static bool write_sector(uint32_t off)
 {
     if (!image_part(off, s_a->sector, HAL_FW_SECTOR)) {
-        return failed("The file can't be read.");
+        return failed("Can't read the file.");
     }
     if ((off && !hal_fw_erase(off, HAL_FW_SECTOR)) ||
         !hal_fw_write(off, s_a->sector, HAL_FW_SECTOR)) {
-        return failed("The update couldn't be written. Nothing has changed.");
+        return failed("Couldn't install the update. Nothing was changed.");
     }
     return true;
 }
@@ -494,7 +494,7 @@ static void write_turn(void)
     switch (s_step) {
     case STEP_ERASE0: /* first: the old image in that slot can no longer start */
         if (!hal_fw_erase(0, HAL_FW_SECTOR)) {
-            failed("The update couldn't be written. Nothing has changed.");
+            failed("Couldn't install the update. Nothing was changed.");
             return;
         }
         s_off = HAL_FW_SECTOR;
@@ -532,7 +532,7 @@ static void write_turn(void)
             s_step = STEP_NONE;
             if (memcmp(sum, s_m.sha512, 64)) {
                 hal_fw_erase(0, HAL_FW_SECTOR); /* never started */
-                failed("The update is damaged. Nothing has changed.");
+                failed("The update is damaged. Nothing was changed.");
                 return;
             }
             s_state = FWUPD_READY;
@@ -559,7 +559,7 @@ void fwupd_restart(void)
     safe_clean_stop(); /* a restart asked for is not a crash */
     if (!hal_fw_start()) {
         hal_fs_remove(FWUPD_NOTE);
-        failed("The new version couldn't be started.");
+        failed("The new version didn't start.");
     }
 }
 

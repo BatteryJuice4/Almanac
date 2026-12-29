@@ -232,22 +232,22 @@ const char *cell_state_text(void)
     case CELL_OFF:
         return "Cellular is off";
     case CELL_STARTING:
-        return "Starting the modem...";
+        return "Starting modem...";
     case CELL_NO_SIM:
         return "No SIM card";
     case CELL_PIN:
-        return "The SIM card needs its PIN";
+        return "SIM PIN required";
     case CELL_PUK:
-        return "The SIM card is blocked";
+        return "SIM card blocked";
     case CELL_SEARCHING:
-        return "Looking for a network...";
+        return "Searching for network...";
     case CELL_DENIED:
-        return "The network refused the SIM";
+        return "SIM rejected by network";
     case CELL_READY:
         return s_oper[0] ? s_oper : "On the network";
     case CELL_FAILED:
     default:
-        return "The modem does not answer";
+        return "Modem not responding";
     }
 }
 

@@ -69,7 +69,7 @@ static ui_widget_t s_w[] = {
      UI_A_WIDE | UI_A_TALL},
     {ID_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
-    {ID_EMPTY, UI_LABEL, UI_F_CENTER, {20, 130, 200, 16}, "No alarms yet: tap New.", NULL, 0, NULL,
+    {ID_EMPTY, UI_LABEL, UI_F_CENTER, {20, 130, 200, 16}, "No alarms yet. Tap New.", NULL, 0, NULL,
      UI_A_HCENTER | UI_A_VCENTER},
     {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_SET, UI_BUTTON, 0, {50, 220, 72, 18}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM},

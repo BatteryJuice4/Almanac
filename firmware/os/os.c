@@ -1157,7 +1157,7 @@ static bool card_check(const os_app_t *app)
     char msg[120];
     snprintf(msg, sizeof(msg), "%s keeps its data on the memory card. Insert the card to use it.",
              app->title ? app->title : app->name);
-    ui_alert(UI_ALERT_INFO, "No Memory Card", msg, "OK");
+    ui_alert(UI_ALERT_INFO, "No SD Card", msg, "OK");
     ui_fb_flush();
     return false;
 }
@@ -1173,7 +1173,7 @@ static void run_app(const os_app_t *app)
     if (safe_on() && pkg_of(app)) {
         LOG_W(TAG, "safe mode: card app '%s' not started", app->name);
         char msg[160];
-        snprintf(msg, sizeof(msg), tr("%s is a card app, and they don't run in safe mode. Restart the Almanac to use it."),
+        snprintf(msg, sizeof(msg), tr("%s can't run in safe mode. Restart to use it."),
                  app->title ? app->title : app->name);
         ui_alert(UI_ALERT_INFO, "Safe Mode", msg, "OK");
         ui_fb_flush();

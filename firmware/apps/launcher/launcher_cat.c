@@ -119,7 +119,7 @@ static void fill_cats(int sel)
     }
     sel = sel >= n ? n - 1 : sel;
     s_cat_list = (ui_list_t){.items = s_cat_items, .count = (int16_t)n, .sel = (int16_t)sel};
-    s_edit_w[0].text = n ? "Your categories:" : "No categories yet: tap New.";
+    s_edit_w[0].text = n ? "Your categories:" : "No categories yet. Tap New.";
 }
 
 /* Asks for a name until it is a good one (or Cancel). */

@@ -256,7 +256,7 @@ void lid_flat_battery(void)
     for (int i = -1; i <= 1; i++) {
         ui_fb_line(bx + bw / 2 + 10 + i, by - 6, bx + bw / 2 - 10 + i, by + bh + 6, UI_BLACK);
     }
-    center(&ui_font_bold, w, by + bh + 14, tr("Charge me"));
+    center(&ui_font_bold, w, by + bh + 14, tr("Please charge"));
     center(&ui_font_small, w, by + bh + 32, tr("The battery is empty."));
     ui_fb_target(NULL, 0, 0);
     s_blank = false;

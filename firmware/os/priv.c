@@ -140,7 +140,7 @@ bool priv_unlock(void)
             return true;
         }
         /* The finger is known, but its copy of the key is missing: the password opens it. */
-        if (!ui_prompt_secret("Password", "Password, to open encrypted records:", pw, sizeof(pw))) {
+        if (!ui_prompt_secret("Password", "Enter password to unlock encrypted records:", pw, sizeof(pw))) {
             memset(pw, 0, sizeof(pw));
             return false;
         }

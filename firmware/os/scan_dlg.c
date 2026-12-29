@@ -108,7 +108,7 @@ static void idle_status(void)
 {
     set_status(tr(s.kinds == SCAN_QR        ? "Point the camera at a code."
                   : s.kinds == SCAN_PRODUCT ? "Point the camera at a barcode."
-                                            : "Point the camera at a code or barcode."));
+                                            : "Point the camera at a QR code or barcode."));
 }
 
 static void listener(camera_ev_t ev)
@@ -134,7 +134,7 @@ static void listener(camera_ev_t ev)
         bool want = s.kinds == 0 || (product && (s.kinds & SCAN_PRODUCT)) ||
                     (sym == CAM_SYM_QR && (s.kinds & SCAN_QR));
         if (!want) {
-            set_status(tr(product ? "That is a barcode: show a code." : "That is a code: show a barcode."));
+            set_status(tr(product ? "That's a barcode. Scan a QR code." : "That's a QR code. Scan a barcode."));
             break;
         }
         if (n < 0 || sym <= 0) {

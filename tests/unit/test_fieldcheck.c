@@ -17,8 +17,8 @@ int main(void)
 {
     ui_fb_init();
     /* empty: only "needed" counts */
-    CHECK(bad("", UI_CHECK_REQUIRED, 0, 0, "Needed"));
-    CHECK(bad("   ", UI_CHECK_REQUIRED, 0, 0, "Needed"));
+    CHECK(bad("", UI_CHECK_REQUIRED, 0, 0, "Required"));
+    CHECK(bad("   ", UI_CHECK_REQUIRED, 0, 0, "Required"));
     CHECK(!bad("", UI_CHECK_NUMBER, 1, 9, NULL));
     CHECK(!bad("", UI_CHECK_EMAIL | UI_CHECK_LENGTH, 4, 8, NULL));
     /* numbers */
@@ -43,6 +43,6 @@ int main(void)
     CHECK(bad("a@b.", UI_CHECK_EMAIL, 0, 0, NULL));
     CHECK(bad("a@.b", UI_CHECK_EMAIL, 0, 0, NULL));
     /* "needed" before the rest */
-    CHECK(bad("", UI_CHECK_REQUIRED | UI_CHECK_EMAIL, 0, 0, "Needed"));
+    CHECK(bad("", UI_CHECK_REQUIRED | UI_CHECK_EMAIL, 0, 0, "Required"));
     TEST_MAIN_END();
 }

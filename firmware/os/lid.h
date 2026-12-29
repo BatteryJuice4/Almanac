@@ -32,7 +32,7 @@ int lid_light_pct(void);
 /* The setting allows the light now (there is one, closed, and Always or at night). */
 bool lid_light_allowed(void);
 
-/* The battery is empty and the phone turns itself off: a flat battery and "Charge me" on the lid
+/* The battery is empty and the phone turns itself off: a flat battery and "Please charge" on the lid
  * screen, with a full refresh. E-paper keeps it there with no power; a memory LCD goes blank. */
 void lid_flat_battery(void);
 

@@ -62,7 +62,7 @@ static ui_list_t s_tlist = {.items = NULL, .sel = -1, .draw_item = timer_row}; /
 
 static ui_widget_t s_tw[] = {
     {ID_T_LIST, UI_LIST, 0, {0, 20, 240, 192}, NULL, NULL, 0, &s_tlist, UI_A_FILL},
-    {ID_T_EMPTY, UI_LABEL, UI_F_CENTER, {20, 90, 200, 16}, "No timers yet: tap New.", NULL, 0,
+    {ID_T_EMPTY, UI_LABEL, UI_F_CENTER, {20, 90, 200, 16}, "No timers yet. Tap New.", NULL, 0,
      NULL, UI_A_HCENTER | UI_A_VCENTER},
     {ID_T_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_T_EDIT, UI_BUTTON, 0, {50, 220, 40, 18}, "Edit", NULL, 0, NULL, UI_A_BOTTOM},

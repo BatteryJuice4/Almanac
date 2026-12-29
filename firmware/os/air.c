@@ -74,6 +74,6 @@ bool air_refuses(void)
         return false;
     }
     ui_alert(UI_ALERT_INFO, "Airplane Mode",
-             "Airplane mode is on. Turn it off first: with the launcher's plane or in Settings.", "OK");
+             "Airplane mode is on. Turn it off in Settings or from the launcher.", "OK");
     return true;
 }

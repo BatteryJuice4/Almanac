@@ -54,7 +54,7 @@ bool ui_check_text(const char *text, unsigned flags, int32_t min, int32_t max, c
     }
     if (!*p) { /* nothing typed: only "needed" applies */
         if (flags & UI_CHECK_REQUIRED) {
-            snprintf(msg, (size_t)size, "%s", tr("Needed"));
+            snprintf(msg, (size_t)size, "%s", tr("Required"));
             return true;
         }
         return false;

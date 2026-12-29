@@ -223,7 +223,7 @@ static void fill(void)
         }
     }
     s_w[1].text = s_n ? tr("Tick the calendars to show. Hold one for more.")
-                      : tr("Calendars from the web, shown beside yours. Tap Add... and give the address.");
+                      : tr("Web calendars, shown alongside yours. Tap Add... and enter the address.");
 }
 
 static int free_id(void)

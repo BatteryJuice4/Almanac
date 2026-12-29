@@ -187,7 +187,7 @@ static bool choose_copy(void)
 {
     int n = ui_clip_copies();
     if (!n) {
-        ui_alert(UI_ALERT_INFO, "Clipboard History", "Nothing has been copied since the Almanac was turned on.", "OK");
+        ui_alert(UI_ALERT_INFO, "Clipboard History", "Nothing copied yet.", "OK");
         return false;
     }
     static char shown[UI_CLIP_COPIES][48];
@@ -750,7 +750,7 @@ void ui_text_select(const char *title, const char *text)
                                   ui_role(UI_ROLE_TITLE_TEXT));
             ui_widget_draw(&f, &w[0], false);
             ui_widget_draw(&f, &w[1], false);
-            ui_text_draw_trunc(&ui_font_small, r.x + 58, by + 5, tr("Hold the text to copy."), r.w - 64,
+            ui_text_draw_trunc(&ui_font_small, r.x + 58, by + 5, tr("Press and hold text to copy it."), r.w - 64,
                                ui_role(UI_ROLE_TEXT));
             continue;
         }

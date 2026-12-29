@@ -115,6 +115,7 @@ def main():
     for p in changed:
         p.write_text(texts.get(p, scripts.get(p)), encoding="utf-8")
     TSV.write_text("\n".join(l for l in lines if l is not None) + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "tools/sort_tr_keys.py")], check=True)
     subprocess.run([sys.executable, str(ROOT / "tools/trconv.py")], check=True)
 
 

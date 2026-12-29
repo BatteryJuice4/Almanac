@@ -391,7 +391,7 @@ static void finish(store_get_t *g)
         snprintf(g->error, sizeof(g->error),
                  r->err == HTTP_E_TOO_BIG   ? "It is too big."
                  : r->err == HTTP_E_TIMEOUT ? "The source didn't answer."
-                 : r->err == HTTP_E_MEM     ? "The card is full or can't be written."
+                 : r->err == HTTP_E_MEM     ? "The SD card is full or read-only."
                                             : "The source couldn't be reached.");
         g->state = STORE_GET_FAILED;
     } else if (r->status != 200) {

@@ -55,7 +55,7 @@ const char *shortcuts_check(const char *code)
         int l;
         uint32_t cp = utf8_decode(code + i, n - i, &l);
         if (!utf8_is_letter(cp) && !(cp >= '0' && cp <= '9')) {
-            return "A shortcut is letters and digits, without spaces.";
+            return "Shortcuts can only use letters and numbers.";
         }
         i += l > 0 ? l : 1;
     }
