@@ -47,7 +47,7 @@ wait 20
 check telnet_bbs_$THEME
 type quit\n
 wait 50
-term has The connection was closed.
+term has Connection closed.
 type \n
 wait 50
 term has login:

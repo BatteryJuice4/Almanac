@@ -101,7 +101,7 @@ static int32_t today(void)
 static void save(void)
 {
     if (dbk_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, "Date Book", "Changes could not be saved. Storage may be full.",
+        ui_alert(UI_ALERT_ERROR, "Date Book", "Couldn't save changes. The SD card may be full.",
                  "OK");
     }
     dbk_arm_alarm();
@@ -845,7 +845,7 @@ static void ev_ok(void)
             ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory to save this change.", "OK");
         }
     } else if (dbk_db_add(&s_work, s_desc, s_note) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Date Book", "The date book is full.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Date Book", "Calendar is full.", "OK");
         show_day(s_day);
         return;
     } else {
@@ -924,7 +924,7 @@ static void open_event(int index)
         return;
     }
     if (!dbk_db_writable()) {
-        ui_alert(UI_ALERT_INFO, "Date Book", "The date book is read-only.", "OK");
+        ui_alert(UI_ALERT_INFO, "Date Book", "Calendar is read-only.", "OK");
         return;
     }
     if (e->shut) { /* os/seal.h: sealed with a key this device can't open */
@@ -933,7 +933,7 @@ static void open_event(int index)
     }
     if (e->flags & DBK_F_LOCKED) {
         int b = ui_alert(UI_ALERT_INFO, "Date Book",
-                         "This event's text is too long to edit here. It is kept as it is.",
+                         "This event is too long to edit here. It won't be changed.",
                          "OK|Delete");
         if (b == 1) {
             s_cur = index;
@@ -975,7 +975,7 @@ static void new_event(bool ask_time)
 static void save_template(void)
 {
     if (strspn(s_desc, " \n") == strlen(s_desc)) {
-        ui_alert(UI_ALERT_INFO, "Save as Template", "Write the event first.", "OK");
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Enter a description first.", "OK");
         return;
     }
     char *text = tpl_text();
@@ -1045,8 +1045,7 @@ static void new_from_template(void)
     char *text = tpl_text();
     if (!dbk_db_writable() ||
         !tpl_choose(TPL_EVENTS, ".json",
-                    "There is no template yet. Open an event and choose Save as Template... in "
-                    "its Record menu.",
+                    "No templates yet. Open an event and choose Save as Template... in the Record menu.",
                     text)) {
         return;
     }
@@ -1088,7 +1087,7 @@ static void new_from_template(void)
         }
     }
     if (j.err) {
-        ui_alert(UI_ALERT_WARNING, "Templates", "Part of that template could not be read.", "OK");
+        ui_alert(UI_ALERT_WARNING, "Templates", "Couldn't read part of that template.", "OK");
     }
     if (start >= 0 && start < 1440) {
         s_work.start = (int16_t)start;
@@ -1203,7 +1202,7 @@ static bool datebook_receive(const char *body, int len)
 {
     if (dbk_db_import(body, len, s_open_uid, sizeof(s_open_uid)) < 0) {
         s_open_uid[0] = '\0';
-        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The event could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Couldn't save the event.", "OK");
         return false;
     }
     dbk_arm_alarm(); /* it may have a reminder */
@@ -1316,7 +1315,7 @@ static void datebook_handle(const evt_t *e)
             }
             break;
         case CMD_ABOUT:
-            ui_alert(UI_ALERT_INFO, "Date Book", "Events are kept in data/datebook.ics.", "OK");
+            ui_alert(UI_ALERT_INFO, "Date Book", "Events are saved in data/datebook.ics.", "OK");
             break;
         case CMD_SUBS:
             if (s_form != &s_ev_form) {

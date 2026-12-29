@@ -196,9 +196,9 @@ static void list_draw(ui_form_t *f)
     ui_color_t fg = ui_role(UI_ROLE_TEXT);
     bool card = hal_fs_mounted("/sd");
     ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER),
-                          card ? "No photos yet." : "No memory card.", fg);
+                          card ? "No photos yet." : "No SD card.", fg);
     ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                          card ? "Take some with Camera, or copy" : "Insert the card to see photos.", fg);
+                          card ? "Take some with Camera, or copy" : "Insert an SD card to see photos.", fg);
     if (card) {
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               "pictures to PDA/photos on the card.", fg);
@@ -306,7 +306,7 @@ static void delete_photo(void)
         return;
     }
     if (!kept && hal_fs_remove(path) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Photos", "The photo could not be deleted.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Photos", "Couldn't delete the photo.", "OK");
         ui_form_draw(&s_view_form);
         return;
     }
@@ -406,8 +406,7 @@ static void photos_handle(const evt_t *e)
     if (e->type == EVT_MENU) {
         if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Photos",
-                     "Shows the photos in PDA/photos on the card (JPEG or PNG), in black and white. "
-                     "Camera saves its photos there.",
+                     "Shows photos (JPEG or PNG) from PDA/photos on the SD card, in black and white. Camera saves photos there.",
                      "OK");
             ui_form_draw(s_form);
         } else if (s_form == &s_view_form && e->ctl.id == CMD_DELETE) {

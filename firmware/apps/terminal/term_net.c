@@ -142,7 +142,7 @@ void tnet_event(const evt_t *e)
         s_open = true;
         if (s_host.type == TH_SSH) {
             if (tssh_begin(s_h, &s_host) < 0)
-                tnet_end("SSH could not start (out of memory)");
+                tnet_end("Couldn't start SSH (out of memory)");
             return;
         }
         term_say("[Connected.]");
@@ -173,7 +173,7 @@ void tnet_event(const evt_t *e)
             receive();
         if (s_h < 0)
             return;
-        tnet_end(e->ctl.value ? mail_net_error_text(e->ctl.value) : "The connection was closed");
+        tnet_end(e->ctl.value ? mail_net_error_text(e->ctl.value) : "Connection closed");
         return;
     default: break;
     }

@@ -187,7 +187,7 @@ static int32_t today(void)
 static void save(void)
 {
     if (todo_db_save() < 0 && todo_db_writable()) {
-        ui_alert(UI_ALERT_ERROR, "To Do List", "Changes could not be saved. Storage may be full.",
+        ui_alert(UI_ALERT_ERROR, "To Do List", "Couldn't save changes. The SD card may be full.",
                  "OK");
     }
 }

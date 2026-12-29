@@ -27,6 +27,7 @@
 #include "os/cfg.h"
 #include "os/fs.h"
 #include "os/json.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
 #include "pda.h"
@@ -393,7 +394,7 @@ static void page_draw(ui_widget_t *w)
     }
     if (s->nlines == 0) {
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
-                              s->size ? "The book could not be read." : "This book is empty.",
+                              s->size ? "Couldn't open the book." : "This book is empty.",
                               ui_role(UI_ROLE_TEXT));
     }
     ui_fb_hline(0, TEXT_Y + TEXT_H, ui_app_width(), ui_role(UI_ROLE_FRAME));
@@ -459,7 +460,7 @@ static int cmp_mark(const void *a, const void *b)
 static void add_mark(void)
 {
     if (s->nmarks == MAX_MARKS) {
-        ui_alert(UI_ALERT_INFO, "Reader", "This book has as many bookmarks as it can hold.", "OK");
+        ui_alert(UI_ALERT_INFO, "Reader", "Bookmark limit reached for this book.", "OK");
         return;
     }
     /* Suggest the first words of the page. */
@@ -651,7 +652,7 @@ static bool prepare_text(int i)
         hal_fs_stat(s->path, &tst) == 0) {
         return true;
     }
-    show_busy("Preparing the book...");
+    show_busy("Opening book...");
     fs_mkdirs(TOC_DIR);
     size_t mark = os_app_heap_mark();
     void *work = os_app_alloc(RB_WORK_SIZE);
@@ -661,7 +662,7 @@ static bool prepare_text(int i)
         ui_alert(UI_ALERT_ERROR, "Reader", "Not enough memory to open this book.", "OK");
     } else if (rc != RB_OK) {
         char msg[160];
-        snprintf(msg, sizeof(msg), "This book could not be opened. %s", rb_error_text(rc));
+        snprintf(msg, sizeof(msg), tr("Couldn't open the book. %s"), tr(rb_error_text(rc)));
         ui_alert(UI_ALERT_ERROR, "Reader", msg, "OK");
     } else {
         rb_toc_save(toc, &s->toc, st.size, st.mtime);
@@ -826,7 +827,7 @@ static void reader_handle(const evt_t *e)
             break;
         case CMD_CLEAR_MARKS:
             if (s->nmarks && ui_alert(UI_ALERT_CONFIRM, "Delete Bookmarks",
-                                      "Delete every bookmark in this book?", "OK|Cancel") == 0) {
+                                      "Delete all bookmarks in this book?", "OK|Cancel") == 0) {
                 s->nmarks = 0;
                 build_mark_list();
                 save_state();

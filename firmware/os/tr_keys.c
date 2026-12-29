@@ -32,7 +32,7 @@ static const char *const k_rows[][2] = {
      "No alarms yet. Choose New."},
     {"No categories yet. Tap New.",
      "No categories yet. Choose New."},
-    {"No hosts yet. Tap New to add one.",
+    {"No hosts yet. Tap New.",
      "No hosts yet. Choose New to add one."},
     {"No remotes yet. Tap New Remote, give it a name (like TV), then teach it the buttons of your remote with Learn.",
      "No remotes yet. Choose New Remote, give it a name (like TV), then teach it the buttons of your remote with Learn."},

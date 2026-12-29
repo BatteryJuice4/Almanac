@@ -208,7 +208,7 @@ static void list_refresh(void)
     if (s_list.sel < 0 && s_count)
         s_list.sel = 0;
     ui_form_get(&s_list_form, ID_H_HINT)->text =
-        s_count ? "Choose a host, then Connect." : "No hosts yet. Tap New to add one.";
+        s_count ? "Choose a host, then tap Connect." : "No hosts yet. Tap New.";
     /* the buttons in a row, without gaps for the hidden ones */
     static const uint16_t ids[] = {ID_H_CONNECT, ID_H_NEW, ID_H_EDIT, ID_H_DONE};
     bool vis[] = {s_count > 0, s_count < TH_MAX, s_count > 0, true};
@@ -305,11 +305,8 @@ static void edit_draw(ui_form_t *f)
     bool ssh = s_type_list.sel == TH_SSH;
     s_note_y = (ssh ? ER(6) : ER(5)) + 6;
     ui_text_wrap(&ui_font_small,
-                 ssh ? "SSH is encrypted. Without a key the password is asked each time and "
-                       "never saved; leave User empty to be asked for it too. Keys: "
-                       "Connection > SSH Keys."
-                     : "Telnet is not encrypted: anything you type, passwords too, can be read "
-                       "on the way. User and Key are for SSH.",
+                 ssh ? "SSH is encrypted. Without a key, you're asked for the password each time and it's never saved. Leave User empty to be asked for it too. Keys: Connection > SSH Keys."
+                     : "Telnet isn't encrypted. Anything you type, including passwords, can be seen by others. User and Key are for SSH only.",
                  ui_fb_width() - 8, note_line, &c);
 }
 
@@ -389,7 +386,7 @@ static void edit_ok(void)
              *p == '.' || *p == '-' || *p == ':' || *p == '_';
     long port = strtol(e_port, NULL, 10);
     if (!ok) {
-        ui_alert(UI_ALERT_INFO, "Host", "Enter a host name (like bbs.example.org) or an address.",
+        ui_alert(UI_ALERT_INFO, "Host", "Enter a host name (like bbs.example.org) or IP address.",
                  "OK");
         ui_form_draw(&s_edit_form);
         return;
@@ -420,7 +417,7 @@ static void edit_ok(void)
     s_hosts[at] = h;
     s_list.sel = (int16_t)at;
     if (thosts_save() < 0)
-        ui_alert(UI_ALERT_ERROR, "Host", "The host could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Host", "Couldn't save the host.", "OK");
     back_to_list();
 }
 
@@ -433,8 +430,7 @@ static void connect(int i)
         return;
     if (h->type == TH_TELNET && !s_warned) {
         int b = ui_alert(UI_ALERT_WARNING, "Telnet",
-                         "Telnet is not encrypted: what you type, passwords too, can be read "
-                         "on the way. Connect anyway?",
+                         "Telnet isn't encrypted. Anything you type, including passwords, can be seen by others. Connect anyway?",
                          "Connect|Cancel");
         if (b != 0) {
             ui_form_draw(&s_list_form);

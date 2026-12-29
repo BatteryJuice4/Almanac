@@ -1113,13 +1113,13 @@ bool rb_toc_title(const char *path, uint32_t size, uint32_t mtime, char *title, 
 const char *rb_error_text(int err)
 {
     switch (err) {
-    case RB_ENOTBOOK: return "It is not an EPUB book, or it is damaged.";
-    case RB_EDRM: return "It is protected (DRM), so it cannot be read here.";
-    case RB_EEMPTY: return "No text was found in it.";
-    case RB_EWRITE: return "The card could not be written. Is it full?";
-    case ZIP_EBIG: return "Its list of files is too big.";
-    case ZIP_EMETHOD: return "It is compressed in a way the Almanac cannot read.";
-    case ZIP_EOPEN: return "It could not be read from the card.";
-    default: return "It is damaged.";
+    case RB_ENOTBOOK: return "This isn't an EPUB book, or it's damaged.";
+    case RB_EDRM: return "This book is DRM-protected and can't be opened.";
+    case RB_EEMPTY: return "No text found.";
+    case RB_EWRITE: return "Can't write to the SD card. It may be full.";
+    case ZIP_EBIG: return "This book has too many files.";
+    case ZIP_EMETHOD: return "This book uses compression Almanac doesn't support.";
+    case ZIP_EOPEN: return "Couldn't read it from the SD card.";
+    default: return "The file is damaged.";
     }
 }

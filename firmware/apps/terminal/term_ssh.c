@@ -221,7 +221,7 @@ static int step(void)
             return libssh2_session_last_errno(s_sess);
         }
         if (!next_auth()) {
-            fail("The server offers no way to log in that the Almanac has");
+            fail("The server doesn't support any sign-in method this Almanac can use");
             return -1;
         }
         return 0;
@@ -260,7 +260,7 @@ static int step(void)
                                             : "[Wrong user name or password.]");
         }
         if (!next_auth()) {
-            fail("Could not log in");
+            fail("Login failed");
             return -1;
         }
         return 0;
@@ -300,7 +300,7 @@ static int step(void)
             moved = true;
         }
         if (libssh2_channel_eof(s_ch)) {
-            fail("The session ended");
+            fail("Session ended");
             return -1;
         }
         if (s_out_n) {
@@ -349,7 +349,7 @@ static void keepalive(void)
     if (!s_sess || s_state != ST_RUN)
         return;
     if (hal_time_ms() - ssh_heard() > DEAD_MS) {
-        fail("The server stopped answering");
+        fail("The server stopped responding");
         return;
     }
     int next = KEEPALIVE_S;
@@ -465,7 +465,7 @@ static void answered(void)
     switch (kind) {
     case ASK_TRUST:
         if (strcmp(s_line, "yes")) {
-            fail("The server's key was not trusted");
+            fail("The server's key wasn't trusted");
             return;
         }
         ssh_known_save(s_host.host, s_host.port, s_fp);

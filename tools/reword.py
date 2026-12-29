@@ -9,7 +9,9 @@ CHANGES.tsv: one change a line, tab separated, the old English first, then the n
 the new text in each of strings.tsv's other columns in their order (es fr de ja it pt pl uk el).
 Lines starting with "# " and empty lines are skipped. With only the two English cells, the new
 text must be in strings.tsv already (or made by an earlier line): the old row goes and the code
-uses the other text (a merge). \\n in a cell is a new line, as in strings.tsv.
+uses the other text (a merge). \\n in a cell is a new line, as in strings.tsv. An old English
+that strings.tsv lacks (a text shown untranslated until now) gets a new row, when the line is whole;
+the new English may equal the old (only translations added).
 
 The old English is replaced where it is a whole C string literal ("..."), or a run of pieces
 ("abc " "def") that joins to it, in firmware/, sim/ and tests/, and in tests/ui/*.txt lines whose command compares a text (TEXT_CMDS). A text found nowhere
@@ -24,7 +26,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TSV = ROOT / "assets/lang/strings.tsv"
 CODE_DIRS = ["firmware", "sim", "tests/unit", "tests/port"]
-TEXT_CMDS = {"cliphas", "filehas", "filelacks", "alert"}  # script commands that hold a shown text
+TEXT_CMDS = {"cliphas", "filehas", "filelacks", "alert", "term"}  # script commands that hold a shown text
 
 
 PIECE = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -61,8 +63,8 @@ def main():
     bad = False
     for n, cells in changes:
         old, new = cells[0], cells[1]
-        if old not in index:
-            print(f"{args[0]}:{n}: not in strings.tsv: {old!r}")
+        if old not in index and len(cells) == 2 and cells[1] not in index:
+            print(f"{args[0]}:{n}: neither text is in strings.tsv: {old!r}")
             bad = True
             continue
         if len(cells) == 2:
@@ -88,7 +90,11 @@ def main():
         if len(cells) == 2:
             if new not in index:
                 sys.exit(f"{args[0]}:{n}: a merge into a text strings.tsv lacks: {new!r}")
-            lines[index.pop(old)] = None  # the row goes
+            if old in index:
+                lines[index.pop(old)] = None  # the row goes
+        elif old not in index:
+            lines.append("\t".join(cells[1:]))  # a text new to strings.tsv
+            index[new] = len(lines) - 1
         else:
             lines[index[old]] = "\t".join(cells[1:])
             index[new] = index.pop(old)

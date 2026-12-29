@@ -73,7 +73,7 @@ static const char *key_kind(const char *name)
         if (!strncmp(head, "ssh-rsa", 7))
             return "RSA";
         if (!strncmp(head, "ssh-ed25519", 11))
-            return "Ed25519 (no)";
+            return "Ed25519 (not supported)";
     }
     snprintf(path, sizeof(path), KEY_DIR "/%s", name);
     n = read_head(path, head, sizeof(head));
@@ -135,10 +135,7 @@ static void form_draw(ui_form_t *f)
     const ui_widget_t *l = ui_form_get(&s_form, ID_K_LIST);
     s_help_y = l->r.y + l->r.h + 4;
     ui_text_wrap(&ui_font_small,
-                 "New makes a key here and puts its public half on the card as "
-                 "PDA/ssh/NAME.pub: add it to the server's ~/.ssh/authorized_keys. Import "
-                 "takes a key from the card's PDA/ssh (ECDSA with its .pub, or RSA as PEM). "
-                 "Ed25519 keys are not supported.",
+                 "New creates a key and saves its public key to the SD card as PDA/ssh/NAME.pub. Add it to the server's ~/.ssh/authorized_keys. Import adds a key from PDA/ssh on the SD card (ECDSA with its .pub, or RSA as PEM). Ed25519 keys aren't supported.",
                  l->r.w, help_line, &c);
 }
 
@@ -221,10 +218,10 @@ static void new_key(void)
             return;
         }
         if (!good_name(name))
-            ui_alert(UI_ALERT_INFO, "New Key", "Use letters, digits, '-' and '_' (up to 20).",
+            ui_alert(UI_ALERT_INFO, "New Key", "Use up to 20 letters, numbers, '-' or '_'.",
                      "OK");
         else if (exists(name))
-            ui_alert(UI_ALERT_INFO, "New Key", "There is a key with that name already.", "OK");
+            ui_alert(UI_ALERT_INFO, "New Key", "A key with that name already exists.", "OK");
         else
             break;
     }
@@ -254,12 +251,11 @@ static void new_key(void)
         snprintf(msg, sizeof(msg), "The key could not be made.");
     else if (card)
         snprintf(msg, sizeof(msg),
-                 "Made %s. Its public half is on the card as PDA/ssh/%s.pub: add that line to "
-                 "~/.ssh/authorized_keys on each server, then choose the key for the host.",
+                 "Created %s. Its public key is on the SD card as PDA/ssh/%s.pub. Add that line to ~/.ssh/authorized_keys on each server, then choose the key for the host.",
                  name, name);
     else
         snprintf(msg, sizeof(msg),
-                 "Made %s, but its public half could not be written to the card (is one in?).",
+                 "Created %s, but couldn't save its public key to the SD card. Is a card inserted?",
                  name);
     ui_alert(rc < 0 ? UI_ALERT_ERROR : UI_ALERT_INFO, "New Key", msg, "OK");
     redraw();
@@ -305,8 +301,7 @@ static void import_key(void)
     int n = card_keys(found, TK_MAX);
     if (!n) {
         ui_alert(UI_ALERT_INFO, "Import Key",
-                 "No keys on the card. Put the private key (and for ECDSA its .pub) in the "
-                 "card's PDA/ssh folder.",
+                 "No keys on the SD card. Copy the private key (and, for ECDSA, its .pub) to PDA/ssh on the SD card.",
                  "OK");
         redraw();
         return;
@@ -324,7 +319,7 @@ static void import_key(void)
     }
     const char *name = found[i];
     if (exists(name)) {
-        ui_alert(UI_ALERT_INFO, "Import Key", "There is a key with that name already.", "OK");
+        ui_alert(UI_ALERT_INFO, "Import Key", "A key with that name already exists.", "OK");
         redraw();
         return;
     }
@@ -344,7 +339,7 @@ static void import_key(void)
     }
     os_app_heap_release(mark);
     if (rc < 0) {
-        ui_alert(UI_ALERT_ERROR, "Import Key", "The key could not be copied.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Import Key", "Couldn't import the key.", "OK");
         redraw();
         return;
     }

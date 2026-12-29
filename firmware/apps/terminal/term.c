@@ -116,7 +116,7 @@ static const ui_menubar_t s_menubar = {s_menus, 2};
 static const ui_menu_item_t s_key_items[] = {
     {CMD_TAB, "Tab", 0},        {CMD_ESC, "Esc", 0},           {CMD_CTRL_C, "Ctrl-C", 0},
     {CMD_CTRL_D, "Ctrl-D", 0},  {CMD_CTRL_Z, "Ctrl-Z", 0},     {CMD_CTRL, "Ctrl + Letter...", 0},
-    {0, NULL, 0},               {CMD_BACK, "Look Back", 0},    {CMD_FORTH, "Look Forward", 0}};
+    {0, NULL, 0},               {CMD_BACK, "Scroll Up", 0},    {CMD_FORTH, "Scroll Down", 0}};
 static const ui_menu_t s_phone_menus[] = {
     {"Keys", s_key_items, 9}, {"Connection", s_conn_items_m, 6}, {"View", s_view_items, 9}};
 static const ui_menubar_t s_phone_menubar = {s_phone_menus, 3};
@@ -594,7 +594,7 @@ static ui_widget_t s_set_w[] = {
     {ID_S_BAUD, UI_POPUP, 0, {100, 24, 100, 16}, NULL, NULL, 0, &s_baud_list},
     {ID_S_L2, UI_LABEL, UI_F_RIGHT, {2, 48, 94, 12}, "Enter sends:", &ui_font_bold, 0, NULL},
     {ID_S_EOL, UI_POPUP, 0, {100, 46, 100, 16}, NULL, NULL, 0, &s_eol_list},
-    {ID_S_ECHO, UI_CHECK, 0, {2, 70, 236, 16}, "Show what I type (local echo)", NULL, 0, NULL},
+    {ID_S_ECHO, UI_CHECK, 0, {2, 70, 236, 16}, "Local echo", NULL, 0, NULL},
     {ID_S_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_S_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
@@ -776,7 +776,7 @@ static void colors_handle(const evt_t *e)
     if (e->ctl.id == ID_C_OK) {
         if (s_fg_list.sel == s_bg_list.sel) {
             ui_alert(UI_ALERT_INFO, "Terminal Colors",
-                     "Choose a text color different from the background.", "OK");
+                     "Choose a text color that differs from the background.", "OK");
             ui_form_draw(&s_col_form);
             return;
         }
@@ -1033,9 +1033,7 @@ static void term_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Terminal",
-                     "A VT100-style terminal. Local: the Almanac's own command line for the "
-                     "card's files. Serial: the Maker module's serial port. Drag on the screen "
-                     "to look back.",
+                     "A VT100-style terminal. Local: Almanac's command line for files on the SD card. Serial: the Maker module's serial port. Drag on the screen to scroll back.",
                      "OK");
             break;
         default:

@@ -51,7 +51,7 @@ static char *s_vals[ADDR_EDIT_FIELDS]; /* edit buffers, app heap */
 static void save(void)
 {
     if (addr_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, "Address", "Changes could not be saved. Storage may be full.",
+        ui_alert(UI_ALERT_ERROR, "Address", "Couldn't save changes. The SD card may be full.",
                  "OK");
     }
 }

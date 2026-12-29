@@ -132,7 +132,7 @@ wait 61000
 type echo k-\$((1+2))\\n
 term await k-3
 type exit\\n
-term await The session ended.
+term await Session ended.
 key menu
 tap 40 8
 tap 40 58
@@ -161,7 +161,7 @@ term lacks Trust it
 type echo rsa-\$((40+2))\\n
 term await rsa-42
 type exit\\n
-term await The session ended.
+term await Session ended.
 screenshot $T/end.png
 S
 "$SIM" --headless --script "$T/two.txt" --panel jdi027 --out-dir "$T" --data-dir "$D"
