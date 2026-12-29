@@ -4945,3 +4945,19 @@ crowding: parts on the wrong side of the pin they serve. Fixed (Rev 0 pins and C
   (the FM antenna), the speaker plugs and the loopstick.
 - To decide: the USB-C's shell legs 0.25 mm from the edge (or 1.35 mm overhang), the Qi footprint's 0.2 mm vias,
   and where the buzzer sounds out (or drop it). `hardware/rev1/README.md`.
+
+## 2026-12-28: Rev 1's USB-C tab, thermal vias, buzzer and d-pad (user)
+- **USB-C:** the board gets a **tab, 12 x 1.0 mm, under the USB-C** (x 34-46, 0.5 mm round corners), so the socket
+  keeps its place (face 1.6 mm past the main edge) and its front shell legs, 0.25 mm from the old edge, get
+  1.25 mm of board (rule 0.5). The case's inside wall is 1.4 mm beyond the edge, and nothing else of the case sits
+  there (the speaker ducts are 11 mm or more from the centre). An outline change, asked for by the user.
+- **Qi chip (and codec) thermal pads:** "whichever is safest and best for the part" (user). TI's own land patterns
+  are kept, with their 0.2 mm vias in the thermal pad, for the BQ51013C and the TLV320DAC3101: the Qi chip turns
+  the coil's losses into heat in its rectifier and regulator, and TI's pattern is what its thermal figures assume.
+  Bigger 0.3 mm vias in a pad this small would wick more solder out of it. A rule in `rev1.kicad_dru` allows 0.2 mm
+  in those two parts only. JLCPCB makes 0.2 mm holes; small holes may cost a little extra on the quote.
+- **Buzzer:** the CUI CMT-8504 is a magnetic buzzer: it beeps but does not vibrate. So Rev 1 **drops it** and keeps the
+  **coin vibration motor** (J8, already on the board: a pager/phone-style shaker). Alert sounds go through the
+  speakers (firmware to write, `docs/audio-out.md`). Rev 0 keeps its buzzer.
+- **D-pad:** stays round, with a **cross groove** on its top (old game-pad style) and a **dip in the middle**. A
+  groove rather than a raised cross, because the cap prints top face down and a raised cross would need supports.

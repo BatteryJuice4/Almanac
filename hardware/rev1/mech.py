@@ -12,6 +12,10 @@ the case's back face (0) to its front face (18.0): the board's back face at 10.0
 """
 
 BOARD = dict(w=80.0, h=130.0, t=1.6, corner=3.0)              # Rev 0's outline (approved 2026-12-25)
+# A tab on the bottom edge under the USB-C (user, 2026-12-28): the socket keeps its place (front 1.6 past the main
+# edge) and its front shell legs, which end 0.25 mm from that edge, get 1.25 mm of board round them (0.5 is the
+# rule). 1.0 deep: the case's inside wall is 1.4 beyond the edge. Corners 0.5 round (the router's bit).
+USB_TAB = dict(x0=34.0, x1=46.0, depth=1.0, r=0.5)
 # 18.0 mm: the user's 17-18 mm (decisions 2026-12-25); 17.5 left no room for the touch layer over the panel.
 CASE = dict(w=86.0, h=136.0, d=18.0, margin=3.0, wall=1.6, back=1.4, front=1.2, corner=3.2)
 Z_BOARD_BACK, Z_BOARD_FRONT = 10.0, 11.6                         # a 10 mm module bay behind the board
@@ -34,6 +38,8 @@ APP_KEYS = [(9.0, 110.0, "Date Book"), (21.0, 110.0, "Address"), (59.0, 110.0, "
 APP_KEY_D = 9.2
 DPAD = dict(cx=40.0, cy=116.0, d=18.4, switches=[(40.0, 109.5), (40.0, 122.5), (32.0, 116.0), (48.0, 116.0)])
 SWITCH_H = 2.5                                                   # PTS810 above the board
+# The d-pad's top (user, 2026-12-28): round, a cross groove across it (a 1.5 mm rim left) and a dip in the middle
+DPAD_TOP = dict(rim=1.5, groove_w=4.0, groove_depth=0.5, dip_d=6.0, dip_depth=0.8)
 
 # Right side: vol +, vol -, power (user, 2026-12-25): B3U-3000P side-pressed switches on the back, plungers at
 # the board edge. (y, key length)

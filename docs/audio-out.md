@@ -33,6 +33,13 @@ output while playing stops the sound (the app hears that it ended); it does not 
 **System sounds** (taps, messages, alarms: `os/sounds.c`) stay on the buzzer and the vibration
 motor, so an alarm still rings with headphones in.
 
+**Rev 1 has no buzzer (user, 2026-12-28).** Its system sounds are to play through the speakers.
+Still to write: `port/common/tones.c` plays only `hal_buzzer`, so on Rev 1 today an alert only
+shakes. The plan: when a device has the codec and no buzzer, the tone task makes each tone as
+samples and writes them through `aout_*` to the speaker (always the speaker, so an alarm still
+rings with headphones in), taking the output from a playing app for the tone's length; then
+`PDA_FEAT_SOUND` counts the codec too. `devices/rev1/device.cmake` already leaves `buzzer_pwm` out.
+
 `PDA_FEAT_SPEAKER` (`pda_feature`) is there when any output is: the built-in codec is a built-in
 part with the feature; Bluetooth headphones count while connected. No `pda.h` change: apps play
 with `pda_play` as before, and the sound goes where the user wants it.

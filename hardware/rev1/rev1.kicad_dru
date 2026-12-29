@@ -1,0 +1,9 @@
+(version 1)
+
+# 0.3 mm is the board's smallest hole (JLCPCB's standard process), except the thermal vias of U130 (BQ51013C) and
+# U101 (TLV320DAC3101, Texas_RHB0032E: 9 of 0.2 mm), both as TI's land patterns. U130: the BQ51013C's
+# land pattern from TI (8 vias of 0.2 mm in 0.5 mm pads in its thermal pad; KiCad's Texas_VQFN-RHL-20_ThermalVias).
+# The board minimum is 0.2 so that this rule can allow them; it holds every other hole at 0.3.
+(rule "holes 0.3 mm (U130 and U101 thermal vias excepted)"
+  (condition "!A.memberOfFootprint('U130') && !A.memberOfFootprint('U101')")
+  (constraint hole_size (min 0.3mm)))

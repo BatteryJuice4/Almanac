@@ -1007,9 +1007,9 @@ def blocks():
          "Remote-control IR and the TFDU4101-TR3 (side view) as Rev 0. Rev 1's receiver U14 is the TSOP75238TR, SMD side\n"
          "view, 3.0 mm tall (the TSOP38238 stands 8.3 mm; 5.2 mm above the board at the top edge): same pins, same\n"
          "filter.", keep_text=True)),
-        ("10 Alerts", "sheets/10_sound.kicad_sch", lambda p, n: rev1(r0.block10(p, n), 10,
-         "Buzzer, vibration motor and brightness wheel as Rev 0. Suggested (hardware/rev1/README.md): drop the\n"
-         "buzzer, since the speakers (a later sheet) can beep. Rev 1: the wheel RV1 is on the board, an Alps RK10J\n"
+        ("10 Alerts", "sheets/10_sound.kicad_sch", lambda p, n: rev1(r0.block10(p, n, buzzer=False), 10,
+         "Vibration motor and brightness wheel as Rev 0. No buzzer on Rev 1 (user, 2026-12-28): alerts sound through\n"
+         "the speakers (sheet 13) and the coin motor on J8 shakes. Rev 1: the wheel RV1 is on the board, an Alps RK10J\n"
          "(10k, 14 mm knob) on the back, its knob 1 mm out of the left side at y 30 (rev1/mech.py); J11 not fitted.",
          keep_text=True)),
         ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n), 11,

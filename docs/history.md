@@ -1618,3 +1618,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    4-layer board from `mech.py`, with the processor block's area and the radio's keep-out kept free; decoupling
    moved to its pins (`tools/far.py`, new); DRC with parity clean apart from unrouted nets and three open items
    (`hardware/rev1/README.md`). The screen centred on the device (glass 1.4 mm right) the same day.
+
+59. **Rev 1: USB-C tab, thermal vias, no buzzer, the d-pad's top** (2026-12-28, user): a 1.0 mm tab on the bottom
+   edge under the USB-C (`mech.py` USB_TAB, `place.py`, the case's board stand-in) clears its legs to 1.25 mm;
+   TI's 0.2 mm thermal vias kept in U130 and U101 by a rule in `rev1.kicad_dru`; the buzzer dropped from Rev 1
+   (`rev0/gen.py` block10's `buzzer=False`, Rev 0's sheets unchanged; `devices/rev1/pins.h` and `device.cmake`
+   updated), the vibration motor kept; the d-pad round with a cross groove and a centre dip (`case.py`, new
+   renders and `img/rev1-keys.png`). ERC 0; DRC with parity: only unrouted nets and silkscreen notes.

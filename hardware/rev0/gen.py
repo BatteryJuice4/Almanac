@@ -1317,8 +1317,11 @@ def block9(path, page):
 # ---------------------------------------------------------------------------------------------------
 # Block 10: sound and feel
 
-def block10(path, page):
-    s = Sheet("10_sound", PROJECT, path, title="Rev 0: buzzer, vibration, brightness wheel", page=page)
+def block10(path, page, buzzer=True):
+    """buzzer=False: Rev 1, which beeps through its speakers (user, 2026-12-28), draws it without the buzzer."""
+    with_buzzer = buzzer
+    s = Sheet("10_sound", PROJECT, path, title="Rev 0: buzzer, vibration, brightness wheel" if buzzer else
+              "Rev 0: vibration, brightness wheel", page=page)
     s.date, s.rev = DATE, "0.1"
     s.comments = ["Block 10 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "D"),
@@ -1364,7 +1367,9 @@ def block10(path, page):
                  ref_at=(x + 5.08, 60.96), val_at=(x + 5.08, 66.04))
         s.term("Device:Buzzer", (x, 63.5), "1", "3v3")
         s.term("Device:Buzzer", (x, 63.5), "2", "label", drain)
-    switch(63.5, buzzer, "BZ_K", "BZ_GATE", glab("BUZZER", "input"), ("Q5", "R50", "R51", "D22"), "gate (GP20 PWM)")
+    if with_buzzer:
+        switch(63.5, buzzer, "BZ_K", "BZ_GATE", glab("BUZZER", "input"), ("Q5", "R50", "R51", "D22"),
+               "gate (GP20 PWM)")
 
     # The vibration motor (a 10 mm coin motor, about 80 mA at 3 V, glued in the case) on J8, keyed by the
     # TCA8418's COL4 (VIB_EN, block 6), 100 nF across it against brush noise.
@@ -1401,9 +1406,13 @@ def block10(path, page):
     two("Device:C", "C61", "100nF", (233.68, 99.06), glab("WHEEL_ADC", "output"), G, FP_C0402,
         {"LCSC": "C1525", "Note": "at the wiper: holds it for the ADC's sample"})
 
-    s.text("Power: all three are off asleep: the buzzer and motor transistors held off by their pull-downs, the wheel\n"
-           "unpowered (SENSE_EN low, 33 uA at most while read). The buzzer and motor run from +3V3 (TPS63802, 2 A).",
-           (25.4, 160.02))
+    if with_buzzer:
+        s.text("Power: all three are off asleep: the buzzer and motor transistors held off by their pull-downs, the wheel\n"
+               "unpowered (SENSE_EN low, 33 uA at most while read). The buzzer and motor run from +3V3 (TPS63802, 2 A).",
+               (25.4, 160.02))
+    else:
+        s.text("Power: both are off asleep: the motor's transistor held off by its pull-down, the wheel unpowered\n"
+               "(SENSE_EN low, 33 uA at most while read). The motor runs from +3V3.", (25.4, 160.02))
     return s
 
 

@@ -94,7 +94,6 @@ FIXED = {
     "J2": (45.5, 87.5, 0, "B"),
     "J4": (72.0, 30.0, 270, "B"),
     "J8": (60.0, 91.5, 0, "B"),
-    "BZ1": (70.0, 100.0, 0, "B"),
     "D100": (M.USB["cx"], 117.0, 0, "B"),                            # USB ESD, by the connector
 }
 
@@ -173,6 +172,8 @@ def outline(board):
     r, k = CORNER, CORNER * (1 - 0.70710678)
 
     def seg(a, b):
+        if abs(a[0] - b[0]) < 1e-6 and abs(a[1] - b[1]) < 1e-6:
+            return                                                     # the tab's sides when depth = 2 r
         s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
         s.SetStart(pt(*a)); s.SetEnd(pt(*b)); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); board.Add(s)
 
@@ -180,7 +181,19 @@ def outline(board):
         s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_ARC)
         s.SetArcGeometry(pt(*start), pt(*mid), pt(*end)); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1))
         board.Add(s)
-    seg((r, 0), (W - r, 0)); seg((W, r), (W, H - r)); seg((W - r, H), (r, H)); seg((0, H - r), (0, r))
+    # the bottom edge with the USB-C's tab (mech.py USB_TAB): out at x0, back in at x1, 0.5 mm corners
+    t = M.USB_TAB
+    tr, ty = t["r"], H + t["depth"]
+    seg((r, 0), (W - r, 0)); seg((W, r), (W, H - r)); seg((0, H - r), (0, r))
+    seg((W - r, H), (t["x1"] + tr, H))
+    arc((t["x1"] + tr, H), (t["x1"] + tr * (1 - 0.70710678), H + tr * 0.70710678), (t["x1"], H + tr))
+    seg((t["x1"], H + tr), (t["x1"], ty - tr))
+    arc((t["x1"], ty - tr), (t["x1"] - tr * (1 - 0.70710678), ty - tr * (1 - 0.70710678)), (t["x1"] - tr, ty))
+    seg((t["x1"] - tr, ty), (t["x0"] + tr, ty))
+    arc((t["x0"] + tr, ty), (t["x0"] + tr * (1 - 0.70710678), ty - tr * (1 - 0.70710678)), (t["x0"], ty - tr))
+    seg((t["x0"], ty - tr), (t["x0"], H + tr))
+    arc((t["x0"], H + tr), (t["x0"] - tr * (1 - 0.70710678), H + tr * 0.70710678), (t["x0"] - tr, H))
+    seg((t["x0"] - tr, H), (r, H))
     arc((W - r, 0), (W - k, k), (W, r)); arc((W, H - r), (W - k, H - k), (W - r, H))
     arc((r, H), (k, H - k), (0, H - r)); arc((0, r), (k, k), (r, 0))
 

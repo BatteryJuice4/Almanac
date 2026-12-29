@@ -56,8 +56,6 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
 - **16 MB PSRAM** (in the processor block).
 
 ### Worth suggesting (not decided; ask at the schematic)
-- **Drop the piezo buzzer:** the speakers can beep and play alarms, saving a part and the board space. Keep the
-  vibration motor.
 - **A test-point row** for bring-up (3V3, VSYS, BAT, 5V, I2C, UART) on the back.
 - **Panelize two boards** or add rails so JLCPCB's fixture and handling fees fall.
 - **One footprint for both side-key and front-key switches** if one part fits both, to cut a kind.
@@ -110,10 +108,15 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   radio antenna's keep-out on all four layers at the right edge (x 56-80, y 70-87). Six fiducials. Decoupling moved
   to its pins (`../tools/far.py` lists, `near.py` moves): 84 parts over 3 mm before, 20 after (bulk and Qi tank
   capacitors in crowded spots). DRC with schematic parity: nothing but unrouted nets and the items below.
-- Open from the layout: the **USB-C's front shell legs end 0.25 mm from the board edge** with its face 1.6 mm past
-  the edge (mech.py); 0.5 is the rule, so either 1.35 mm overhang or accept it. The **Qi chip's footprint has
-  0.2 mm thermal vias** (rule 0.3): our own vias at 0.3 instead, or allow 0.2 (JLCPCB can). **The buzzer** now sits
-  on the back at (70, 100) and the case has no hole for it yet (or drop it: the speakers can beep).
+- Settled 2026-12-28 (user): a **1.0 mm tab on the bottom edge under the USB-C** (x 34-46, corners 0.5 round;
+  `mech.py` USB_TAB): the socket keeps its place and its front legs get 1.25 mm of board (rule 0.5); the case's
+  inside wall is 1.4 mm beyond the main edge. **TI's thermal-via land patterns kept** for the BQ51013C (U130, 8 x
+  0.2 mm) and the TLV320DAC3101 (U101, 9 x 0.2 mm): heat out of the thermal pad is what keeps the Qi chip's
+  thermal limit away at full charge, and in-pad vias of 0.3 mm would wick more solder from it. `rev1.kicad_dru`
+  allows 0.2 mm only in those two parts, 0.3 everywhere else (JLCPCB makes 0.2 mm; under 0.3 may cost extra: check
+  the quote). **No buzzer** (it only beeps, it does not shake): BZ1, Q5, R50, R51 and D22 gone, sheet 10 built
+  with `buzzer=False`; the coin vibration motor on J8 stays, and alerts are to sound through the speakers
+  (firmware still to do: `docs/audio-out.md`).
 - Next: the processor block once the chip is chosen, then routing.
 - The case: a test case is modelled around Rev 0 first (`hardware/case`); Rev 1 keeps the same outside shape, with
   the bottom edge's ports moved.

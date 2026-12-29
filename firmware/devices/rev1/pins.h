@@ -121,7 +121,7 @@
  * its one-wire mode) is to check at the schematic. */
 #define PIN_FRONTLIGHT_PWM 31 /* PROVISIONAL, inner pad: front-light LED driver PWM */
 #define LIGHT_PWM_HZ 25000 /* above hearing, in case the driver's inductor sings */
-#define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
+/* No buzzer on Rev 1 (2026-12-28): alerts through the speakers; GP37 is free. */
 #define PIN_TOUCH_PENIRQ   38 /* PROVISIONAL, inner pad: TSC2007 PENIRQ, active low; wakes */
 #define PIN_KEYPAD_INT     39 /* PROVISIONAL, inner pad: TCA8418 INT, active low; wakes */
 #define PIN_RTC_INT        44 /* PROVISIONAL, inner pad: RV-3032-C7 INT, active low; wakes */
