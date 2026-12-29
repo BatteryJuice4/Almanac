@@ -48,15 +48,17 @@ in a file) plays the system's sound; nothing fails.
   100 seconds, longer than any network rings; a tune that ends on a note gets a short pause
   added before it starts again.
 - **An alarm** (added 2026-12-29, user: "Add a ringtone choice to Date Book alarms too"): a Date
-  Book event's own sound, else Date Book's alarm sound, else the system's alarm sound; the
-  Clock's daily alarm, the Clock's sound, else the system's; a Clock timer (2026-12-29, user:
+  Book event's own sound, else Date Book's alarm sound, else the system's alarm sound; a Clock
+  alarm (a list of up to 999 since 2026-12-29), its own sound, else the Clock's sound, else the
+  system's (several at one minute: the first in the list); a Clock timer (2026-12-29, user:
   "Let timers have their own alarm sound too"), its own sound, else the timers' sound, else the
   system's (the focus timer: the timers' sound; several ending at once: the first in the list);
   card apps' reminders, the system's. The standard alarm is the beeps alarms always had; any sound repeats for about
   85 seconds (`SND_ALARM_MS`) or until a tap, a recording too. Alarms are heard in quiet hours,
-  at volume 90 on the speaker, as before. A snooze rings with the alarm's sound, also after the
-  device has turned off meanwhile (setting `alarm.snoozedN`: the record kept through turning off
-  is full).
+  at volume 90 on the speaker, as before. A snooze, and the alarm that wakes the device from
+  off, ring with the alarm's sound: each armed slot's sound and its Wake to radio are written to
+  settings as the device turns off (`alarm.soundN`, `alarm.radioN`; the record kept through
+  turning off is full).
 - The tick of a tap and `pda_beep` are not named sounds; they are as before.
 
 Everything still follows Settings ▸ Sounds: sound, vibration, both or neither; quiet hours; Do Not
@@ -74,6 +76,7 @@ Recordings play on the output in use: the speaker, or headphones when they are p
 | The user's sound for each app | `/flash/appsounds.json`: `{"mail": "drop", "com.example.app": "file:Bell"}`; an app not there plays its own; up to 64 apps; in the nightly backup as `app-sounds.json`; Settings' reset of Notifications empties it |
 | A contact's ringtone and text tone | `contacts.vcf`: `X-ALMANAC-RINGTONE:oldbell`, `X-ALMANAC-TEXTTONE:file:My song` (TEXT escaping); no line = the system's |
 | A Date Book event's alarm sound | `datebook.ics`: `X-ALMANAC-SOUND:rise` inside the event's `VALARM` (TEXT escaping; other calendar programs keep the line and play their own sound); no line = Date Book's |
+| A Clock alarm's sound | `/flash/alarms.json`: `"sound":"rise"` in the alarm (`""` = the Clock's) |
 | Date Book's and the Clock's alarm sounds | settings `datebook.alarm_sound`, `clock.alarm_sound` (`""` = the system's) |
 | A timer's sound | `/flash/timers.json`: `"sound":"pulse"` in the timer (none = the timers') |
 | The timers' sound | setting `clock.timer_sound` (`""` = the system's alarm sound) |
@@ -87,7 +90,8 @@ Recordings play on the output in use: the speaker, or headphones when they are p
   part).
 - **Date Book ▸ Event Details ▸ Sound...** (beside the alarm, greyed with no alarm): the event's
   own; **Default** is Date Book's. **Date Book ▸ Options ▸ Alarm Sound...**: Date Book's.
-- **Clock ▸ Sound:** under the daily alarm.
+- **Clock ▸ an alarm ▸ Sound:**: the alarm's own; **Default** is the Clock's sound. **Clock ▸
+  Options ▸ Alarm Sound...**: the Clock's.
 - **Clock ▸ Timers ▸ New / Edit ▸ Sound:**: the timer's own; **Default** is the timers' sound.
   **Clock ▸ Options ▸ Timer Sound...** (every Clock view's menu): the timers' sound.
 - **Settings ▸ Notifications ▸ Sounds...**: the apps by name, each with the sound it plays;

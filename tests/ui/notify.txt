@@ -5,7 +5,8 @@
 # it; tapping one opens its app (and that app's notifications go); Clear All empties it.
 settime 2026-12-08T06:58
 app clock
-tap 12 108                      # Daily alarm on (7:00 am)
+tap 24 229                      # New alarm: 7:00 am, every day
+tap 20 229                      # OK
 exp insert mesh
 app memo
 wait 50

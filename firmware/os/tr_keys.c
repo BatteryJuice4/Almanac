@@ -44,6 +44,8 @@ static const char *const k_rows[][2] = {
      "No sources: choose Add..."},
     {"No timers yet: tap New.",
      "No timers yet: choose New."},
+    {"No alarms yet: tap New.",
+     "No alarms yet: choose New."},
     {"Off: mail comes only when you tap Get Mail.",
      "Off: mail comes only when you choose Get Mail."},
     {"Only alarms are heard then. A tap or a button silences an alarm.",

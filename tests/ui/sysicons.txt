@@ -9,7 +9,8 @@ app launcher
 wait 100
 check sysi_none_$THEME      # nothing to say yet
 app clock
-tap 12 108                  # the daily alarm on: 7:00 am
+tap 24 229                  # New alarm: 7:00 am, every day
+tap 20 229                  # OK
 wait 50
 exp insert mesh             # Mesh opens by itself
 wait 500

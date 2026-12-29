@@ -1625,3 +1625,16 @@ Alarms	Alarmas	Alarmes	Wecker	アラーム	Sveglie	Alarmes	Alarmy	Будильн
 Timer Sound	Sonido del temporizador	Son du minuteur	Timer-Ton	タイマー音	Suono timer	Som do temporizador	Dźwięk minutnika	Звук таймера	Ήχος χρονομέτρου
 Timer Sound...	Sonido del temporizador...	Son du minuteur...	Timer-Ton...	タイマー音...	Suono timer...	Som do temporizador...	Dźwięk minutnika...	Звук таймера...	Ήχος χρονομέτρου...
 Timers' sound	Sonido de temporizadores	Son des minuteurs	Timer-Ton	タイマーの音	Suono dei timer	Som dos temporizadores	Dźwięk minutników	Звук таймерів	Ήχος χρονομέτρων
+No alarms yet: tap New.	Aún no hay alarmas: toca Nuevo.	Pas encore d'alarme : touchez Créer.	Noch kein Wecker: auf Neu tippen.	アラームがありません。「新規」をタップ。	Ancora nessuna sveglia: tocca Nuovo.	Nenhum alarme ainda: toque em Novo.	Brak alarmów: dotknij Nowy.	Будильників ще немає: торкніться Новий.	Δεν υπάρχουν ξυπνητήρια: πατήστε Νέο.
+No alarms yet: choose New.	Aún no hay alarmas: elige Nuevo.	Pas encore d'alarme : choisissez Créer.	Noch kein Wecker: Neu wählen.	アラームがありません。「新規」を選んでください。	Ancora nessuna sveglia: scegli Nuovo.	Nenhum alarme ainda: escolha Novo.	Brak alarmów: wybierz Nowy.	Будильників ще немає: виберіть Новий.	Δεν υπάρχουν ξυπνητήρια: επιλέξτε Νέο.
+Alarm deleted	Alarma eliminada	Alarme supprimée	Wecker gelöscht	アラームを削除しました	Sveglia eliminata	Alarme excluído	Alarm usunięty	Будильник видалено	Το ξυπνητήρι διαγράφηκε
+Edit Alarm	Editar alarma	Modifier l'alarme	Wecker bearbeiten	アラームを編集	Modifica sveglia	Editar alarme	Edytuj alarm	Змінити будильник	Επεξεργασία ξυπνητηριού
+New Alarm	Nueva alarma	Nouvelle alarme	Neuer Wecker	新規アラーム	Nuova sveglia	Novo alarme	Nowy alarm	Новий будильник	Νέο ξυπνητήρι
+Label:	Etiqueta:	Libellé :	Name:	ラベル:	Etichetta:	Rótulo:	Etykieta:	Мітка:	Ετικέτα:
+Clock's sound	Sonido del Reloj	Son de l'Horloge	Ton der Uhr	時計の音	Suono dell'Orologio	Som do Relógio	Dźwięk Zegara	Звук Годинника	Ήχος Ρολογιού
+Alarm Time	Hora de la alarma	Heure de l'alarme	Weckzeit	アラーム時刻	Ora della sveglia	Hora do alarme	Godzina alarmu	Час будильника	Ώρα ξυπνητηριού
+Once	Una vez	Une fois	Einmal	1回のみ	Una volta	Uma vez	Raz	Один раз	Μία φορά
+Weekdays	Entre semana	En semaine	Werktags	平日	Giorni feriali	Dias úteis	Dni robocze	Будні	Καθημερινές
+Weekends	Fines de semana	Week-ends	Wochenende	週末	Fine settimana	Fins de semana	Weekendy	Вихідні	Σαββατοκύριακα
+%s and %d more	%s y %d más	%s et %d autres	%s und %d weitere	%s ほか%d件	%s e altri %d	%s e mais %d	%s i %d więcej	%s і ще %d	%s και %d ακόμη
+The alarms could not be saved.	No se pudieron guardar las alarmas.	Les alarmes n'ont pas pu être enregistrées.	Die Wecker konnten nicht gespeichert werden.	アラームを保存できませんでした。	Impossibile salvare le sveglie.	Não foi possível salvar os alarmes.	Nie udało się zapisać alarmów.	Не вдалося зберегти будильники.	Δεν ήταν δυνατή η αποθήκευση των ξυπνητηριών.

@@ -91,6 +91,15 @@ A command line.
 - **Remote...** keeps computers to reach by SSH or Telnet. **SSH Keys...** makes a key for them.
 
 As you type, a suggestion shows faintly after the cursor: the right arrow takes it. The Keys menu has Tab, which shows the choices, Esc and Ctrl. Back rubs out, * shows the symbols. The Options menu has smaller text and colors.
+=== clock
+The time, your alarms, and things to time. Go up to the list at the top right to switch between them.
+
+- **Alarms**: choose **New** for one, up to 999. Each rings at its time, also when the device is off. Press OK on one to change it: its time, **On**, the days it repeats on (none: it rings once, then turns itself off), a label and its sound (**Default** is the Clock's sound, chosen in **Options ▸ Alarm Sound...**). **Delete** takes it away; **Undo** puts it back.
+- **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound.
+- **Timers**: up to 999 countdowns, each with a name and, if you like, a sound of its own. **Options ▸ Timer Sound...** chooses the sound of the others and of Focus.
+- **Watch**: a stopwatch with laps. **Focus**: work and breaks in turn.
+
+When an alarm rings, **Snooze** waits a little and **Later...** lets you say how long.
 === worldclock
 The time here and in four other cities.
 

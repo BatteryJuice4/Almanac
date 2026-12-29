@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "apps/address/addr_db.h"
+#include "apps/clock/clock_alarm.h"
 #include "apps/datebook/dbk_db.h"
 #include "apps/expense/expense_db.h"
 #include "apps/launcher/launcher_db.h"
@@ -52,6 +53,7 @@ static const struct {
     {"sftp-sites.json", XF_SITES_FILE, BACKUP_SETTINGS},       /* the SFTP app's computers, no passwords */
     {"radio-presets.json", RADIO_PRESETS, BACKUP_SETTINGS},    /* the radio's stations (os/radio.h) */
     {"app-sounds.json", ALERTSND_APPS_FILE, BACKUP_SETTINGS},  /* each app's sound (os/alertsnd.h) */
+    {"alarms.json", CALARM_FILE, BACKUP_SETTINGS},             /* the Clock's alarms (clock_alarm.h) */
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 static const struct {

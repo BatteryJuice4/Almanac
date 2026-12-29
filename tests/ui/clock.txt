@@ -1,11 +1,18 @@
 # themes: both
-# Clock: time and date, daily alarm on/off and time, ringing over another app, snooze,
-# re-armed after a reboot, Set Clock.
+# Clock: the time and date and the alarms (a list, up to 999: apps/clock/clock_alarm.h, kept in
+# /flash/alarms.json): one made with New, ringing over another app, snooze, re-armed after a
+# reboot, turned off and on by its box, made once-only (it turns itself off after ringing),
+# deleted and put back with Undo; Set Clock.
 settime 2026-11-19T06:58
 app clock
-check clock_off_$THEME
-tap 12 108                  # Daily alarm on (7:00 am)
+check clock_off_$THEME      # no alarms yet
+tap 24 229                  # New: 7:00 am, every day
+tap 120 99                  # Label
+type Wake up
+check clock_new_$THEME
+tap 20 229                  # OK
 check clock_on_$THEME
+filehas /flash/alarms.json {"time":420,"on":true,"days":127,"label":"Wake up"
 app memo
 wait 125000                 # 7:00 passes while Memo Pad is open
 check clock_ringing_$THEME
@@ -21,14 +28,36 @@ wait 1200000                # it turns off meanwhile, and the alarm wakes it
 check clock_waited_$THEME   # 7:25
 tap 30 220                  # OK
 settime 2026-11-20T06:59:30
-reboot                      # the alarm is re-armed from settings at boot
+reboot                      # the alarm is armed again from the file at boot
 wait 40000
 check clock_next_day_$THEME
 tap 30 220
 app clock
-tap 220 135                 # minute +
-tap 70 135                  # hour -: alarm 6:01 am
-tap 40 229                  # Set Clock
+tap 9 90                    # its box: off
+filehas /flash/alarms.json "on":false
+tap 9 90                    # on again
+tap 120 90                  # open it
+tap 36 74                   # every day off, one by one: Once
+tap 64 74
+tap 92 74
+tap 120 74
+tap 148 74
+tap 176 74
+tap 204 74
+check clock_once_edit_$THEME
+tap 20 229                  # OK
+settime 2026-11-21T06:59:30
+wait 40000                  # 7:00: it rings once
+tap 30 220
+check clock_once_$THEME     # and is off
+filehas /flash/alarms.json "on":false,"days":0
+tap 120 90                  # open it
+tap 136 229                 # Delete
+check clock_deleted_$THEME  # Undo offered
+filehas /flash/alarms.json {"alarms":[\n\n]}
+tap 200 205                 # Undo
+filehas /flash/alarms.json "label":"Wake up"
+tap 86 229                  # Set Clock
 tap 69 101                  # hour -
 tap 205 127                 # month +
 tap 69 153                  # year -

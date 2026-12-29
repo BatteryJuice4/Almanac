@@ -5,7 +5,8 @@
 # rings; plugged in it stays on.
 settime 2026-11-19T06:50
 app clock
-tap 12 108                      # Daily alarm on (7:00 am)
+tap 24 229                      # New alarm: 7:00 am, every day
+tap 20 229                      # OK
 app memo
 tap 24 229                      # New memo, not saved yet
 type Written on the last drop

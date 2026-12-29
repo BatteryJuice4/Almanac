@@ -82,9 +82,10 @@ const help_page_t help_pages[] = {
      "- **RPN**: numbers first, then what to do with them.\n"
      "- **Prog**: whole numbers in four bases, with bit operations.\n"},
     {"en", "clock",
-     "The time, an alarm, and things to time. The list at the top right switches between them.\n"
+     "The time, your alarms, and things to time. The list at the top right switches between them.\n"
      "\n"
-     "- **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.) **Sound:** chooses what it rings with.\n"
+     "- **Alarms**: tap **New** for one, up to 999. Each rings at its time, also when the device is off. Tap its box to turn it on or off; tap the rest of the row to change it. (Date Book rings before events.)\n"
+     "- In an alarm: **Time**, **On**, the days it repeats on (none: it rings once, then turns itself off), a **Label**, and its **Sound**: **Default** is the Clock's sound, which **Options ▸ Alarm Sound...** chooses. **Delete** takes it away; **Undo** puts it back.\n"
      "- **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound, at half volume at least. **OK** leaves it playing, for an hour at most; **Snooze** turns it off until the next ring. If the radio can't start, the alarm sound rings.\n"
      "- **Timers**: up to 999 countdowns, each with a name and, if you like, a sound of its own (**Sound:** in the timer). **Options ▸ Timer Sound...** chooses the sound of the others and of Focus.\n"
      "- **Watch**: a stopwatch with laps.\n"
@@ -473,6 +474,15 @@ const help_page_t help_pages[] = {
      "- **Remote...** keeps computers to reach by SSH or Telnet. **SSH Keys...** makes a key for them.\n"
      "\n"
      "As you type, a suggestion shows faintly after the cursor: the right arrow takes it. The Keys menu has Tab, which shows the choices, Esc and Ctrl. Back rubs out, * shows the symbols. The Options menu has smaller text and colors.\n"},
+    {"en-keys", "clock",
+     "The time, your alarms, and things to time. Go up to the list at the top right to switch between them.\n"
+     "\n"
+     "- **Alarms**: choose **New** for one, up to 999. Each rings at its time, also when the device is off. Press OK on one to change it: its time, **On**, the days it repeats on (none: it rings once, then turns itself off), a label and its sound (**Default** is the Clock's sound, chosen in **Options ▸ Alarm Sound...**). **Delete** takes it away; **Undo** puts it back.\n"
+     "- **Wake to radio** (with a radio built in or a Radio module) plays the station you listened to last instead of the alarm sound.\n"
+     "- **Timers**: up to 999 countdowns, each with a name and, if you like, a sound of its own. **Options ▸ Timer Sound...** chooses the sound of the others and of Focus.\n"
+     "- **Watch**: a stopwatch with laps. **Focus**: work and breaks in turn.\n"
+     "\n"
+     "When an alarm rings, **Snooze** waits a little and **Later...** lets you say how long.\n"},
     {"en-keys", "worldclock",
      "The time here and in four other cities.\n"
      "\n"

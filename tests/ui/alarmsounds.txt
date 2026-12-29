@@ -1,7 +1,8 @@
 # themes: both
 # Alarm sounds (docs/alert-sounds.md, 2026-12-28): a Date Book event's own sound (Sound... by
 # its alarm, kept as X-ALMANAC-SOUND in its VALARM), Date Book's sound for the rest (Options ▸
-# Alarm Sound...), the Clock's alarm sound, and the system's (Settings ▸ Sounds ▸ Tones...).
+# Alarm Sound...), a Clock alarm's own sound and the Clock's, the system's (Settings ▸ Sounds ▸
+# Tones...), and timers'.
 settime 2026-11-19T09:20
 key app1
 tap 100 59                        # the 10:00 slot
@@ -49,30 +50,36 @@ wait 70000                        # 11:55: Lunch, Date Book's sound
 alert sound is bounce
 tap 30 220
 
-# The Clock's daily alarm, with a sound of its own.
+# A Clock alarm with a sound of its own; it wakes the device from off with it (the sound is
+# kept through turning off: "alarm.sound0").
 app clock
 wait 50
-tap 12 108                        # Daily alarm on (7:00 am)
-tap 130 185                       # Sound:
+tap 24 229                        # New: 7:00 am, every day
+tap 120 121                       # Sound:
 wait 50
-tap 60 147                        # Old Bell
+tap 60 147                        # Old Bell (Default, None, Standard, Marimba, Old Bell)
 alert sound is oldbell
 tap 33 221                        # OK
 wait 50
 check alarmsnd_clock_$THEME
-settime 2026-11-20T06:59
-wait 70000
+tap 20 229                        # OK
+settime 2026-11-20T06:55
+app memo
+wait 310000                       # it turns off meanwhile; 7:00 wakes it
 alert sound is oldbell
 tap 30 220
 
-# Back to the system's sound; the system's alarm sound chosen in Settings ▸ Sounds.
+# Back to the Clock's sound, which is the system's; the system's alarm sound chosen in
+# Settings ▸ Sounds.
 app clock
 wait 50
-tap 130 185
+tap 120 90                        # the alarm
+tap 120 121                       # Sound:
 wait 50
-tap 60 83                         # System sound
+tap 60 83                         # Default: the Clock's sound
 tap 33 221
 wait 50
+tap 20 229                        # OK
 app sounds
 wait 50
 tap 136 197                       # Tones...
@@ -94,14 +101,32 @@ wait 70000
 alert sound is waltz
 tap 30 220
 
+# The Clock's sound (Options ▸ Alarm Sound...), for alarms without their own.
+app clock
+wait 50
+key menu
+wait 50
+check alarmsnd_clockmenu_$THEME
+tap 40 27                         # Alarm Sound...
+wait 50
+tap 60 179                        # Bounce (System sound, None, Standard, the ringtones)
+alert sound is bounce
+tap 33 221
+wait 50
+app memo
+settime 2026-11-22T06:59
+wait 70000
+alert sound is bounce
+tap 30 220
+
 # Timers (2026-12-29): the timers' sound (Options ▸ Timer Sound...) and a timer's own (its
 # editor's Sound:).
-settime 2026-11-21T09:00
+settime 2026-11-22T09:00
 app clock
 wait 50
 tap 150 8                         # Timers
 key menu
-tap 40 27                         # Timer Sound...
+tap 40 39                         # Timer Sound...
 wait 50
 check alarmsnd_timerpick_$THEME   # System sound marked
 tap 60 163                        # Rise

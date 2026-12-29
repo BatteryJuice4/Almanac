@@ -1662,3 +1662,17 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    from SRAM into a new PSRAM area, `hal_sched_area()` (192 KB); `pda.h` revision 72: `PDA_REMINDERS_MAX` (64 per
    app; `PDA_REMINDERS` stays 4 for older apps). Tests: `test_clock_timer` (sounds), `ui.alarmsounds` (timers);
    changed pictures: the timer editor (a Sound row), About (revision 72). Untested on hardware.
+
+64. **The Clock's alarms: a list** (2026-12-29, user: a very high limit on alarms): up to 999 alarms
+   (`apps/clock/clock_alarm.c`, `CALARM_MAX`), each with a time, On, repeat days (none: once, it turns itself off
+   after ringing), a label, a sound (Default = the Clock's, Options ▸ Alarm Sound...) and Wake to radio; kept one
+   a line in `/flash/alarms.json` (in the backup) and read a line at a time to arm the next, so they take no
+   memory while the Clock is closed; alarms at one minute ring together. The old daily alarm (`clock.alarm_on`,
+   `clock.alarm`, `clock.radio`) moves into the file at the first start. The main view lists them (a box turns
+   one on or off; Delete offers Undo). `alarm_set_radio()`; every armed slot's sound and Wake to radio are kept
+   through turning off (`alarm.soundN`, `alarm.radioN`, written as it turns off): before, the alarm that woke
+   the device rang with the system's sound (a fault of item 62). Tests: `test_clock_alarm` (new), `ui.clock`
+   (rewritten), `ui.alarmsounds` (an alarm waking the device from off with its sound, the Clock's sound),
+   `ui.radiowake`; changed pictures: the Clock's views and alerts' "Alarm" text in `clock_*`, `alarmsnd_clock_*`,
+   `gps_clock_*`, `ja_clock_*`, `ls032_clock`, `settings_clockface_*`, `radiowake_*`, `notify_*`,
+   `lowbatt_alarm_*`. Untested on hardware.
