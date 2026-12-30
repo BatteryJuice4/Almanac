@@ -188,6 +188,8 @@ static void out_stop(void)
     }
 }
 
+void speech_pal_close_all(void); /* speech_pal.c */
+
 void speech_close(void)
 {
     if (!s) {
@@ -198,6 +200,7 @@ void speech_close(void)
     if (s->sys) {
         pico_terminate(&s->sys); /* engine, resources and all */
     }
+    speech_pal_close_all(); /* but not the files it left open (speech_pal.c) */
     size_t mark = s->mark;
     void (*free_fn)(void *) = s->free_fn;
     void *block = s;

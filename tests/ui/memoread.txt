@@ -1,7 +1,8 @@
 # themes: mono
 # Read Aloud in Memo Pad (os/readtext.c): Record ▸ Read Aloud reads the memo in the voice of
 # Settings ▸ Voices (US English from assets/voices), the word heard shown selected; the menu
-# then says Stop Reading, and stopping takes the mark away.
+# then says Stop Reading, stopping takes the mark away, and it reads again (the voice
+# opened a second time: speech_pal.c closes the files Pico leaves open).
 part builtin speaker
 reboot
 wait 100
@@ -23,3 +24,7 @@ check memoread_stop_$THEME      # the menu says Stop Reading
 tap 60 132                      # Stop Reading
 wait 200
 check memoread_stopped_$THEME   # no word selected
+key menu
+tap 60 132                      # Read Aloud again: the voice opens a second time
+wait 2000
+check memoread_again_$THEME     # reading again from the first line shown

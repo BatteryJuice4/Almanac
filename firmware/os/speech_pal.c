@@ -46,6 +46,19 @@ picopal_File picopal_fopen(picopal_char filename[], picopal_access_mode mode)
     return NULL;
 }
 
+/* speech.c, as a voice closes: any file Pico left open (it keeps a voice's files open until it is
+ * done with them, and pico_terminate does not close them) closed, so the next voice has the
+ * slots. */
+void speech_pal_close_all(void)
+{
+    for (int i = 0; i < 2; i++) {
+        if (s_files[i].fd >= 0) {
+            hal_fs_close(s_files[i].fd);
+            s_files[i].fd = -1;
+        }
+    }
+}
+
 picopal_File picopal_get_fnil(void)
 {
     return NULL;
