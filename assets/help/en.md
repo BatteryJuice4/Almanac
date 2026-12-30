@@ -369,6 +369,11 @@ How the device works and looks.
   back to the app's original sound.
 - **Bluetooth** pairs headphones, earbuds and speakers: tap **Scan**, then tap a device marked
   "Sound". Up to four are saved; **Sound:** chooses which one to use.
+- **Voices** are what Reader and Bible use to read aloud. US English comes on the card; tap
+  another language to download its voice (about 1 MB, over Wi-Fi), or tap one on the card to
+  delete it. **Reading voice** chooses which one reads (**Automatic** follows your language),
+  **Speed** how fast, and **Listen** plays a sample. Reading aloud needs a device with 16 MB of
+  memory.
 - **When Closed** (flip phones): **Sleep** saves the most battery and **Doze** keeps the phone
   ready instantly. You can also turn the outer screen on or off, and choose whether a side key
   shows it.

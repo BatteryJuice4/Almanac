@@ -42,6 +42,7 @@
 #include "os/battery.h"
 #include "os/bt.h"
 #include "os/cfg.h"
+#include "os/speech.h"
 #include "os/fwupd.h"
 #include "os/dt.h"
 #include "os/find.h"
@@ -150,6 +151,19 @@ static void v_comfort(char *out, int cap)
     if (out[0] >= 'a' && out[0] <= 'z') {
         out[0] = (char)(out[0] - 'a' + 'A'); /* "Bold text, left-handed" */
     }
+}
+
+/* The reading voice: the one chosen, else the user's language's; "None" with no voice. */
+static void v_voices(char *out, int cap)
+{
+    const char *have[SPEECH_VOICES];
+    int n = speech_voices(have, SPEECH_VOICES);
+    const char *chosen = cfg_get_str("reader.voice", ""), *v = NULL;
+    for (int i = 0; i < n; i++) {
+        v = !strcmp(have[i], chosen) ? have[i] : v;
+    }
+    v = v ? v : speech_voice_for_user();
+    snprintf(out, (size_t)cap, "%s", v ? tr(speech_voice_name(v)) : tr("None"));
 }
 
 static void v_sounds(char *out, int cap)
@@ -358,6 +372,7 @@ static const row_t k_rows[] = {
     {SETI_COMFORT, "Comfort", v_comfort, &comfort_app, NULL, NULL,
      "accessibility bold larger buttons left-handed easier"},
     {SETI_SPEAKER, "Sounds", v_sounds, &sounds_app, NULL, NULL, "volume buzzer noise"},
+    {SETI_SPEECH, "Voices", v_voices, &voices_app, NULL, NULL, "read aloud speech tts text to speech reader"},
     {SYS(PDA_ICON_CLOCK), "Snooze", v_snooze, NULL, o_snooze, NULL, "alarm later again minutes"},
     {SYS(PDA_ICON_ALARM), "Notifications", v_notify, NULL, notify_app_open_settings, NULL,
      "bell alerts news"},
@@ -405,6 +420,8 @@ static const sub_t k_subs[] = {
     {"Wireless Keyboard", &bluetooth_app, "typing pair"},
     {"Phone Link", &bluetooth_app, "sync pair"},
     {"Speaker Volume", &sounds_app, "loud voice"},
+    {"Reading Voice", &voices_app, "read aloud speech language download"},
+    {"Reading Speed", &voices_app, "read aloud speech slow fast"},
     {"Microphone", &sounds_app, "recording level voice"},
     {"Sound Output", &sounds_app, "headphones speaker earbuds jack audio"},
     {"Bluetooth Headphones", &bluetooth_app, "earbuds speaker audio pair a2dp"},

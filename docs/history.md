@@ -1781,3 +1781,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    the page as the voice reaches the next one; apps get `pda_speech_words` / `pda_speech_word` and
    `pda_ctl_find_nth` (a text view's nth match highlighted), Lua `pda.speech_words`, `speech_word`,
    `find_nth`. Bible 1.4 highlights the word in its chapter. Untested on hardware.
+
+75. **Settings ▸ Voices** (2026-12-30, plan item 1): the six SVOX Pico voices listed, the ones not on
+   the card downloaded over Wi-Fi from the pinned source `tools/getvoices.py` uses (`os/store.h`'s
+   `store_get` into `name.part`, its SHA-256 checked, then renamed), or deleted; the reading voice
+   (`reader.voice`, Automatic = the user's language) and speed (`speech.speed`) for every app, and
+   Listen for a sample in each language (`apps/settings/set_voices.c`). Test `tests/ui/voices.txt`
+   downloads through the simulator's `web pretend`. Untested on hardware.

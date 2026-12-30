@@ -1,0 +1,34 @@
+# themes: both
+# Settings > Voices (apps/settings/set_voices.c): the six languages, which are on the card and
+# how big the others are; the reading voice and speed; deleting a voice, and downloading one
+# (the pinned address answered by the simulator's pretend web server with the US English
+# files from assets/voices, checked against their SHA-256), and a damaged download refused.
+part builtin speaker
+reboot
+wait 100
+copydir assets/voices /sd/PDA/voices
+usb connect
+usb eject
+wifi join HomeNet secret123
+web pretend https://raw.githubusercontent.com/naggety/picotts/21089d223e177ba3cb7e385db8613a093dff74b5/pico/lang/en-US_ta.bin ../../assets/voices/en-US_ta.bin
+web pretend https://raw.githubusercontent.com/naggety/picotts/21089d223e177ba3cb7e385db8613a093dff74b5/pico/lang/en-US_lh0_sg.bin ../../assets/voices/en-US_lh0_sg.bin
+web pretend https://raw.githubusercontent.com/naggety/picotts/21089d223e177ba3cb7e385db8613a093dff74b5/pico/lang/de-DE_ta.bin ../../assets/voices/en-US_ta.bin
+app setvoices
+wait 100
+check voices_page_$THEME        # US English on the card, the others to download
+tap 100 55                      # English (US): on the card, so delete it?
+wait 100
+check voices_delete_$THEME
+tap 30 221                      # Delete
+wait 100
+check voices_none_$THEME        # all six to download; no Listen
+tap 100 55                      # English (US): download it?
+wait 100
+check voices_download_$THEME
+tap 30 221                      # Download
+wait 3000
+check voices_back_$THEME        # on the card again
+tap 100 87                      # German: download it?
+tap 30 221                      # Download: the file is not German's
+wait 3000
+check voices_damaged_$THEME

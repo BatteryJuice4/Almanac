@@ -7,6 +7,7 @@
 
 extern const os_app_t display_app;  /* "setdisplay" */
 extern const os_app_t comfort_app;  /* "setcomfort": bold text, larger buttons, left-handed */
+extern const os_app_t voices_app;   /* "setvoices": the voices that read aloud (set_voices.c) */
 extern const os_app_t closed_app;   /* "setclosed": a phone's lid: sleep or doze, the small screen,
                                        the flashlight's brightness (docs/phone.md) */
 extern const os_app_t datetime_app; /* "setdates" */
