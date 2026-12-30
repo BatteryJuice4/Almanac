@@ -7,7 +7,8 @@ set_source_files_properties(${PDA_SVOX_SOURCES} PROPERTIES
     COMPILE_OPTIONS "-w"
     COMPILE_DEFINITIONS "PICOPAL_ALMANAC_FS;PICO_PLATFORM=99")
 list(APPEND PDA_SHARED_SOURCES ${PDA_SVOX_SOURCES}
-    ${PDA_FIRMWARE_DIR}/os/speech.c ${PDA_FIRMWARE_DIR}/os/speech_pal.c)
+    ${PDA_FIRMWARE_DIR}/os/speech.c
+    ${PDA_FIRMWARE_DIR}/os/pda_speech.c ${PDA_FIRMWARE_DIR}/os/speech_pal.c)
 list(APPEND PDA_SHARED_INCLUDE_DIRS ${PDA_SVOX_DIR})
 set_source_files_properties(${PDA_FIRMWARE_DIR}/os/speech_pal.c PROPERTIES
     COMPILE_DEFINITIONS "PICO_PLATFORM=99")

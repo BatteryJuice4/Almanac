@@ -34,6 +34,7 @@
 #include "os/part.h"
 #include "os/scan_dlg.h"
 #include "os/pda_radio.h"
+#include "os/pda_speech.h"
 #include "os/cam_proto.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -337,6 +338,7 @@ void pda_rt_end(void)
     pda_docread_app_stopped();
     pda_media_app_stopped();
     pda_radio_app_stopped();
+    pda_speech_app_stopped(); /* the voice's memory is the app's: before it goes */
     pda_ble_app_stopped();
     app_perm_app_stopped();
     os_app_busy(false);
@@ -3910,6 +3912,8 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_REMINDER;
         out->value = (int16_t)e->ctl.id;
         return true;
+    case EVT_SPEECH:
+        return pda_speech_translate(e, out);
     case EVT_TOAST:
         out->type = PDA_EVT_TOAST;
         out->id = e->ctl.id;

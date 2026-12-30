@@ -45,6 +45,7 @@ typedef struct {
     pico_Engine eng;
     char tag[8];
     size_t mark;
+    void (*free_fn)(void *); /* speech_open_in's: the block is given back to it */
     /* text */
     char text[TEXT_MAX];
     part_t part[PARTS];
@@ -182,8 +183,14 @@ void speech_close(void)
         pico_terminate(&s->sys); /* engine, resources and all */
     }
     size_t mark = s->mark;
+    void (*free_fn)(void *) = s->free_fn;
+    void *block = s;
     s = NULL;
-    os_app_heap_release(mark);
+    if (free_fn) {
+        free_fn(block);
+    } else {
+        os_app_heap_release(mark);
+    }
     LOG_I(TAG, "closed");
 }
 
@@ -194,6 +201,11 @@ bool speech_is_open(void)
 
 int speech_open(const char *tag)
 {
+    return speech_open_in(tag, NULL, NULL);
+}
+
+int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *))
+{
     speech_close();
     int v = voice_index(tag);
     uint32_t vsize = v < 0 ? 0 : voice_size(v);
@@ -202,21 +214,36 @@ int speech_open(const char *tag)
     }
     size_t mark = os_app_heap_mark();
     size_t mem_size = vsize + WORK_MEM;
-    if (os_app_heap_free() < sizeof(speech_t) + mem_size + 16) {
+    if (!alloc_fn && os_app_heap_free() < sizeof(speech_t) + mem_size + 16) {
         LOG_W(TAG, "%s needs %lu KB, %lu KB free", tag,
               (unsigned long)((sizeof(speech_t) + mem_size) / 1024),
               (unsigned long)(os_app_heap_free() / 1024));
         return SPEECH_NO_MEMORY;
     }
-    speech_t *st = os_app_alloc(sizeof(*st));
-    void *mem = st ? os_app_alloc_raw(mem_size) : NULL;
+    speech_t *st;
+    void *mem;
+    if (alloc_fn) { /* one block from the app's allocator (a card app's pda_malloc) */
+        size_t head = (sizeof(speech_t) + 15u) & ~(size_t)15u;
+        uint8_t *b = alloc_fn(head + mem_size);
+        st = (speech_t *)(void *)b;
+        mem = b ? b + head : NULL;
+        if (st) {
+            memset(st, 0, sizeof(*st));
+        }
+    } else {
+        st = os_app_alloc(sizeof(*st));
+        mem = st ? os_app_alloc_raw(mem_size) : NULL;
+    }
     if (!mem) {
-        os_app_heap_release(mark);
+        if (!alloc_fn) {
+            os_app_heap_release(mark);
+        }
         LOG_W(TAG, "%s needs %lu KB", tag, (unsigned long)((sizeof(*st) + mem_size) / 1024));
         return SPEECH_NO_MEMORY;
     }
     s = st;
     s->mark = mark;
+    s->free_fn = alloc_fn ? free_fn : NULL;
     s->synth = -1;
     s->now = -1;
     s->speed = cfg_get_int("speech.speed", 100);

@@ -109,6 +109,8 @@
  * number keys, while it is open (pda_keys_borrow, pda_keys_held, PDA_KEY_APP1 ...).
  * Revision 74 (2026-12-29) adds audiobooks (PDA_DOC_AUDIOBOOK, places kept) and the player's
  * speed (pda_media_speed, the pitch kept).
+ * Revision 75 (2026-12-29) lets apps read text aloud with the system's voices (pda_speech_*,
+ * PDA_EVT_SPEECH).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -148,7 +150,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 74
+#define PDA_API_REVISION 75
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -348,6 +350,8 @@ typedef enum {
                                most 250), value: frames since they started (to 32767, then 0) */
     PDA_EVT_RADIO = 25,     /* revision 69: key: what changed, PDA_RADIO_EV_* bits (several at
                                once). For an app that has used a pda_radio_* call. See "Radio" */
+    PDA_EVT_SPEECH = 26,    /* revision 75: key: PDA_SPEECH_EV_*, value: the part's tag. For the
+                               app that opened a voice. See "Text read aloud" */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power and Home buttons belong to the system; the app buttons and
@@ -2235,6 +2239,39 @@ int pda_media_saved_position(int kind, const char *name);
  * (from where it is, at once); 0 only reads it. A new queue starts at 100. Returns the speed
  * now, or PDA_E_INVAL. */
 int pda_media_speed(int percent);
+
+/* ---- Revision 75 (2026-12-29): text read aloud ------------------------------------------------
+ * The system's voices (SVOX Pico, as Reader's Read Aloud): English (US, UK), German, Spanish,
+ * French and Italian, clear rather than lifelike, each two files in the card's PDA/voices. A
+ * voice takes 2 to 2.5 MB of the app's memory (pda_malloc's) while open, so it opens only where
+ * the app heap is big enough (the 16 MB boards). Only while the app is open: the voice closes
+ * when the app stops. The sound goes to the speaker, headphones or Bluetooth headphones.
+ *
+ * pda_speech_voice lists the voices on the card ("en-US", "de-DE"; PDA_E_NOENT past the last).
+ * pda_speech_open loads one: NULL or "" the user's own (Reader's choice, else the user's
+ * language's), a language alone ("es") that language's, or a whole tag: PDA_OK, PDA_E_NOENT (not
+ * on the card), PDA_E_NOMEM, PDA_E_FORMAT (the files are damaged), PDA_E_DENIED (in a background
+ * run). Opening another closes the first; pda_speech_close gives its memory back.
+ * pda_speech_say queues a part of the text (UTF-8, up to PDA_SPEECH_PART bytes, best a sentence
+ * or a verse) with the app's tag (0 to 32767): PDA_OK, PDA_E_BUSY (a few parts are queued: say
+ * more at the next PDA_SPEECH_EV_NOW), PDA_E_NOENT (no voice open). PDA_EVT_SPEECH tells when a
+ * part starts being heard (PDA_SPEECH_EV_NOW, its tag), when everything queued has been heard
+ * (PDA_SPEECH_EV_DONE) and when the sound stopped by itself (PDA_SPEECH_EV_STOPPED: the
+ * headphones went, an alarm or a call). pda_speech_stop drops what is queued; the voice stays
+ * open. pda_speech_speed: 50 to 200 % sets it, 0 only reads it (the user's setting at first). */
+#define PDA_SPEECH_PART 480
+enum {
+    PDA_SPEECH_EV_NOW = 1,
+    PDA_SPEECH_EV_DONE = 2,
+    PDA_SPEECH_EV_STOPPED = 3,
+};
+int pda_speech_voice(int index, char *tag, int cap);
+int pda_speech_open(const char *tag);
+void pda_speech_close(void);
+int pda_speech_say(const char *text, int len, int tag);
+void pda_speech_stop(void);
+int pda_speech_queued(void); /* parts queued and not yet heard, the one heard now included */
+int pda_speech_speed(int percent);
 
 /* Downloads into a file, for what is too big for pda_http_request (podcast episodes): the
  * body goes to `name` in kind's folder (kind 0: the app's own files; PDA_DOC_PODCAST,

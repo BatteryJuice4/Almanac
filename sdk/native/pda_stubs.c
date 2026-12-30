@@ -1635,3 +1635,38 @@ int pda_media_speed(int percent)
 {
     return pda__api->media_speed(percent);
 }
+
+int pda_speech_voice(int index, char *tag, int cap)
+{
+    return pda__api->speech_voice(index, tag, cap);
+}
+
+int pda_speech_open(const char *tag)
+{
+    return pda__api->speech_open(tag);
+}
+
+void pda_speech_close(void)
+{
+    pda__api->speech_close();
+}
+
+int pda_speech_say(const char *text, int len, int tag)
+{
+    return pda__api->speech_say(text, len, tag);
+}
+
+void pda_speech_stop(void)
+{
+    pda__api->speech_stop();
+}
+
+int pda_speech_queued(void)
+{
+    return pda__api->speech_queued();
+}
+
+int pda_speech_speed(int percent)
+{
+    return pda__api->speech_speed(percent);
+}

@@ -329,4 +329,11 @@ const pda_api_table_t pda_api_table = {
     pda_keys_borrow,
     pda_keys_held,
     pda_media_speed,
+    pda_speech_voice,
+    pda_speech_open,
+    pda_speech_close,
+    pda_speech_say,
+    pda_speech_stop,
+    pda_speech_queued,
+    pda_speech_speed,
 };

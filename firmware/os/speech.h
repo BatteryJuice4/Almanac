@@ -21,6 +21,7 @@
 #define PDA_OS_SPEECH_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "os/evt.h"
@@ -49,6 +50,9 @@ const char *speech_voice_for_user(void);
 
 /* Loads a voice (speech_err_t). Opening another closes the first. */
 int speech_open(const char *tag);
+/* The same, its memory one block from alloc_fn, given back to free_fn on close (a card app's
+ * pda_malloc / pda_free, pda.h revision 75: closing frees it whatever the app took since). */
+int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *));
 void speech_close(void);
 bool speech_is_open(void);
 const char *speech_err_text(int err); /* a constant, for tr() */

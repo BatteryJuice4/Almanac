@@ -1764,3 +1764,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    16 KB (208 KB of PSRAM). The Music card app (`../Almanac-Apps`) has an Audiobooks tab: books with the chapter
    reached, chapters with what is heard, Play from where it was left, the speed (0.75x-2x). Tests: `test_media`
    (places, speed: length, pitch, no clicks), the Rust SDK's and the Apps' own. Untested on hardware.
+
+73. **Text read aloud for apps** (2026-12-29, user: the Bible app reads a chapter aloud where its translation has no
+   recording; `pda.h` revision 75): `pda_speech_voice`, `_open` (the user's voice, a language's or a tag), `_say`
+   (parts with the app's tags), `_stop`, `_queued`, `_speed`, `_close` and `PDA_EVT_SPEECH` (now / done / stopped);
+   Lua `pda.speech_*` and `speech(what, tag)`. The voice's memory comes from the app's own allocator
+   (`speech_open_in` with `pda_malloc`), so closing it frees it whatever the app took since; it closes when the app
+   stops (`os/pda_speech.c`). Bible 1.4 (`../Almanac-Apps`) uses it, with Music's player panel. Untested on hardware.

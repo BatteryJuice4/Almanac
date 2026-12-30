@@ -4673,6 +4673,82 @@ static int l_radio_stop(lua_State *L)
     return 0;
 }
 
+/* ---- Text read aloud (revision 75) ---- */
+
+/* pda.speech_voices() -> {"en-US", "de-DE", ...}: the voices on the card */
+static int l_speech_voices(lua_State *L)
+{
+    lua_newtable(L);
+    char tag[16];
+    for (int i = 0; pda_speech_voice(i, tag, sizeof(tag)) == PDA_OK; i++) {
+        lua_pushstring(L, tag);
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.speech_open([tag]) -> true, or nil and why */
+static int l_speech_open(lua_State *L)
+{
+    int rc = pda_speech_open(luaL_optstring(L, 1, NULL));
+    if (rc == PDA_OK) {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    luaL_pushfail(L);
+    lua_pushstring(L, rc == PDA_E_NOENT    ? "no voice"
+                      : rc == PDA_E_NOMEM  ? "out of memory"
+                      : rc == PDA_E_DENIED ? "not now"
+                                           : "damaged voice");
+    return 2;
+}
+
+/* pda.speech_say(text, tag) -> true, or nil and "busy" / "not open" */
+static int l_speech_say(lua_State *L)
+{
+    size_t len;
+    const char *t = luaL_checklstring(L, 1, &len);
+    lua_Integer tag = luaL_optinteger(L, 2, 0);
+    luaL_argcheck(L, tag >= 0 && tag <= 32767, 2, "0 to 32767");
+    int rc = pda_speech_say(t, (int)(len > PDA_SPEECH_PART ? PDA_SPEECH_PART : len), (int)tag);
+    if (rc == PDA_OK) {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    luaL_pushfail(L);
+    lua_pushstring(L, rc == PDA_E_BUSY ? "busy" : "not open");
+    return 2;
+}
+
+static int l_speech_stop(lua_State *L)
+{
+    (void)L;
+    pda_speech_stop();
+    return 0;
+}
+
+static int l_speech_close(lua_State *L)
+{
+    (void)L;
+    pda_speech_close();
+    return 0;
+}
+
+static int l_speech_queued(lua_State *L)
+{
+    lua_pushinteger(L, pda_speech_queued());
+    return 1;
+}
+
+/* pda.speech_speed([percent]) -> the speed now (50 to 200 sets it) */
+static int l_speech_speed(lua_State *L)
+{
+    lua_Integer p = luaL_optinteger(L, 1, 0);
+    luaL_argcheck(L, p == 0 || (p >= 50 && p <= 200), 1, "50 to 200");
+    lua_pushinteger(L, pda_speech_speed((int)p));
+    return 1;
+}
+
 static const char *radio_state_name(int s)
 {
     static const char *const names[] = {"off", "starting", "tuning", "seeking", "playing"};
@@ -5621,6 +5697,13 @@ int luaopen_pda(lua_State *L)
         {"radio_seek", l_radio_seek},
         {"radio_step", l_radio_step},
         {"radio_stop", l_radio_stop},
+        {"speech_voices", l_speech_voices},
+        {"speech_open", l_speech_open},
+        {"speech_say", l_speech_say},
+        {"speech_stop", l_speech_stop},
+        {"speech_close", l_speech_close},
+        {"speech_queued", l_speech_queued},
+        {"speech_speed", l_speech_speed},
         {"radio_status", l_radio_status},
         {"radio_band", l_radio_band},
         {"radio_presets", l_radio_presets},

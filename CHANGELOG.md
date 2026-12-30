@@ -13,6 +13,8 @@ its own board.
   16 MB board).
 - `pda.h` revision 74: audiobooks (`PDA/audiobooks/`, places kept) and the music player's speed (50-200 %, the
   pitch kept); Music has an Audiobooks tab.
+- `pda.h` revision 75: apps can read text aloud with the system's voices; the Bible app reads a chapter where its
+  translation has no recording.
 
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 

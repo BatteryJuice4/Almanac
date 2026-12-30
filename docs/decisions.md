@@ -5076,3 +5076,14 @@ playing on from where it was left, and a **speed control**; MP3 and Opus now, **
 a licence check**. What it needed from the OS became `pda.h` revision 74 (`PDA_DOC_AUDIOBOOK`,
 places kept as for podcasts, `pda_media_speed`); the speed keeps the pitch (WSOLA, `os/stretch.c`),
 50-200 %, belongs to the list playing, and Music offers 0.75x to 2x.
+
+## 2026-12-29: The Bible app listens with Music's controls, and reads aloud where there is no recording (user)
+
+The user asked for the Bible app to have the same player as Music (« -15s Pause +30s », the place
+slider) and text to speech as a backup when a translation or edition has no recording. That
+needed apps to reach the system's voices: `pda.h` revision 75 (`pda_speech_*`, `PDA_EVT_SPEECH`).
+Choices made: a recording is found for a translation by its folder's name (`PDA/music/Bible/WEB`
+for the WEB), else the one chosen; a chapter missing from it is read aloud; the voice follows the
+translation's language; reading aloud stops when the Bible app closes (a recording goes on); while
+reading aloud -/+ step a verse back or on and the slider moves by verses. Like Reader's, it needs
+the 16 MB board's memory.
