@@ -5,6 +5,7 @@ sim-data/
 *.elf
 *.bin
 !tests/native/*.bin
+!assets/voices/*.bin
 *.dis
 *.map
 !tests/**/*.map
