@@ -70,6 +70,7 @@ static uint8_t *s_mem;
 static uint32_t s_mem_cap;
 static uint8_t *s_scratch; /* the area's last DBX_SCRATCH bytes */
 static bool s_mem_checked;
+static bool s_lent; /* the area lent to the voice reading aloud (dbx_lend) */
 
 static mem_head_t *mem_head(void)
 {
@@ -96,6 +97,9 @@ static bool ent_ok(const mem_ent_t *e)
 /* The area, checked on first use (anything that does not add up empties it). */
 static bool mem_ready(void)
 {
+    if (s_lent) {
+        return false; /* indexes come from the card meanwhile */
+    }
     if (s_mem_checked) {
         return s_mem != NULL;
     }
@@ -268,6 +272,38 @@ void dbx_moved(const dbx_stamp_t *was, const dbx_stamp_t *now)
             e->hcrc = ent_hcrc(e);
         }
         off += e->len;
+    }
+}
+
+void *dbx_lend(size_t *size)
+{
+    *size = 0;
+    if (s_lent) {
+        return NULL;
+    }
+    dbx_flush(); /* copies not yet on the card written first */
+    size_t cap = 0;
+    void *a = hal_index_cache(&cap);
+    if (!a || cap < 4096) {
+        return NULL;
+    }
+    s_lent = true;
+    s_mem = NULL;
+    s_scratch = NULL;
+    s_mem_checked = false;
+    *size = cap;
+    return a;
+}
+
+void dbx_unlend(void)
+{
+    if (s_lent) {
+        s_lent = false;
+        s_mem_checked = false; /* checked again: what the voice left there does not add up */
+        void *a = hal_index_cache(&(size_t){0});
+        if (a) {
+            memset(a, 0, sizeof(mem_head_t)); /* nor could it by chance */
+        }
     }
 }
 

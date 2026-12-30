@@ -6,10 +6,11 @@
  * The voices are files on the card, two a language, in PDA/voices: <tag>_ta.bin (the text
  * analysis) and <tag>_<speaker>_sg.bin (the sound), as Pico's sources ship them
  * (assets/voices has US English; tools/getvoices.py fetches the others). Opening a voice reads
- * both into the app heap with Pico's working memory: 1.9 to 2.5 MB, so it fits the 16 MB
- * board's 4 MB heap but not the 8 MB board's 1.5 MB (SPEECH_NO_MEMORY). speech_close() gives
- * it back (an app heap mark: open it after the app's own allocations, close it before
- * releasing them).
+ * both into the app heap with Pico's working memory: 1.8 to 2.4 MB, which fits the 16 MB
+ * board's 4 MB heap. Where the heap is smaller (the 8 MB board's 1.5 MB) the engine's 1 MB and
+ * a file go into the Lua arena and the index cache while it reads, so 0.6 to 0.8 MB of the
+ * heap is enough (2026-12-30). speech_close() gives it back (an app heap mark: open it after
+ * the app's own allocations, close it before releasing them).
  *
  * Text goes in as parts, each with the app's tag (Reader: the part's place in the book).
  * Each part is spoken as a sentence ends. EVT_SPEECH tells the app when a part starts being
@@ -78,6 +79,12 @@ void speech_words(bool on);
 bool speech_word(uint32_t *tag, int *at, int *len);
 /* Speed in percent of normal, 50 to 200 (the setting "speech.speed", 100). */
 void speech_set_speed(int pct);
+
+/* Memory lent to the voice is wanted back (a Lua app starting): the voice closes, and the app
+ * reading hears SPEECH_EV_STOPPED. */
+void speech_reclaim(void);
+/* speech_pal.c: Pico's memory protection hook asks for its blocks here. */
+void *speech_big_alloc(size_t size);
 
 /* The OS loop: work to do (synthesis, the sound's end), and how soon (-1: nothing). */
 int32_t speech_wait_ms(void);

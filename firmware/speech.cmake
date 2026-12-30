@@ -1,5 +1,5 @@
 # Text read aloud (os/speech.c): SVOX Pico (Apache-2.0), vendored in third_party/svox-pico
-# with two small changes (its README.md). Included by shared.cmake. Built as shipped, without
+# with four small changes (its README.md). Included by shared.cmake. Built as shipped, without
 # our warning flags; its files go through os/speech_pal.c (PICOPAL_ALMANAC_FS).
 set(PDA_SVOX_DIR ${PDA_ROOT_DIR}/third_party/svox-pico)
 file(GLOB PDA_SVOX_SOURCES ${PDA_SVOX_DIR}/*.c)

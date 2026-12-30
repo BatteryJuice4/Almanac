@@ -78,6 +78,11 @@ int dbx_save_later(const char *name, uint32_t tag, const dbx_stamp_t *st, const 
                    int n);
 /* Files still to be written? dbx_tick() writes a piece (8 KB), dbx_flush() all of them. */
 bool dbx_pending(void);
+/* The memory copies' area lent to the voice reading aloud (os/speech.c): copies not yet on the
+ * card are written first, and until dbx_unlend indexes are read from the card. NULL if it is
+ * lent already or missing. */
+void *dbx_lend(size_t *size);
+void dbx_unlend(void);
 void dbx_tick(void);
 void dbx_flush(void);
 

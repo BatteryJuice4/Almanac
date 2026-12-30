@@ -9,14 +9,16 @@ its own board.
 - Lists that hold more than they show have a scroll bar with a thumb to drag (Settings, its pages, pop-up lists,
   choosers).
 - `pda.h` revision 73: apps can borrow the front buttons (and a phone's soft and number keys) while open.
-- Reader reads books aloud (SVOX Pico: English, German, Spanish, French, Italian; voices on the card; needs the
-  16 MB board).
+- Reader reads books aloud (SVOX Pico: English, German, Spanish, French, Italian; voices on the card). On the 8 MB
+  board too since 2026-12-30: the voice borrows the Lua arena and the index cache while it reads.
 - `pda.h` revision 74: audiobooks (`PDA/audiobooks/`, places kept) and the music player's speed (50-200 %, the
   pitch kept); Music has an Audiobooks tab.
 - `pda.h` revision 75: apps can read text aloud with the system's voices; the Bible app reads a chapter where its
   translation has no recording.
 - `pda.h` revision 76: the word being read aloud is known (and highlighted in Reader and Bible);
   a text view's nth match can be highlighted.
+- Settings ▸ Voices downloads, deletes and chooses the voices; Memo Pad, Mail and the Browser read aloud too.
+- Now Playing has « -15s Pause +30s » under its place slider, as Music and Bible.
 
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 

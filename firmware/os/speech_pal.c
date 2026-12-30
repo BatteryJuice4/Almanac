@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/speech.h"
 #include "picopal.h"
 
 typedef struct {
@@ -57,6 +58,27 @@ void speech_pal_close_all(void)
             s_files[i].fd = -1;
         }
     }
+}
+
+/* Pico's memory protection hook (picoos.c's allocProtMem, on since speech.c opens Pico with it):
+ * the voice's files and its engine's memory, each a block speech.c planned (speech_big_alloc),
+ * so they need not lie in one place. They go back with the voice (speech_close). */
+void *picopal_mpr_alloc(picopal_objsize_t size)
+{
+    return speech_big_alloc((size_t)size);
+}
+
+void picopal_mpr_free(void **p)
+{
+    *p = NULL; /* the whole voice's memory goes at once */
+}
+
+pico_status_t picopal_mpr_protect(void *addr, picopal_objsize_t len, picopal_int16 prot)
+{
+    (void)addr;
+    (void)len;
+    (void)prot;
+    return PICO_OK;
 }
 
 picopal_File picopal_get_fnil(void)

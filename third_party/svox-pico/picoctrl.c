@@ -594,7 +594,8 @@ picoctrl_Engine picoctrl_newEngine(picoos_MemoryManager mm,
         this->cbIn = NULL;
         this->cbOut = NULL;
 
-        this->raw_mem = picoos_allocate(mm, PICOCTRL_DEFAULT_ENGINE_SIZE);
+        /* Almanac: through the memory protection hook, so the OS places it (os/speech.c) */
+        this->raw_mem = picoos_allocProtMem(mm, PICOCTRL_DEFAULT_ENGINE_SIZE);
         if (NULL == this->raw_mem) {
             done = FALSE;
         }
@@ -642,7 +643,7 @@ picoctrl_Engine picoctrl_newEngine(picoos_MemoryManager mm,
                 picorsrc_releaseVoice(rm,&(this->voice));
             }
             if(NULL != this->raw_mem) {
-                picoos_deallocate(mm,&(this->raw_mem));
+                picoos_deallocProtMem(mm,&(this->raw_mem)); /* Almanac */
             }
             picoos_deallocate(mm,(void *)&this);
         }
@@ -671,7 +672,7 @@ void picoctrl_disposeEngine(picoos_MemoryManager mm, picorsrc_ResourceManager rm
             picoctrl_disposeControl((*this)->common->mm,&((*this)->control));
         }
         if(NULL != (*this)->raw_mem) {
-            picoos_deallocate(mm,&((*this)->raw_mem));
+            picoos_deallocProtMem(mm,&((*this)->raw_mem)); /* Almanac */
         }
         (*this)->magic ^= 0xFFFEFDFC;
         picoos_deallocate(mm,(void **)this);

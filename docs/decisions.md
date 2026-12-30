@@ -5098,3 +5098,22 @@ word heard to within a 20 ms tick. Measured on a PC build first: the marks land 
 starts and add no pauses. For card apps, `pda.h` revision 76 (`pda_speech_words`,
 `pda_speech_word`, `PDA_SPEECH_EV_WORD`, which comes only once asked for so older apps never see
 it; and `pda_ctl_find_nth`, so Bible can highlight one occurrence of a word in its text view).
+
+## 2026-12-30: Seven items (user), and Read Aloud on the 8 MB board
+
+Asked what to work on next, the user chose all seven suggestions, in order: Settings ▸ Voices
+(download the other voices on the device), Read Aloud in Memo Pad, Mail and the Browser, Now
+Playing's « -15s Pause +30s », Read Aloud on the 8 MB board, a screen reader, Rev 1 blocks or
+bring-up preparation, and clearing the simulator's test data (asking about anything the user may
+have added). For the 8 MB board (item 4) measurements on a PC build showed what a voice needs:
+its two files (0.8-1.4 MB), Pico's engine (a fixed 1,000,000 bytes, most of it buffers for a
+sentence of up to 40 s) and 19 KB of its own; loading the files in pieces is not possible (Pico
+keeps pointers into them), and making the engine smaller would cut a long sentence's sound. What
+was done instead: Pico's own memory protection hook gives each of the three big blocks to the OS
+(`picopal_mpr_alloc`, and the engine through it: a fourth marked change), and when the app heap
+cannot hold them all the biggest go into memory nobody uses while it reads, the Lua arena (when
+no Lua app runs; a Lua app starting takes it back and the reading stops) and Date Book and
+Address's index cache (written to the card first, read from the card meanwhile). A voice then
+needs 0.6-0.8 MB of the app heap. No PSRAM is added (the 2026-12-25 rule), the 16 MB board works
+as before, and the voices sound the same.
+

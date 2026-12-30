@@ -15,6 +15,7 @@
 #include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
+#include "os/speech.h"
 #include "ui/form.h"
 
 _Static_assert(LUAI_MAXSTACK == 10000, "lua_user.h is not in effect");
@@ -783,6 +784,28 @@ static void redraw(void)
 /* ---- Lifecycle ------------------------------------------------------------------------- */
 
 static bool s_any_screen; /* the next start: manifest "screen": "any" */
+static bool s_lent;       /* the arena lent to the voice (lua_rt_lend) */
+
+void *lua_rt_lend(size_t *size)
+{
+    *size = 0;
+    if (s_L || s_lent) {
+        return NULL; /* a Lua app has it */
+    }
+    size_t sz;
+    void *a = hal_lua_arena(&sz);
+    if (sz < 4096u) {
+        return NULL;
+    }
+    s_lent = true;
+    *size = sz;
+    return a;
+}
+
+void lua_rt_unlend(void)
+{
+    s_lent = false;
+}
 
 bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
 {
@@ -795,6 +818,9 @@ bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
     s_dead = false;
     pda_rt_begin(id, any_screen);
     pda_rt_set_package_dir(dir);
+    if (s_lent) {
+        speech_reclaim(); /* the voice reading aloud gives the arena back */
+    }
     size_t size;
     void *arena = hal_lua_arena(&size);
     if (size < 4096u) {

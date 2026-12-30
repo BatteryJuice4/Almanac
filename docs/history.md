@@ -1802,3 +1802,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 77. **Now Playing laid out as the card apps' players** (2026-12-30, plan item 3): the place slider with
    the time played and the time left, then « -15s Pause +30s » (+30s past the end plays the next one),
    Stop beside Done. Test `music` jumps both ways. Untested on hardware.
+
+78. **Read Aloud on the 8 MB board** (2026-12-30, plan item 4): Pico's memory protection hook
+   (`picopal_mpr_alloc` in `os/speech_pal.c`; the engine's 1 MB through it, a fourth marked change in
+   `third_party/svox-pico`) lets `os/speech.c` place the voice's files and engine apart; when the
+   app heap is short they borrow the Lua arena (`lua_rt_lend`, taken back by a Lua app starting:
+   `speech_reclaim`) and the index cache (`dbx_lend`). US English needs 770 KB of the heap there
+   (2.5 MB before). The speech tests and Bible's pass with `--psram 8`. Untested on hardware.

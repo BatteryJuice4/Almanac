@@ -401,7 +401,7 @@ picopal_objsize_t picopal_fread_bytes (picopal_File f, void * ptr, picopal_objsi
 }
 
 picopal_objsize_t picopal_fwrite_bytes (picopal_File f, void * ptr, picopal_objsize_t objsize, picopal_uint32 nobj){    return (picopal_objsize_t) fwrite(ptr, objsize, nobj, (FILE *)f);}
-#endif /* PICOPAL_ALMANAC_FS */
+
 /* *************************************************/
 /* functions for debugging/testing purposes only   */
 /* *************************************************/
@@ -458,6 +458,7 @@ pico_status_t picopal_mpr_protect(void *addr, picopal_objsize_t len, picopal_int
 #endif
     return status;
 }
+#endif /* PICOPAL_ALMANAC_FS: the memory protection ones are the OS's too (speech_pal.c) */
 /*
  *  Reference:
  * A Fast, Compact Approximation of the Exponential Function by Nicol N. Schraudolph in Neural Computation, 11,853-862 (1999)

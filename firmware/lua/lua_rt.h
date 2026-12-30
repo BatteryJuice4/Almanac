@@ -34,6 +34,11 @@ void lua_rt_start(void);
 void lua_rt_handle(const evt_t *e);
 void lua_rt_stop(void);
 
+/* The arena lent to the voice reading aloud (os/speech.c) while no Lua app runs: NULL if one
+ * does. A Lua app starting takes it back (speech_reclaim). */
+void *lua_rt_lend(size_t *size);
+void lua_rt_unlend(void);
+
 /* ---- Tests and diagnostics ---- */
 /* Replaces the error alert (tests): the message the user would see. */
 void lua_rt_set_error_hook(void (*fn)(const char *title, const char *msg));

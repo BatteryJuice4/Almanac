@@ -17,7 +17,9 @@
 #include "os/cfg.h"
 #include "os/lang.h"
 #include "os/media.h"
+#include "os/dbindex.h"
 #include "os/os.h"
+#include "lua/lua_rt.h"
 #include "picoapi.h"
 #include "picodata.h" /* picodata_mark_hook: our addition to Pico */
 
@@ -29,7 +31,16 @@
 #define PART_MARKS (SPEECH_PART * 4) /* a part's word marks take at most this */
 #define TEXT_MAX  (PARTS * (SPEECH_PART + 48 + PART_MARKS)) /* the parts, with their marks */
 #define MARKS     64 /* words made and not yet heard */
-#define WORK_MEM  (1100u * 1024u) /* Pico's own working memory beside the voice: ~1.02 MB measured */
+/* Pico's memory comes in four blocks (2026-12-30): its own pool (POOL), the voice's two files
+ * and its engine's working memory (ENGINE: picoctrl.h's PICOCTRL_DEFAULT_ENGINE_SIZE), the last
+ * three through picopal_mpr_alloc (speech_pal.c), Pico's memory protection hook, so they need
+ * not lie together. When the app heap cannot hold them all (the 8 MB board: 1.5 MB heap, a
+ * voice 1.8 to 2.4 MB) the biggest go into memory nobody uses while it reads: the Lua arena
+ * when no Lua app runs (lua_rt_lend) and Date Book and Address's index cache (dbx_lend). */
+#define POOL      (48u * 1024u)  /* ~19 KB measured on a PC (64-bit pointers) */
+#define ENGINE    1000000u
+#define SLACK     64u            /* each block's room beyond its size (Pico aligns) */
+#define SMALL     (4u * 1024u)   /* Pico's small protected allocations (one of 100 bytes) */
 #define BUDGET_MS 8   /* longest a tick makes sound */
 #define STEPS     400 /* or this many of Pico's steps (the simulator's clock may stand still) */
 #define OUT_CHUNK 128 /* output frames written at a time */
@@ -49,6 +60,12 @@ typedef struct {
     char tag[8];
     size_t mark;
     void (*free_fn)(void *); /* speech_open_in's: the block is given back to it */
+    bool lent_lua, lent_idx; /* memory borrowed for the blocks below */
+    uint8_t *blk[3];         /* the text analysis, the sound, the engine (picopal_mpr_alloc's) */
+    uint8_t *small;          /* SMALL bytes for the rest it asks for */
+    size_t small_used;
+    size_t blk_size[3];
+    bool blk_used[3];
     /* text */
     char text[TEXT_MAX];
     part_t part[PARTS];
@@ -108,16 +125,25 @@ static void voice_paths(int i, char *ta, char *sg)
     snprintf(sg, HAL_FS_PATH_MAX, SPEECH_DIR "/%s", k_voices[i].sg);
 }
 
-/* Both files' sizes (0 if either is missing). */
-static uint32_t voice_size(int i)
+/* Each file's size; false if either is missing. */
+static bool voice_sizes(int i, uint32_t *ta_size, uint32_t *sg_size)
 {
     char ta[HAL_FS_PATH_MAX], sg[HAL_FS_PATH_MAX];
     hal_fs_entry_t a, b;
     voice_paths(i, ta, sg);
     if (hal_fs_stat(ta, &a) != 0 || hal_fs_stat(sg, &b) != 0 || !a.size || !b.size) {
-        return 0;
+        return false;
     }
-    return a.size + b.size;
+    *ta_size = a.size;
+    *sg_size = b.size;
+    return true;
+}
+
+/* Both files' sizes (0 if either is missing). */
+static uint32_t voice_size(int i)
+{
+    uint32_t a, b;
+    return voice_sizes(i, &a, &b) ? a + b : 0;
 }
 
 int speech_voices(const char **tags, int max)
@@ -201,6 +227,12 @@ void speech_close(void)
         pico_terminate(&s->sys); /* engine, resources and all */
     }
     speech_pal_close_all(); /* but not the files it left open (speech_pal.c) */
+    if (s->lent_lua) {
+        lua_rt_unlend();
+    }
+    if (s->lent_idx) {
+        dbx_unlend();
+    }
     size_t mark = s->mark;
     void (*free_fn)(void *) = s->free_fn;
     void *block = s;
@@ -223,46 +255,138 @@ int speech_open(const char *tag)
     return speech_open_in(tag, NULL, NULL);
 }
 
+/* Pico's three big blocks (speech_pal.c's picopal_mpr_alloc): the smallest planned one that
+ * holds it. Pico asks for each once, as the voice opens; it gives them back as it closes, with
+ * the rest of the voice's memory (picopal_mpr_free does nothing). */
+void *speech_big_alloc(size_t size)
+{
+    size = (size + 15u) & ~(size_t)15u;
+    if (s && size <= 1024u && s->small_used + size <= SMALL) {
+        void *p = s->small + s->small_used; /* a small one */
+        s->small_used += size;
+        return p;
+    }
+    int best = -1;
+    for (int i = 0; s && i < 3; i++) {
+        if (!s->blk_used[i] && s->blk[i] && s->blk_size[i] >= size &&
+            (best < 0 || s->blk_size[i] < s->blk_size[best])) {
+            best = i;
+        }
+    }
+    if (best < 0) {
+        LOG_W(TAG, "Pico asked for %lu bytes more", (unsigned long)size);
+        return NULL;
+    }
+    s->blk_used[best] = true;
+    return s->blk[best];
+}
+
+#define ALIGN16(n) (((n) + 15u) & ~(size_t)15u)
+
+/* Memory lent while it reads: where blocks may go besides the app's own. */
+typedef struct {
+    uint8_t *at;
+    size_t left;
+} lend_t;
+
+/* Pico's initialisation with its memory protection on (picoapi.c; not in its header): the
+ * files' and engine's blocks then come from picopal_mpr_alloc. */
+pico_Status pico_initialize_priv(void *memory, const pico_Uint32 size, pico_Int16 enableMemProt,
+                                 pico_System *system);
+
 int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *))
 {
     speech_close();
     int v = voice_index(tag);
-    uint32_t vsize = v < 0 ? 0 : voice_size(v);
-    if (!vsize) {
+    uint32_t ta_size = 0, sg_size = 0;
+    if (v < 0 || !voice_sizes(v, &ta_size, &sg_size)) {
         return SPEECH_NO_VOICE;
     }
+    size_t need[3] = {ALIGN16(ta_size + SLACK), ALIGN16(sg_size + SLACK), ALIGN16(ENGINE + SLACK)};
+    size_t head = ALIGN16(sizeof(speech_t)) + POOL + SMALL;
+    int where[3] = {-1, -1, -1}; /* -1: in the app's block; 0, 1: lent[] */
+    lend_t lent[2] = {{NULL, 0}, {NULL, 0}};
+    bool lent_lua = false, lent_idx = false;
+    size_t mine = head + need[0] + need[1] + need[2];
     size_t mark = os_app_heap_mark();
-    size_t mem_size = vsize + WORK_MEM;
-    if (!alloc_fn && os_app_heap_free() < sizeof(speech_t) + mem_size + 16) {
-        LOG_W(TAG, "%s needs %lu KB, %lu KB free", tag,
-              (unsigned long)((sizeof(speech_t) + mem_size) / 1024),
-              (unsigned long)(os_app_heap_free() / 1024));
-        return SPEECH_NO_MEMORY;
+    uint8_t *b = NULL;
+    /* All in the app's own memory if it has room (the 16 MB board), else the biggest blocks
+     * in memory lent while it reads, the rest in the app's. */
+    if (alloc_fn) {
+        b = alloc_fn(mine);
+    } else if (os_app_heap_free() >= mine + 16) {
+        b = os_app_alloc_raw(mine);
     }
-    speech_t *st;
-    void *mem;
-    if (alloc_fn) { /* one block from the app's allocator (a card app's pda_malloc) */
-        size_t head = (sizeof(speech_t) + 15u) & ~(size_t)15u;
-        uint8_t *b = alloc_fn(head + mem_size);
-        st = (speech_t *)(void *)b;
-        mem = b ? b + head : NULL;
-        if (st) {
-            memset(st, 0, sizeof(*st));
+    if (!b) {
+        size_t sz = 0;
+        void *a = lua_rt_lend(&sz);
+        if (a) {
+            lent[0] = (lend_t){a, sz};
+            lent_lua = true;
         }
-    } else {
-        st = os_app_alloc(sizeof(*st));
-        mem = st ? os_app_alloc_raw(mem_size) : NULL;
+        a = dbx_lend(&sz);
+        if (a) {
+            lent[1] = (lend_t){a, sz};
+            lent_idx = true;
+        }
+        int order[3] = {2, 1, 0}; /* the engine, the sound, the text analysis: biggest first */
+        if (need[0] > need[1]) {
+            order[1] = 0;
+            order[2] = 1;
+        }
+        mine = head;
+        for (int k = 0; k < 3; k++) {
+            int i = order[k], best = -1;
+            for (int j = 0; j < 2; j++) {
+                if (lent[j].left >= need[i] && (best < 0 || lent[j].left < lent[best].left)) {
+                    best = j;
+                }
+            }
+            if (best >= 0) {
+                where[i] = best;
+                lent[best].left -= need[i];
+            } else {
+                mine += need[i];
+            }
+        }
+        if (alloc_fn) {
+            b = alloc_fn(mine);
+        } else if (os_app_heap_free() >= mine + 16) {
+            b = os_app_alloc_raw(mine);
+        }
     }
-    if (!mem) {
+    if (!b) {
+        if (lent_lua) {
+            lua_rt_unlend();
+        }
+        if (lent_idx) {
+            dbx_unlend();
+        }
         if (!alloc_fn) {
             os_app_heap_release(mark);
         }
-        LOG_W(TAG, "%s needs %lu KB", tag, (unsigned long)((sizeof(*st) + mem_size) / 1024));
+        LOG_W(TAG, "%s needs %lu KB of the app's memory", tag, (unsigned long)(mine / 1024));
         return SPEECH_NO_MEMORY;
     }
-    s = st;
+    s = (speech_t *)(void *)b;
+    memset(s, 0, sizeof(*s));
     s->mark = mark;
     s->free_fn = alloc_fn ? free_fn : NULL;
+    s->lent_lua = lent_lua;
+    s->lent_idx = lent_idx;
+    s->small = b + ALIGN16(sizeof(speech_t)) + POOL;
+    uint8_t *at = b + head; /* the app's block: speech_t, Pico's pool, the small ones, its blocks */
+    uint8_t *lat[2] = {lent[0].at, lent[1].at};
+    for (int i = 0; i < 3; i++) {
+        s->blk_size[i] = need[i];
+        if (where[i] < 0) {
+            s->blk[i] = at;
+            at += need[i];
+        } else {
+            s->blk[i] = lat[where[i]];
+            lat[where[i]] += need[i];
+        }
+    }
     s->synth = -1;
     s->now = -1;
     s->speed = cfg_get_int("speech.speed", 100);
@@ -271,7 +395,7 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
     char ta_name[PICO_RETSTRINGSIZE], sg_name[PICO_RETSTRINGSIZE]; /* Pico writes up to this */
     voice_paths(v, ta, sg);
     uint64_t t0 = hal_time_ms();
-    bool ok = pico_initialize(mem, (pico_Uint32)mem_size, &s->sys) == PICO_OK &&
+    bool ok = pico_initialize_priv(b + ALIGN16(sizeof(speech_t)), POOL, 1, &s->sys) == PICO_OK &&
               pico_loadResource(s->sys, (const pico_Char *)ta, &s->ta) == PICO_OK &&
               pico_loadResource(s->sys, (const pico_Char *)sg, &s->sg) == PICO_OK &&
               pico_getResourceName(s->sys, s->ta, ta_name) == PICO_OK &&
@@ -286,9 +410,19 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
         return SPEECH_BAD_VOICE;
     }
     picodata_mark_hook = on_mark;
-    LOG_I(TAG, "%s open in %lu ms (%lu KB)", tag, (unsigned long)(hal_time_ms() - t0),
-          (unsigned long)(mem_size / 1024));
+    LOG_I(TAG, "%s open in %lu ms (%lu KB of the app's memory%s%s)", tag,
+          (unsigned long)(hal_time_ms() - t0), (unsigned long)(mine / 1024),
+          lent_lua ? ", the Lua arena's" : "", lent_idx ? ", the index cache's" : "");
     return SPEECH_OK;
+}
+
+void speech_reclaim(void)
+{
+    if (s && (s->lent_lua || s->lent_idx)) {
+        LOG_I(TAG, "its memory is wanted back");
+        speech_close();
+        evt_post_ctl(EVT_SPEECH, SPEECH_EV_STOPPED, 0);
+    }
 }
 
 /* ---- Text in --------------------------------------------------------------------------- */
