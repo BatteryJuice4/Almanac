@@ -60,6 +60,10 @@ typedef struct {
     char tag[8];
     size_t mark;
     void (*free_fn)(void *); /* speech_open_in's: the block is given back to it */
+    void *block;             /* the app's block (NULL: all in lent memory) */
+    void (*listen)(int ev, uint32_t value); /* speech_open_aside's: news goes here, not to the app */
+    bool borrowed;    /* listen is the screen reader's for a moment, in an app's voice */
+    bool saved_words; /* ... and the app's word_on, given back with it */
     bool lent_lua, lent_idx; /* memory borrowed for the blocks below */
     uint8_t *blk[3];         /* the text analysis, the sound, the engine (picopal_mpr_alloc's) */
     uint8_t *small;          /* SMALL bytes for the rest it asks for */
@@ -98,6 +102,9 @@ typedef struct {
 static speech_t *s;
 
 static void on_mark(const char *name);
+static void stop_sound(void);
+static void give_back(void);
+static bool s_aside_saying; /* speech_aside_say is queuing: not an app's speech_say */
 
 /* ---- Voices -------------------------------------------------------------------------- */
 
@@ -235,14 +242,30 @@ void speech_close(void)
     }
     size_t mark = s->mark;
     void (*free_fn)(void *) = s->free_fn;
-    void *block = s;
+    void (*listen)(int, uint32_t) = s->listen;
+    void *block = s->block;
     s = NULL;
     if (free_fn) {
-        free_fn(block);
-    } else {
+        if (block) {
+            free_fn(block);
+        }
+    } else if (block) {
         os_app_heap_release(mark);
     }
     LOG_I(TAG, "closed");
+    if (listen) {
+        listen(SPEECH_EV_CLOSED, 0);
+    }
+}
+
+bool speech_in_app_memory(void)
+{
+    return s && s->block;
+}
+
+bool speech_is_aside(void)
+{
+    return s && s->listen;
 }
 
 bool speech_is_open(void)
@@ -294,7 +317,12 @@ typedef struct {
 pico_Status pico_initialize_priv(void *memory, const pico_Uint32 size, pico_Int16 enableMemProt,
                                  pico_System *system);
 
-int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *))
+/* Places the voice's four blocks (the text analysis, the sound, the engine, and its own state
+ * with Pico's pool) and opens it. aside: the screen reader's, which leaves the app's memory
+ * alone where it can: everything goes into lent memory first. Otherwise all goes into the
+ * app's memory if it has room (the 16 MB board), else the biggest blocks into lent memory. */
+static int open_voice(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *),
+                      bool aside)
 {
     speech_close();
     int v = voice_index(tag);
@@ -302,20 +330,21 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
     if (v < 0 || !voice_sizes(v, &ta_size, &sg_size)) {
         return SPEECH_NO_VOICE;
     }
-    size_t need[3] = {ALIGN16(ta_size + SLACK), ALIGN16(sg_size + SLACK), ALIGN16(ENGINE + SLACK)};
-    size_t head = ALIGN16(sizeof(speech_t)) + POOL + SMALL;
-    int where[3] = {-1, -1, -1}; /* -1: in the app's block; 0, 1: lent[] */
+    enum { HEAD = 3 };
+    size_t need[4] = {ALIGN16(ta_size + SLACK), ALIGN16(sg_size + SLACK), ALIGN16(ENGINE + SLACK),
+                      ALIGN16(sizeof(speech_t)) + POOL + SMALL};
+    int where[4] = {-1, -1, -1, -1}; /* -1: in the app's block; 0, 1: lent[] */
     lend_t lent[2] = {{NULL, 0}, {NULL, 0}};
     bool lent_lua = false, lent_idx = false;
-    size_t mine = head + need[0] + need[1] + need[2];
+    size_t mine = need[0] + need[1] + need[2] + need[HEAD];
     size_t mark = os_app_heap_mark();
     uint8_t *b = NULL;
-    /* All in the app's own memory if it has room (the 16 MB board), else the biggest blocks
-     * in memory lent while it reads, the rest in the app's. */
-    if (alloc_fn) {
-        b = alloc_fn(mine);
-    } else if (os_app_heap_free() >= mine + 16) {
-        b = os_app_alloc_raw(mine);
+    if (!aside) {
+        if (alloc_fn) {
+            b = alloc_fn(mine);
+        } else if (os_app_heap_free() >= mine + 16) {
+            b = os_app_alloc_raw(mine);
+        }
     }
     if (!b) {
         size_t sz = 0;
@@ -329,15 +358,17 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
             lent[1] = (lend_t){a, sz};
             lent_idx = true;
         }
-        int order[3] = {2, 1, 0}; /* the engine, the sound, the text analysis: biggest first */
+        /* Biggest first: the engine, the sound or the text analysis, then the state (only
+         * when aside: else it stays with the app, which reads it most). */
+        int order[4] = {2, 1, 0, HEAD};
         if (need[0] > need[1]) {
             order[1] = 0;
             order[2] = 1;
         }
-        mine = head;
-        for (int k = 0; k < 3; k++) {
+        mine = 0;
+        for (int k = 0; k < 4; k++) {
             int i = order[k], best = -1;
-            for (int j = 0; j < 2; j++) {
+            for (int j = 0; j < 2 && (i != HEAD || aside); j++) {
                 if (lent[j].left >= need[i] && (best < 0 || lent[j].left < lent[best].left)) {
                     best = j;
                 }
@@ -349,13 +380,15 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
                 mine += need[i];
             }
         }
-        if (alloc_fn) {
+        if (!mine) {
+            b = NULL;
+        } else if (alloc_fn) {
             b = alloc_fn(mine);
         } else if (os_app_heap_free() >= mine + 16) {
             b = os_app_alloc_raw(mine);
         }
     }
-    if (!b) {
+    if (mine && !b) {
         if (lent_lua) {
             lua_rt_unlend();
         }
@@ -368,25 +401,31 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
         LOG_W(TAG, "%s needs %lu KB of the app's memory", tag, (unsigned long)(mine / 1024));
         return SPEECH_NO_MEMORY;
     }
-    s = (speech_t *)(void *)b;
-    memset(s, 0, sizeof(*s));
-    s->mark = mark;
-    s->free_fn = alloc_fn ? free_fn : NULL;
-    s->lent_lua = lent_lua;
-    s->lent_idx = lent_idx;
-    s->small = b + ALIGN16(sizeof(speech_t)) + POOL;
-    uint8_t *at = b + head; /* the app's block: speech_t, Pico's pool, the small ones, its blocks */
+    uint8_t *at = b; /* the app's block: its blocks in order */
     uint8_t *lat[2] = {lent[0].at, lent[1].at};
-    for (int i = 0; i < 3; i++) {
-        s->blk_size[i] = need[i];
+    uint8_t *blk[4];
+    for (int i = 0; i < 4; i++) {
         if (where[i] < 0) {
-            s->blk[i] = at;
+            blk[i] = at;
             at += need[i];
         } else {
-            s->blk[i] = lat[where[i]];
+            blk[i] = lat[where[i]];
             lat[where[i]] += need[i];
         }
     }
+    s = (speech_t *)(void *)blk[HEAD];
+    memset(s, 0, sizeof(*s));
+    s->mark = mark;
+    s->block = b;
+    s->free_fn = alloc_fn ? free_fn : NULL;
+    s->lent_lua = lent_lua;
+    s->lent_idx = lent_idx;
+    s->small = blk[HEAD] + ALIGN16(sizeof(speech_t)) + POOL;
+    for (int i = 0; i < 3; i++) {
+        s->blk[i] = blk[i];
+        s->blk_size[i] = need[i];
+    }
+    uint8_t *pool = blk[HEAD] + ALIGN16(sizeof(speech_t));
     s->synth = -1;
     s->now = -1;
     s->speed = cfg_get_int("speech.speed", 100);
@@ -395,7 +434,7 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
     char ta_name[PICO_RETSTRINGSIZE], sg_name[PICO_RETSTRINGSIZE]; /* Pico writes up to this */
     voice_paths(v, ta, sg);
     uint64_t t0 = hal_time_ms();
-    bool ok = pico_initialize_priv(b + ALIGN16(sizeof(speech_t)), POOL, 1, &s->sys) == PICO_OK &&
+    bool ok = pico_initialize_priv(pool, POOL, 1, &s->sys) == PICO_OK &&
               pico_loadResource(s->sys, (const pico_Char *)ta, &s->ta) == PICO_OK &&
               pico_loadResource(s->sys, (const pico_Char *)sg, &s->sg) == PICO_OK &&
               pico_getResourceName(s->sys, s->ta, ta_name) == PICO_OK &&
@@ -416,12 +455,30 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
     return SPEECH_OK;
 }
 
+int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *))
+{
+    return open_voice(tag, alloc_fn, free_fn, false);
+}
+
+int speech_open_aside(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *),
+                      void (*listen)(int ev, uint32_t value))
+{
+    int err = open_voice(tag, alloc_fn, free_fn, true);
+    if (err == SPEECH_OK) {
+        s->listen = listen;
+    }
+    return err;
+}
+
 void speech_reclaim(void)
 {
     if (s && (s->lent_lua || s->lent_idx)) {
         LOG_I(TAG, "its memory is wanted back");
+        bool quiet = s->listen != NULL;
         speech_close();
-        evt_post_ctl(EVT_SPEECH, SPEECH_EV_STOPPED, 0);
+        if (!quiet) {
+            evt_post_ctl(EVT_SPEECH, SPEECH_EV_STOPPED, 0);
+        }
     }
 }
 
@@ -526,6 +583,10 @@ static int mark_text(char *out, int cap, int at, int wl)
 
 bool speech_say(const char *text, int len, uint32_t tag)
 {
+    if (s && s->borrowed && !s_aside_saying) {
+        stop_sound(); /* the app speaks: the screen reader stops */
+        give_back();
+    }
     if (!s || s->nparts >= PARTS) {
         return false;
     }
@@ -613,7 +674,57 @@ bool speech_word(uint32_t *tag, int *at, int *len)
     return true;
 }
 
+
+/* The screen reader is done with the app's voice: the app has it as before. */
+static void give_back(void)
+{
+    if (s && s->borrowed) {
+        s->borrowed = false;
+        s->listen = NULL;
+        s->word_on = s->saved_words;
+    }
+}
+
 void speech_stop(void)
+{
+    if (s && s->borrowed) {
+        stop_sound();
+        give_back();
+        return;
+    }
+    stop_sound();
+}
+
+bool speech_aside_say(const char *text, int len, void (*listen)(int ev, uint32_t value))
+{
+    if (!s) {
+        return false;
+    }
+    if (!s->listen) { /* an app's voice: only while it is quiet */
+        if (speech_busy()) {
+            return false;
+        }
+        s->saved_words = s->word_on;
+        s->borrowed = true;
+        s->listen = listen;
+    }
+    stop_sound(); /* what it was saying is old news */
+    s->word_on = false;
+    s_aside_saying = true;
+    bool ok = speech_say(text, len, 0);
+    s_aside_saying = false;
+    return ok;
+}
+
+void speech_aside_quiet(void)
+{
+    if (s && s->listen) {
+        stop_sound();
+        give_back();
+    }
+}
+
+static void stop_sound(void)
 {
     if (!s) {
         return;
@@ -700,7 +811,15 @@ static bool synthesize(void)
 
 static void post(int ev, uint32_t value)
 {
-    evt_post_ctl(EVT_SPEECH, (unsigned)ev, (int)value);
+    if (s && s->listen) {
+        void (*fn)(int, uint32_t) = s->listen;
+        if (s->borrowed && (ev == SPEECH_EV_DONE || ev == SPEECH_EV_STOPPED)) {
+            give_back(); /* said: the app's voice is its own again */
+        }
+        fn(ev, value); /* the screen reader's: no app hears it */
+    } else {
+        evt_post_ctl(EVT_SPEECH, (unsigned)ev, (int)value);
+    }
 }
 
 /* Output frames heard so far, in samples made. */

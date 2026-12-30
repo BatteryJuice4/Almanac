@@ -153,6 +153,11 @@ void *os_app_alloc_raw(size_t size);
 size_t os_app_heap_mark(void);
 void os_app_heap_release(size_t mark);
 size_t os_app_heap_free(void);
+/* One block from the app heap's far end, lent beside the app (the screen reader's voice,
+ * os/screenrd.c): the app's allocations stop short of it until os_app_give_top. NULL if it is
+ * lent already or the app would keep less than 64 KB. */
+void *os_app_take_top(size_t size);
+void os_app_give_top(void *p);
 
 /*
  * Test hook (simulator): returns from os_run() at once without stopping the current app,

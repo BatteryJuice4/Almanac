@@ -343,7 +343,9 @@ How the device works and looks.
 - **App Settings** has the settings of apps that have them.
 - **Comfort** makes the device easier to use: **Bold text** makes letters heavier, **Larger
   buttons** counts a tap just outside a button, box or arrow, and **Left-handed** moves scroll
-  bars to the left and swaps the writing area's buttons.
+  bars to the left and swaps the writing area's buttons. **Screen reader** says aloud what you
+  tap or reach with Tab, each screen's name as it opens, menus and messages, in the voice chosen
+  in **Voices**. It needs a voice on the SD card.
 - **Backup** saves a copy of everything to the SD card each night.
 - **Power** shows battery level over the last two weeks. **Battery Use...** lists what used the
   battery today or over the last seven days: apps on screen, background checks, Wi-Fi, the light

@@ -11,6 +11,7 @@
 #include "apps/clock/clock.h"
 #include "apps/settings/settings.h"
 #include "hal.h"
+#include "os/screenrd.h"
 #include "os/safe.h"
 #include "os/backup.h"
 #include "os/battery.h"
@@ -26,6 +27,7 @@
 #include "os/wxwatch.h"
 #include "pda.h"
 #include "os/tr.h"
+#include "ui/say.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
 #include "ui/theme.h"
@@ -94,7 +96,7 @@ static void display_handle(const evt_t *e)
 
 /* ---- Comfort (ui/theme.h) --------------------------------------------------------------- */
 
-enum { C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_DONE };
+enum { C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_READER, C_READER_WHAT, C_DONE };
 
 static ui_widget_t s_comf_w[] = {
     {C_BOLD, UI_CHECK, 0, {6, 24, 150, 16}, "Bold text", NULL, 0, NULL},
@@ -108,6 +110,10 @@ static ui_widget_t s_comf_w[] = {
     {C_LEFT_WHAT, UI_LABEL, 0, {22, 138, 212, 24},
      "Moves scroll bars to the left and swaps the writing area's buttons.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
+    {C_READER, UI_CHECK, 0, {6, 168, 150, 16}, "Screen reader", NULL, 0, NULL},
+    {C_READER_WHAT, UI_LABEL, 0, {22, 186, 212, 24},
+     "Says what you select or tap aloud, in the voice chosen in Voices.", &ui_font_small, 0, NULL,
+     UI_A_WIDE, UI_S_LABEL_WRAP},
     DONE_WIDGET(C_DONE),
 };
 static ui_form_t s_comf = {.title = "Comfort", .widgets = s_comf_w, .count = COUNT(s_comf_w)};
@@ -117,9 +123,13 @@ static void comfort_show(void)
     s_comf_w[0].flags = ui_bold_text() ? UI_F_ON : 0;
     s_comf_w[2].flags = ui_big_taps() ? UI_F_ON : 0;
     s_comf_w[4].flags = ui_left_handed() ? UI_F_ON : 0;
-    for (int i = 2; i < 6 && hal_keypad() == HAL_KEYPAD_PHONE; i++) {
+    s_comf_w[6].flags = screenrd_on() ? UI_F_ON : 0;
+    bool pen = hal_keypad() != HAL_KEYPAD_PHONE;
+    for (int i = 2; i < 6 && !pen; i++) {
         s_comf_w[i].flags = UI_F_HIDDEN; /* only for a pen */
     }
+    s_comf_w[6].r.y = pen ? 168 : 72; /* below what a phone shows */
+    s_comf_w[7].r.y = pen ? 186 : 90;
     show(&s_comf);
 }
 
@@ -135,6 +145,13 @@ static void comfort_handle(const evt_t *e)
             cfg_save();
             ui_comfort_set(cfg_get_bool("display.bold", false), cfg_get_bool("display.big", false),
                            cfg_get_bool("display.left", false)); /* posts EVT_REDRAW */
+        } else if (e->ctl.id == C_READER) {
+            cfg_set_bool("access.reader", e->ctl.value != 0);
+            cfg_save();
+            screenrd_set(e->ctl.value != 0);
+            if (e->ctl.value) {
+                ui_say_widget(&s_comf, ui_form_get(&s_comf, C_READER)); /* heard from now on */
+            }
         } else if (e->ctl.id == C_DONE) {
             os_switch_app(&settings_app);
         }

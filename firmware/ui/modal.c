@@ -12,6 +12,8 @@
 #include "os/tr.h"
 #include "os/os.h"
 #include "os/screenpic.h"
+#include "os/screenrd.h"
+#include "ui/say.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
@@ -109,9 +111,11 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         }
         int32_t off = os_auto_off_wait();
         bool off_first = off >= 0 && (wait < 0 || off < wait);
+        screenrd_check(); /* what the screen reader has to say about the dialog */
         int32_t svc = os_modal_wait_ms(); /* the radio starting under an alarm's alert */
         bool svc_first = svc >= 0 && (off_first ? svc < off : (wait < 0 || svc < wait));
         evt_get(e, svc_first ? svc : off_first ? off : wait);
+        ui_say_event(e); /* the screen reader: a dialog's control tapped */
         if (e->type == EVT_NIL && svc_first) {
             os_sys_handle(e); /* its tick; nothing for the dialog */
             continue;
@@ -208,6 +212,14 @@ bool ui_popup_point(int row, int *x, int *y)
     return false;
 }
 
+/* The screen reader: a pop-up list's row the pen or keys are on. */
+static void say_row(const ui_list_t *list, int row)
+{
+    if (ui_say_on() && list->items && row >= 0 && row < list->count) {
+        ui_say(tr(list->items[row]));
+    }
+}
+
 int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
 {
     const ui_font_t *fn = &ui_font_std;
@@ -250,6 +262,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
         rec->modal(UI_REC_POPUP, true);
     }
     s_pop_w = &w; /* ui_popup_point() while it is open */
+    say_row(list, list->sel >= 0 ? list->sel : -1);
     static const ui_soft_t k_pop = {"", "Select", "Cancel"};
     const ui_soft_t *soft = ui_soft();
     ui_soft_set(&k_pop);
@@ -289,6 +302,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
             if (row != hilite && down_inside) {
                 hilite = row;
                 ui_list_draw_rows(&w, hilite);
+                say_row(list, hilite);
             }
         } else if (e.type == EVT_PEN_UP && grab >= 0) {
             grab = -1;
@@ -308,6 +322,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
                 list->top = (int16_t)(hilite - rows + 1);
             }
             ui_list_draw_rows(&w, hilite);
+            say_row(list, hilite);
         } else if (e.type == EVT_CHAR && e.key.code == '\n' && hilite >= 0) {
             result = hilite;
             break;
@@ -469,6 +484,21 @@ static int menu_next(const ui_menu_t *m, int from, int dir)
     return i >= 0 && i < m->count ? i : from;
 }
 
+/* The screen reader: a menu opened (row -1: its title, "Edit menu") or its item reached. */
+static void say_menu(const ui_menu_t *m, int row)
+{
+    if (!ui_say_on()) {
+        return;
+    }
+    if (row >= 0 && row < m->count && m->items[row].id) {
+        ui_say(tr(m->items[row].label));
+    } else if (row < 0 && m->title) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), tr("%s menu"), tr(m->title));
+        ui_say(buf);
+    }
+}
+
 uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
 {
     if (!mb || mb->count == 0) {
@@ -488,6 +518,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
     ui_soft_set(&k_menu);
     int hilite = hal_keypad() == HAL_KEYPAD_PHONE ? menu_next(&mb->menus[open], -1, 1) : -1;
     menu_draw(mb, open, hilite);
+    say_menu(&mb->menus[open], hilite);
 
     uint16_t result = 0;
     bool tracking = false;
@@ -513,6 +544,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             }
             hilite = menu_next(&mb->menus[open], hilite, k == KEY_UP && hilite >= 0 ? -1 : 1);
             menu_draw(mb, open, hilite);
+            say_menu(&mb->menus[open], hilite);
             continue;
         }
         if (e.type != EVT_PEN_DOWN && e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP) {
@@ -539,6 +571,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
                 ui_fb_peek_rows();
             }
             menu_draw(mb, open, hilite);
+            say_menu(&mb->menus[open], -1);
             continue;
         }
         if (e.type == EVT_PEN_UP) {
@@ -555,6 +588,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             if (hilite >= 0) {
                 menu_draw_item(m, hilite, pr, true);
             }
+            say_menu(m, hilite);
         }
     }
     ui_soft_set(soft);
@@ -674,6 +708,8 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     draw_alert_icon(kind, ALERT_MARGIN + 10, by);
     alert_wrap_t wc = {text_x, by};
     ui_text_wrap(&ui_font_std, message ? message : "", text_w, alert_line, &wc);
+    ui_say(title);
+    ui_say_more(message);
 
     ui_widget_t btn[ALERT_MAX_BTN];
     int bx = r.x + 8, pad = 20, sum = 0;

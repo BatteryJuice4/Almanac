@@ -5117,3 +5117,17 @@ Address's index cache (written to the card first, read from the card meanwhile).
 needs 0.6-0.8 MB of the app heap. No PSRAM is added (the 2026-12-25 rule), the 16 MB board works
 as before, and the voices sound the same.
 
+## 2026-12-30: The screen reader (plan item 5)
+
+Built as a check box in Settings ▸ Comfort, off by default. It **speaks and does not change what
+a tap does** (no "tap once to hear, twice to act" as TalkBack has): the user asked for a setting
+that reads what is selected or tapped, and changing every control's behaviour would be a much
+bigger change to decide on its own. What it says follows Android's wording ("Save, button",
+"Alarm, checked", "Record menu"). Its voice is placed so that it never takes memory an app is
+using: Pico's blocks go into the Lua arena and the index cache first (all of it on the 16 MB
+board, where the voice then stays loaded between apps), the rest from the far end of the app
+heap (0.6 MB with US English on the 8 MB board), which the app's own allocations stop short of
+while it is lent. An app's open voice is used while the app is quiet (Reader after Stop
+Reading), and the screen reader is silent while an app reads aloud. Untested on hardware: how
+long a voice takes to load from the card decides whether keeping it loaded longer is worth it.
+

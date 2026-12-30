@@ -105,6 +105,7 @@ of earlier input.
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `cliphas WORDS...` | The clipboard holds that text (words joined as in `filehas`); `cliphas` alone: it is empty |
 | `cuts clear\|show\|none` | The language check: `clear` starts listening for text drawn cut short with "..." (or too long for its control: width -1); `show` logs each one with the tag `cut` (x,y width "text"); `none` fails if there is any. Almanac Studio's Check Languages uses it |
+| `said WORDS...` | Fail unless the screen reader's last words (Settings ▸ Comfort ▸ Screen reader, `os/screenrd.c`) held the text |
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
 | `filelacks PATH WORDS...` | Fail if the file holds the words (a missing file passes): text that must not be readable there |
 | `rmfile PATH` | Delete a file on the simulated storage |

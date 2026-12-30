@@ -529,7 +529,7 @@ static void speak_start(void)
 {
     const char *voice = readtext_voice();
     int err = voice ? SPEECH_OK : SPEECH_NO_VOICE;
-    if (voice && !speech_is_open()) {
+    if (voice && (!speech_is_open() || speech_is_aside())) {
         show_busy("Loading voice...");
         err = speech_open(voice);
         ui_form_draw(&s_read_form);

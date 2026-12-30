@@ -1809,3 +1809,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    app heap is short they borrow the Lua arena (`lua_rt_lend`, taken back by a Lua app starting:
    `speech_reclaim`) and the index cache (`dbx_lend`). US English needs 770 KB of the heap there
    (2.5 MB before). The speech tests and Bible's pass with `--psram 8`. Untested on hardware.
+
+79. **Screen reader** (2026-12-30, plan item 5): Settings ▸ Comfort ▸ Screen reader (`access.reader`).
+   `ui/say.c` describes controls (Android's wording) and is told by the loops (`ui_say_event` for a
+   tapped control, `ui_say_check` for another form or the Tab focus moving) and by menus, drop-down
+   lists, alerts and toasts; `os/screenrd.c` speaks it through `speech_open_aside` (lent memory first,
+   then `os_app_take_top`) or `speech_aside_say` in an app's quiet voice, its news to a listener so
+   no app sees it. Simulator script `said`; test `screenreader` (Comfort refs changed: `comfort_*`,
+   `flipapps_comfort`). Untested on hardware.

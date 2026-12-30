@@ -19,6 +19,8 @@ its own board.
   a text view's nth match can be highlighted.
 - Settings ▸ Voices downloads, deletes and chooses the voices; Memo Pad, Mail and the Browser read aloud too.
 - Now Playing has « -15s Pause +30s » under its place slider, as Music and Bible.
+- A screen reader (Settings ▸ Comfort): says what is tapped or reached with Tab, each screen's title, menus,
+  drop-down lists, dialogs and short messages, in the reading voice.
 
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 

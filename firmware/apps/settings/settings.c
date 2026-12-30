@@ -30,6 +30,7 @@
 #include "apps/settings/set_pages.h"
 #include "apps/sounds/sounds_app.h"
 #include "apps/weather/weather_app.h"
+#include "os/screenrd.h"
 #include "os/glance.h"
 #include "apps/welcome/welcome.h"
 #include "apps/wifi/wifi.h"
@@ -129,7 +130,7 @@ static bool has_lid(void)
 
 static void v_comfort(char *out, int cap)
 {
-    const char *on[3];
+    const char *on[4];
     int n = 0;
     if (ui_bold_text()) {
         on[n++] = tr("bold text");
@@ -139,6 +140,9 @@ static void v_comfort(char *out, int cap)
     }
     if (ui_left_handed()) {
         on[n++] = tr("left-handed");
+    }
+    if (screenrd_on()) {
+        on[n++] = tr("screen reader");
     }
     if (n == 0) {
         snprintf(out, (size_t)cap, "%s", tr("Default"));
@@ -427,6 +431,7 @@ static const sub_t k_subs[] = {
     {"Bluetooth Headphones", &bluetooth_app, "earbuds speaker audio pair a2dp"},
     {"Large Text", &display_app, "font size bigger reading"},
     {"Bold Text", &comfort_app, "heavier font letters"},
+    {"Screen Reader", &comfort_app, "accessibility blind talkback voice read aloud speech"},
     {"Larger Buttons", &comfort_app, "taps bigger check boxes", has_pen},
     {"Left-Handed", &comfort_app, "scroll bars left hand", has_pen},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},

@@ -1,0 +1,50 @@
+# themes: both
+# The screen reader (Settings > Comfort, os/screenrd.c, ui/say.c): turned on, it says what is
+# tapped or reached with Tab (a check box and its state), a screen's title as it opens, a list
+# row, a drop-down list's rows as the keys move, a menu's name and items, and a dialog's text,
+# in the reading voice from the card on the built-in speaker. `said` checks its last words.
+part builtin speaker
+reboot
+wait 100
+copydir assets/voices /sd/PDA/voices
+usb connect
+usb eject
+app setcomfort
+wait 100
+check screenreader_off_$THEME   # the Screen reader check box, below Left-handed
+tap 14 176                      # Screen reader: on
+wait 300
+said Screen reader, checked
+check screenreader_on_$THEME
+type \t                         # Tab: the keys reach the first check box
+wait 300
+said Bold text, not checked
+app setvoices
+wait 300
+said Voices                     # a screen's title as it opens
+tap 140 161                     # Reading voice: its drop-down list opens on the choice
+wait 300
+said Automatic
+key down                        # the first key goes to the choice, the next moves on
+wait 300
+key down
+wait 300
+said English (US)
+tap 200 20                      # outside: closed, nothing chosen
+wait 300
+tap 100 55                      # English (US): the row, then the question about it
+wait 300
+said Voices. Delete the English (US) voice?
+tap 85 221                      # Cancel
+wait 300
+app memo
+wait 300
+said Memo Pad
+key menu
+wait 300
+said Record menu
+key down
+wait 300
+said New Memo
+key menu
+wait 100

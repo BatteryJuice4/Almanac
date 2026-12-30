@@ -1,3 +1,4 @@
+#include "os/screenrd.h"
 #include "os/aout.h"
 #include "os/game.h"
 #include "os/keyborrow.h"
@@ -74,6 +75,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/kbd.h"
+#include "ui/say.h"
 #include "ui/silk.h"
 
 #define TAG "os"
@@ -104,6 +106,7 @@ static bool s_off;                  /* turning off once the app has stopped */
 static uint8_t *s_app_heap; /* hal_app_heap(), fetched on first use */
 static size_t s_app_heap_size;
 static size_t s_app_heap_used;
+static size_t s_app_heap_top; /* bytes lent from its top end (os_app_take_top) */
 
 static size_t app_heap_size(void)
 {
@@ -128,7 +131,7 @@ void *os_app_alloc(size_t size)
 void *os_app_alloc_raw(size_t size)
 {
     size = (size + 7u) & ~(size_t)7u;
-    size_t total = app_heap_size();
+    size_t total = app_heap_size() - s_app_heap_top;
     if (size > total - s_app_heap_used) {
         LOG_E(TAG, "app heap full: %u bytes wanted, %u free", (unsigned)size,
               (unsigned)(total - s_app_heap_used));
@@ -153,7 +156,24 @@ void os_app_heap_release(size_t mark)
 
 size_t os_app_heap_free(void)
 {
-    return app_heap_size() - s_app_heap_used;
+    return app_heap_size() - s_app_heap_top - s_app_heap_used;
+}
+
+void *os_app_take_top(size_t size)
+{
+    size = (size + 15u) & ~(size_t)15u;
+    size_t total = app_heap_size();
+    if (s_app_heap_top || size + 64u * 1024u > total - s_app_heap_used) {
+        return NULL; /* taken already, or the app would be left with almost nothing */
+    }
+    s_app_heap_top = size;
+    return s_app_heap + total - size;
+}
+
+void os_app_give_top(void *p)
+{
+    (void)p;
+    s_app_heap_top = 0;
 }
 
 static void request_stop(void)
@@ -235,6 +255,7 @@ void os_init(void)
     fwupd_init();  /* a new firmware on trial is kept, or one that went back is told of */
     lowbatt_init();
     snd_init(); /* quiet hours become Do Not Disturb's schedule, once */
+    screenrd_init(); /* the screen reader, if turned on */
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     battuse_init();  /* what used the battery: the time off since the last turn-off */
@@ -350,6 +371,10 @@ static int32_t next_timeout(void)
     int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
     if (fp >= 0 && (t < 0 || fp < t)) {
         t = fp;
+    }
+    int32_t sr = screenrd_wait_ms(); /* the screen reader: its voice's end */
+    if (sr >= 0 && (t < 0 || sr < t)) {
+        t = sr;
     }
     if (late_pending() || dbx_pending()) { /* files to finish writing, once left alone */
         uint64_t due = s_last_input + INDEX_IDLE_MS, now = hal_time_ms();
@@ -964,7 +989,9 @@ int32_t os_modal_wait_ms(void)
     int32_t r = radio_wait_ms(), v = volbar_wait_ms(); /* the radio; the volume bar's end */
     int32_t t = r < 0 ? v : v < 0 || r < v ? r : v;
     int32_t sp = speech_wait_ms(); /* text read aloud goes on under a dialog */
-    return sp < 0 ? t : t < 0 || sp < t ? sp : t;
+    t = sp < 0 ? t : t < 0 || sp < t ? sp : t;
+    int32_t sr = screenrd_wait_ms(); /* the screen reader, saying what a dialog shows */
+    return sr < 0 ? t : t < 0 || sr < t ? sr : t;
 }
 
 bool os_sys_handle(const evt_t *e)
@@ -1192,7 +1219,9 @@ static void run_app(const os_app_t *app)
     }
     s_current = app;
     s_deadline = 0;
-    speech_close(); /* its voice was in the previous app's memory */
+    if (!speech_is_aside() || speech_in_app_memory()) {
+        speech_close(); /* its voice was in the previous app's memory */
+    }
     s_app_heap_used = 0; /* the previous app's memory is gone */
     s_silk_pen = false;
     screenpic_app_started();
@@ -1238,6 +1267,7 @@ static void run_app(const os_app_t *app)
         evt_t e;
         hal_touch_raw(s_touch_raw); /* back on if a dialog paused it */
         ui_modal_post_missed();     /* news a dialog had while it was open */
+        screenrd_check();           /* what the screen reader has to say */
         evt_get(&e, next_timeout());
         ui_modal_over(); /* dialogs are closed: the app has this one */
         if (s_cut) {
@@ -1334,6 +1364,7 @@ static void run_app(const os_app_t *app)
             os_switch_app(s_home); /* no way out of its own: the app closes */
             continue;
         }
+        ui_say_event(&e); /* the screen reader: a control tapped */
         if (app->handle) {
             app->handle(&e);
         }
@@ -1352,10 +1383,12 @@ static void run_app(const os_app_t *app)
         }
     }
 
+    screenrd_app_stop(); /* its voice may be in the app's memory */
     if (app->stop) {
         app->stop();
     }
-    ui_form_forget_all(); /* its forms may be in memory that is free now */
+    ui_form_forget_all();
+    ui_say_forget(); /* its forms may be in memory that is free now */
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
     find_target_stopped(app);
@@ -1364,7 +1397,9 @@ static void run_app(const os_app_t *app)
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);
     part_app_stopped(app->name);
-    speech_close(); /* the voice was in its memory */
+    if (!speech_is_aside() || speech_in_app_memory()) {
+        speech_close(); /* the voice was in its memory (not the screen reader's in lent memory) */
+    }
     if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
         void (*between)(void) = s_between;
         s_between = NULL;

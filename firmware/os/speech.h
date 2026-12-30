@@ -36,7 +36,8 @@
 #define SPEECH_VOICES 6  /* the languages Pico has */
 #define SPEECH_PART   480 /* longest part, in bytes */
 
-enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED, SPEECH_EV_WORD };
+enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED, SPEECH_EV_WORD,
+       SPEECH_EV_CLOSED /* speech_open_aside's listener only: the voice was closed */ };
 
 typedef enum {
     SPEECH_OK = 0,
@@ -59,6 +60,20 @@ int speech_open(const char *tag);
 /* The same, its memory one block from alloc_fn, given back to free_fn on close (a card app's
  * pda_malloc / pda_free, pda.h revision 75: closing frees it whatever the app took since). */
 int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *));
+/* The screen reader's (os/screenrd.c): opened beside the app, in memory lent while it speaks
+ * before any from alloc_fn, and its news goes to `listen` rather than to the app. An app that
+ * opens a voice closes it (listen hears SPEECH_EV_CLOSED). */
+int speech_open_aside(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *),
+                      void (*listen)(int ev, uint32_t value));
+bool speech_is_aside(void); /* the voice open is the screen reader's */
+bool speech_in_app_memory(void); /* some of the open voice is in the app's memory */
+/* The screen reader says text, in place of what it was saying: in its own voice, or in an
+ * app's while that is quiet (its news to `listen` until said, then the app has it as before;
+ * the app's speech_say or speech_stop takes it back at once). False if there is no voice, or
+ * the app's is busy. */
+bool speech_aside_say(const char *text, int len, void (*listen)(int ev, uint32_t value));
+/* Stops what the screen reader is saying. */
+void speech_aside_quiet(void);
 void speech_close(void);
 bool speech_is_open(void);
 const char *speech_err_text(int err); /* a constant, for tr() */

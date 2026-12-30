@@ -259,7 +259,8 @@ How the device works and looks.
 - Each row shows its current setting. Press OK to change it or open its page.
 - Type in the line at the top to search for a setting by name, including your apps' settings.
 - **App Settings** has the settings of apps that have them.
-- **Comfort** has **Bold text** for heavier letters.
+- **Comfort** has **Bold text** for heavier letters, and **Screen reader**, which says aloud
+  what you select, each screen's name, menus and messages, in the voice chosen in **Voices**.
 - **When Closed**: **Sleep** saves the most battery (the phone wakes for calls, texts, the lid,
   a side key, and once a minute to update the outer screen's clock). **Doze** stays awake.
   With **Small screen on** off, a side key shows the outer screen for 10 seconds if **Show with

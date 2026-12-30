@@ -1,6 +1,7 @@
 /*
  * toast.c — short messages with an action (toast.h).
  */
+#include "ui/say.h"
 #include "ui/toast.h"
 
 #include <stdio.h>
@@ -112,6 +113,8 @@ uint16_t ui_toast(const char *text, const char *action, int ms)
     s_pressed = s_down_on_action = s_down_on_bar = false;
     ui_fb_set_overlay(overlay);
     draw();
+    ui_say(s_text); /* the screen reader */
+    ui_say_more(s_action);
     return s_id;
 }
 

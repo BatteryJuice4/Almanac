@@ -43,6 +43,7 @@
 #include "web_fake.h"
 #include "nfc_fake.h"
 #include "os/alertwav.h"
+#include "os/screenrd.h"
 #include "os/sounds.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1789,6 +1790,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             }
         } else {
             fail("cuts: %s? (clear, show or none)", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "said") == 0 && argc >= 2) {
+        /* said WORDS...: the screen reader's last words held that text (os/screenrd.c) */
+        static char text[512];
+        join_words(argv + 1, argc - 1, text, sizeof(text));
+        if (!strstr(screenrd_last(), text)) {
+            fail("said: the screen reader last said \"%s\"", screenrd_last());
         }
         return SCRIPT_CONTINUE;
     }
