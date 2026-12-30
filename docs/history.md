@@ -1770,4 +1770,4 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (parts with the app's tags), `_stop`, `_queued`, `_speed`, `_close` and `PDA_EVT_SPEECH` (now / done / stopped);
    Lua `pda.speech_*` and `speech(what, tag)`. The voice's memory comes from the app's own allocator
    (`speech_open_in` with `pda_malloc`), so closing it frees it whatever the app took since; it closes when the app
-   stops (`os/pda_speech.c`). Bible 1.4 (`../Almanac-Apps`) uses it, with Music's player panel. Untested on hardware.
+   stops (`os/pda_speech.c`). Bible 1.3 (`../Almanac-Apps`) uses it, with Music's player panel. Untested on hardware.
