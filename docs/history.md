@@ -1831,3 +1831,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    form's control or list row, else the card app is asked), and lets a second tap through. Comfort's row is
    now Screen reader: Off / On / Touch to hear (`access.reader_touch`). Test `screenreader` grew (a Lua app
    in `tests/ui/screenreader/saytest.pda`). Untested on hardware.
+
+82. **Speak Aloud** (2026-12-30, second plan item 3): `os/announce.c` (the time on a Volume down hold,
+   `announce_msg` from `cell.c` and `mail.c`, `announce_remind` in `alarm.c` before the sound),
+   `screenrd_announce` / `screenrd_saying` (the screen reader's voice with the reader off). Settings ▸
+   Voices ▸ Speak Aloud... (`speak_app`, "speak.time", "speak.msgs", "speak.remind"; in Settings search).
+   Test `speakaloud`. Untested on hardware.

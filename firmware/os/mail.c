@@ -9,6 +9,8 @@
  *
  * Big buffers live in the service's PSRAM area (hal_mail_area()).
  */
+#include "os/announce.h"
+#include "os/tr.h"
 #include "os/mail.h"
 
 #include <stdarg.h>
@@ -1398,6 +1400,14 @@ static void finish_all(void)
             snprintf(msg, sizeof(msg), "%d new messages, from %s, %s and others.", fresh,
                      S.new_from[0], S.new_from[1]);
         notify_post(S.app->name, "New Mail", msg); /* until Mail is opened */
+        if (announce_msgs_on()) { /* Settings ▸ Speak Aloud: who from, never what */
+            char said[160];
+            if (fresh == 1)
+                snprintf(said, sizeof(said), tr("New mail from %s"), S.new_from[0]);
+            else
+                snprintf(said, sizeof(said), tr("%d new emails"), fresh);
+            announce_msg(said);
+        }
         if (mail_prefs()->alert != MAIL_ALERT_NONE)
             snd_notify(S.app->name, NULL);
         ui_alert(UI_ALERT_INFO, "New Mail", msg, "OK");

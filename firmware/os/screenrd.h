@@ -16,6 +16,10 @@
 void screenrd_init(void);
 void screenrd_set(bool on);
 bool screenrd_on(void);
+/* Says `text` in the screen reader's voice, on or off (os/announce.h): false if it can't (the
+ * screen is off, no voice). It replaces what waits, as ui_say. */
+bool screenrd_announce(const char *text);
+bool screenrd_saying(void); /* something waits to be said, or is being said */
 /* Touch to hear ("access.reader_touch"): a first tap only says what is there (ui/say.h). */
 void screenrd_set_touch(bool on);
 bool screenrd_touch(void);

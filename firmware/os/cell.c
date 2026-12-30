@@ -15,6 +15,7 @@
  * joined, saved as one text and deleted. A part whose others never come stays on the SIM
  * (and is read again at each start); it never blocks other texts.
  */
+#include "os/announce.h"
 #include "os/cell.h"
 #include "os/tr.h"
 
@@ -424,6 +425,8 @@ static void who(const char *from, char *out, int cap)
     }
 }
 
+#define TEXT_SAID 400 /* a text as said aloud: who and what */
+
 static void show_alert(void)
 {
     if (s_in_alert) {
@@ -438,6 +441,15 @@ static void show_alert(void)
         snprintf(shown, sizeof(shown), tr("Text from %s"), name);
         notify_post(s_app ? s_app->name : "", title, s_alert_text); /* until it is read */
         snd_text(s_app ? s_app->name : "messages", s_alert_from); /* the contact's text tone */
+        if (announce_msgs_on()) { /* Settings ▸ Speak Aloud; nothing private while locked */
+            char said[TEXT_SAID];
+            if (lock_active()) {
+                snprintf(said, sizeof(said), "%s", tr("New text message"));
+            } else {
+                snprintf(said, sizeof(said), "%s. %s", shown, s_alert_text);
+            }
+            announce_msg(said);
+        }
         if (lock_active()) { /* nothing private on the lock screen */
             ui_alert(UI_ALERT_INFO, "Messages", "New text message", "OK");
         } else if (ui_alert(UI_ALERT_INFO, shown, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&

@@ -5145,4 +5145,12 @@ a first tap in the app area says what is there and nothing else, a second tap wi
 24 px acts as a tap; the writing area and its buttons work as ever, so writing still works.
 Not done (as TalkBack has): dragging the pen to hear what passes under it, and a double tap
 anywhere acting on the last thing heard.
+Item 3 (2026-12-30): Speak Aloud, a page opened from Voices (a new row in Settings' list would
+have moved every row below it): **Say the time** (Volume down held 1 s says the time and date;
+with it on, a short press lowers the volume when let go instead of when pressed), **Read messages
+aloud** (a text's sender and words, only "New text message" while locked; for mail only who
+from, never the subject), **Read alarms aloud** (the alarm's title and text before its sound,
+which would cut the voice off; a tap skips it, 15 s at most). All in the screen reader's voice,
+on or off, and only while the screen is on: a voice takes a second to open and its memory, and
+a closed flip phone's side key held is still the flashlight.
 

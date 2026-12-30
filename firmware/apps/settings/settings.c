@@ -432,6 +432,7 @@ static const sub_t k_subs[] = {
     {"Large Text", &display_app, "font size bigger reading"},
     {"Bold Text", &comfort_app, "heavier font letters"},
     {"Screen Reader", &comfort_app, "accessibility blind talkback voice read aloud speech"},
+    {"Speak Aloud", &speak_app, "say time announce messages texts mail email alarms reminders voice"},
     {"Larger Buttons", &comfort_app, "taps bigger check boxes", has_pen},
     {"Left-Handed", &comfort_app, "scroll bars left hand", has_pen},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},

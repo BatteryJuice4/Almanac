@@ -105,12 +105,26 @@ bool screenrd_on(void)
     return s_on;
 }
 
+bool screenrd_announce(const char *text)
+{
+    if (os_background() || !readtext_voice()) {
+        return false; /* nobody there, or no voice on the card */
+    }
+    s_pending = false;
+    take_text(text, false);
+    return s_pending;
+}
+
+bool screenrd_saying(void)
+{
+    return s_pending || (speech_is_aside() && speech_busy());
+}
+
 void screenrd_check(void)
 {
-    if (!s_on) {
-        return;
+    if (s_on) {
+        ui_say_check(); /* another screen, or the keys moved */
     }
-    ui_say_check(); /* another screen, or the keys moved */
     if (!s_pending) {
         if (s_own && s_close_at && hal_time_ms() >= s_close_at && !speech_busy()) {
             speech_close(); /* quiet a while: its memory back */

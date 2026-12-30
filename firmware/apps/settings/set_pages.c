@@ -11,6 +11,7 @@
 #include "apps/clock/clock.h"
 #include "apps/settings/settings.h"
 #include "hal.h"
+#include "os/announce.h"
 #include "os/screenrd.h"
 #include "os/safe.h"
 #include "os/backup.h"
@@ -289,6 +290,62 @@ const os_app_t closed_app = {
     .title = "When Closed",
     .start = closed_show,
     .handle = closed_handle,
+    .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
+};
+
+/* ---- Speak Aloud (os/announce.h) ------------------------------------------------------ */
+
+enum { S_TIME = 1, S_TIME_WHAT, S_MSGS, S_MSGS_WHAT, S_REMIND, S_REMIND_WHAT, S_NOTE, S_DONE };
+
+static ui_widget_t s_speak_w[] = {
+    {S_TIME, UI_CHECK, 0, {6, 24, 200, 16}, "Say the time", NULL, 0, NULL},
+    {S_TIME_WHAT, UI_LABEL, 0, {22, 42, 212, 24}, "Hold Volume down for a second to hear the time and date.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {S_MSGS, UI_CHECK, 0, {6, 72, 200, 16}, "Read messages aloud", NULL, 0, NULL},
+    {S_MSGS_WHAT, UI_LABEL, 0, {22, 90, 212, 24},
+     "Reads new texts as they arrive, and says who new email is from.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {S_REMIND, UI_CHECK, 0, {6, 120, 200, 16}, "Read alarms aloud", NULL, 0, NULL},
+    {S_REMIND_WHAT, UI_LABEL, 0, {22, 138, 212, 24},
+     "Says an alarm's, event's or reminder's name before it rings.", &ui_font_small, 0, NULL,
+     UI_A_WIDE, UI_S_LABEL_WRAP},
+    {S_NOTE, UI_LABEL, 0, {6, 172, 228, 36},
+     "Uses the voice chosen in Voices, while the screen is on. Texts aren't read while the device is locked.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    DONE_WIDGET(S_DONE),
+};
+static ui_form_t s_speak = {.title = "Speak Aloud", .widgets = s_speak_w, .count = COUNT(s_speak_w)};
+
+static void speak_show(void)
+{
+    ui_form_get(&s_speak, S_TIME)->flags = announce_time_on() ? UI_F_ON : 0;
+    ui_form_get(&s_speak, S_MSGS)->flags = announce_msgs_on() ? UI_F_ON : 0;
+    ui_form_get(&s_speak, S_REMIND)->flags = announce_remind_on() ? UI_F_ON : 0;
+    show(&s_speak);
+}
+
+static void speak_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        speak_show();
+    } else if (!ui_form_handle(&s_speak, e) && e->type == EVT_CTL_SELECT) {
+        if (e->ctl.id == S_DONE) {
+            os_switch_app(&voices_app); /* (its page opens from Voices) */
+            return;
+        }
+        bool on = e->ctl.value != 0;
+        announce_set(e->ctl.id == S_TIME ? on : announce_time_on(),
+                     e->ctl.id == S_MSGS ? on : announce_msgs_on(),
+                     e->ctl.id == S_REMIND ? on : announce_remind_on());
+    }
+}
+
+const os_app_t speak_app = {
+    .name = "setspeak",
+    .title = "Speak Aloud",
+    .start = speak_show,
+    .handle = speak_handle,
     .flags = OS_APP_HIDDEN,
     .categories = PDA_CAT_SYSTEM,
 };

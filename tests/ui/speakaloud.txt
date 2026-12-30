@@ -1,0 +1,57 @@
+# themes: mono
+# Settings ▸ Speak Aloud (os/announce.c, 2026-12-30): with the screen reader off, Volume down
+# held for a second says the time and date (only pressed, it lowers the volume as ever); a text
+# is read as it arrives; an alarm's name is said before it rings. In the reading voice from the
+# card. `said` checks the last words.
+copydir assets/voices /sd/PDA/voices
+settime 2026-12-30T09:41
+app setvoices
+wait 300
+check speakaloud_voices_$THEME
+tap 185 226                     # Speak Aloud...
+wait 300
+check speakaloud_page_$THEME
+tap 14 32                       # Say the time
+tap 14 80                       # Read messages aloud
+tap 14 128                      # Read alarms aloud
+filehas /flash/settings.json "speak.time": true
+filehas /flash/settings.json "speak.remind": true
+check speakaloud_on_$THEME
+app memo
+wait 100
+key voldown down
+wait 1200
+said 9:41 am, Wed, Dec 30, 2026
+key voldown up                  # (no volume change: it was held)
+wait 300
+key voldown                     # only pressed: the volume, as ever
+wait 100
+check speakaloud_short_$THEME
+wait 3000
+# A text, read as it comes
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                      # Turn On
+wait 1500
+cell is on
+app memo
+wait 100
+cell sms +15550100 Lunch at noon?
+wait 800
+said Text from +15550100. Lunch at noon?
+tap 88 221                      # Later
+wait 100
+# An alarm's name, then its sound
+key app1
+wait 100
+tap 100 59                      # the 10:00 slot
+type Dentist
+tap 110 127                     # Alarm popup
+tap 110 160                     # 5 minutes before
+tap 22 229                      # OK
+wait 100
+settime 2026-12-30T09:55
+wait 3000
+said Alarm. Dentist, 10:00 am

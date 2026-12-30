@@ -383,6 +383,11 @@ How the device works and looks.
   another language to download its voice (about 1 MB, over Wi-Fi), or tap one on the card to
   delete it. **Reading voice** chooses which one reads (**Automatic** follows your language),
   **Speed** how fast, and **Listen** plays a sample.
+- **Speak Aloud...** (on the Voices page) uses that voice without the screen reader: **Say the time** (hold Volume down
+  for a second to hear the time and date; a short press still turns the volume down), **Read
+  messages aloud** (new texts, and who new email is from) and **Read alarms aloud** (an alarm's
+  or event's name before it rings). It works while the screen is on; texts aren't read while
+  the device is locked.
 - **When Closed** (flip phones): **Sleep** saves the most battery and **Doze** keeps the phone
   ready instantly. You can also turn the outer screen on or off, and choose whether a side key
   shows it.

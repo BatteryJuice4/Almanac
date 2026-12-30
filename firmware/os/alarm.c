@@ -1,3 +1,4 @@
+#include "os/announce.h"
 #include "os/alarm.h"
 
 #include <stdio.h>
@@ -244,6 +245,20 @@ static void ring(alarm_slot_t slot)
         exp_settle(); /* woken from off: the Radio module is not found again yet */
         snd_alarm_hold(app, sound); /* the radio rings this if it can't start */
         radio = radio_wake();
+    }
+    if (announce_remind_on()) { /* Settings ▸ Speak Aloud: said before it rings */
+        char said[ALARM_LABEL_MAX + 64];
+        int n = snprintf(said, sizeof(said), "%s. ", tr(title));
+        for (const char *c = msg; *c && n < (int)sizeof(said) - 3; c++) {
+            if (*c == '\n') {
+                said[n++] = ','; /* "Dentist, 10:00 AM" */
+                said[n++] = ' ';
+            } else {
+                said[n++] = *c;
+            }
+        }
+        said[n] = '\0';
+        announce_remind(said);
     }
     if (!radio) {
         snd_alarm(app, sound); /* until a tap, or the alert closes */

@@ -76,6 +76,7 @@
 #include "ui/form.h"
 #include "ui/kbd.h"
 #include "ui/say.h"
+#include "os/announce.h"
 #include "ui/silk.h"
 
 #define TAG "os"
@@ -256,6 +257,7 @@ void os_init(void)
     lowbatt_init();
     snd_init(); /* quiet hours become Do Not Disturb's schedule, once */
     screenrd_init(); /* the screen reader, if turned on */
+    announce_init(); /* Settings ▸ Speak Aloud */
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     battuse_init();  /* what used the battery: the time off since the last turn-off */
@@ -402,6 +404,10 @@ static int32_t next_timeout(void)
     int32_t sp = speech_wait_ms(); /* text read aloud: making its sound */
     if (sp >= 0 && (t < 0 || sp < t)) {
         t = sp;
+    }
+    int32_t held = announce_wait_ms(); /* Volume down held: the time */
+    if (held >= 0 && (t < 0 || held < t)) {
+        t = held;
     }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
@@ -991,7 +997,9 @@ int32_t os_modal_wait_ms(void)
     int32_t sp = speech_wait_ms(); /* text read aloud goes on under a dialog */
     t = sp < 0 ? t : t < 0 || sp < t ? sp : t;
     int32_t sr = screenrd_wait_ms(); /* the screen reader, saying what a dialog shows */
-    return sr < 0 ? t : t < 0 || sr < t ? sr : t;
+    t = sr < 0 ? t : t < 0 || sr < t ? sr : t;
+    int32_t an = announce_wait_ms(); /* Volume down held: the time */
+    return an < 0 ? t : t < 0 || an < t ? an : t;
 }
 
 static void job_tick(void);
@@ -1003,6 +1011,7 @@ bool os_sys_handle(const evt_t *e)
     fprint_tick();
     radio_tick();
     speech_tick();
+    announce_tick(); /* Volume down held long enough: the time */
     cell_tick();
     call_tick();
     wxwatch_tick(); /* weather alerts in the background, if turned on */
@@ -1126,6 +1135,9 @@ bool os_sys_handle(const evt_t *e)
         if (call_key(e->key.code)) {
             return true; /* a call's keys, over the lock screen too */
         }
+        if (announce_key(e) != ANNOUNCE_NOT) {
+            return true; /* Volume down: held, the time (over the lock screen too) */
+        }
         if (s_current && (s_current->flags & OS_APP_LOCKED)) {
             return false;
         }
@@ -1164,7 +1176,15 @@ bool os_sys_handle(const evt_t *e)
             call_lid(false); /* it was awake all the same (a mail check) */
             return true;
         }
-        return false;
+        switch (announce_key(e)) {
+        case ANNOUNCE_VOLUME:
+            volume_key(KEY_VOL_DOWN, true); /* only pressed: the volume after all */
+            return true;
+        case ANNOUNCE_TAKEN:
+            return true;
+        default:
+            return false;
+        }
     case EVT_REDRAW:
         if (owns_silkscreen()) {
             ui_silk_draw();
@@ -1311,6 +1331,7 @@ static void run_app(const os_app_t *app)
             fprint_tick();
             radio_tick();
             speech_tick(); /* text read aloud: making its sound */
+            announce_tick();
             cell_tick();
             call_tick();
             wxwatch_tick();

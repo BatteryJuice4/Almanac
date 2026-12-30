@@ -9,6 +9,7 @@ set_source_files_properties(${PDA_SVOX_SOURCES} PROPERTIES
 list(APPEND PDA_SHARED_SOURCES ${PDA_SVOX_SOURCES}
     ${PDA_FIRMWARE_DIR}/os/speech.c
     ${PDA_FIRMWARE_DIR}/os/pda_speech.c ${PDA_FIRMWARE_DIR}/os/readtext.c ${PDA_FIRMWARE_DIR}/os/screenrd.c
+    ${PDA_FIRMWARE_DIR}/os/announce.c
     ${PDA_FIRMWARE_DIR}/os/speech_pal.c)
 list(APPEND PDA_SHARED_INCLUDE_DIRS ${PDA_SVOX_DIR})
 set_source_files_properties(${PDA_FIRMWARE_DIR}/os/speech_pal.c PROPERTIES

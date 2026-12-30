@@ -104,7 +104,7 @@ static bool installed(int i)
 
 /* ---- The page ------------------------------------------------------------------------- */
 
-enum { V_WHAT = 1, V_LIST, V_VOICE_L, V_VOICE, V_SPEED_L, V_SPEED, V_DONE, V_LISTEN };
+enum { V_WHAT = 1, V_LIST, V_VOICE_L, V_VOICE, V_SPEED_L, V_SPEED, V_DONE, V_LISTEN, V_SPEAK };
 
 static char s_rows[SPEECH_VOICES][64];
 static const char *s_row_items[SPEECH_VOICES];
@@ -129,6 +129,7 @@ static ui_widget_t s_w[] = {
     {V_SPEED, UI_POPUP, 0, {104, 178, 130, 16}, "", NULL, 0, &s_speed_list},
     {V_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {V_LISTEN, UI_BUTTON, 0, {56, 218, 54, 16}, "Listen", NULL, 0, NULL, UI_A_BOTTOM},
+    {V_SPEAK, UI_BUTTON, 0, {136, 218, 98, 16}, "Speak Aloud...", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 static ui_form_t s_form = {.title = "Voices", .widgets = s_w, .count = (int)(sizeof(s_w) / sizeof(s_w[0]))};
 
@@ -351,6 +352,8 @@ static void voices_handle(const evt_t *e)
         voices_show();
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == V_LISTEN) {
         listen();
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == V_SPEAK) {
+        os_switch_app(&speak_app);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == V_DONE) {
         os_switch_app(&settings_app);
     }

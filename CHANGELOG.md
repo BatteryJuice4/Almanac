@@ -23,6 +23,8 @@ its own board.
   drop-down lists, dialogs and short messages, in the reading voice.
 - `pda.h` revision 77: card apps tell the screen reader what they draw (`pda_say`, `PDA_EVT_DESCRIBE`); the
   screen reader's **Touch to hear** mode: one tap says what is there, a second tap uses it.
+- Settings ▸ Voices ▸ **Speak Aloud...**: hold Volume down to hear the time, new texts read aloud as
+  they arrive (and who new email is from), an alarm's name said before it rings.
 
 ## Unreleased: 0.1.0 (prepared 2026-12-21, not tagged)
 
