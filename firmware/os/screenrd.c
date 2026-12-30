@@ -86,7 +86,18 @@ void screenrd_set(bool on)
 
 void screenrd_init(void)
 {
+    screenrd_set_touch(cfg_get_bool("access.reader_touch", false));
     screenrd_set(cfg_get_bool("access.reader", false));
+}
+
+void screenrd_set_touch(bool on)
+{
+    ui_say_touch = on;
+}
+
+bool screenrd_touch(void)
+{
+    return ui_say_touch;
 }
 
 bool screenrd_on(void)

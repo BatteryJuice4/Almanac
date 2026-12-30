@@ -1685,3 +1685,23 @@ int pda_ctl_find_nth(uint16_t id, const char *text, int nth)
 {
     return pda__api->ctl_find_nth(id, text, nth);
 }
+
+int pda_say_mode(void)
+{
+    return pda__api->say_mode();
+}
+
+void pda_say(const char *text)
+{
+    pda__api->say(text);
+}
+
+void pda_say_more(const char *text)
+{
+    pda__api->say_more(text);
+}
+
+void pda_say_describe(int on)
+{
+    pda__api->say_describe(on);
+}

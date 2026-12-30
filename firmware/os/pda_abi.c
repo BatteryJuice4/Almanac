@@ -453,3 +453,6 @@ ABI(PDA_API_REVISION >= 69 && PDA_FEAT_RADIO == 24 && PDA_EVT_RADIO == 25 &&
 ABI(PDA_API_REVISION >= 70 && PDA_CTL_QR == 25);
 /* Revision 72: more reminders per app */
 ABI(PDA_API_REVISION >= 72 && PDA_REMINDERS_MAX == 64 && PDA_REMINDERS == 4);
+/* Revision 77: the screen reader */
+ABI(PDA_API_REVISION >= 77 && PDA_EVT_DESCRIBE == 27 && PDA_SAY_OFF == 0 && PDA_SAY_ON == 1 &&
+    PDA_SAY_TOUCH == 2);

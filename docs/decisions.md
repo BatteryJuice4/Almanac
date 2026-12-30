@@ -5131,3 +5131,18 @@ while it is lent. An app's open voice is used while the app is quiet (Reader aft
 Reading), and the screen reader is silent while an app reads aloud. Untested on hardware: how
 long a voice takes to load from the card decides whether keeping it loaded longer is worth it.
 
+## 2026-12-30: Five more items (user), and pda.h revision 77
+
+Asked what next after the seven items, the user approved all five suggestions: the screen reader
+for card apps (with the `pda.h` change it needs), a "touch to hear" mode, speaking the time and
+arriving messages, Rev 1's open choices (a test-point row, panelizing two boards, one footprint
+for the side and front keys) and research into voices for the languages SVOX lacks.
+Items 1 and 2 share revision 77: `pda_say` / `pda_say_more` (the app says what its own drawing
+is or holds now), `pda_say_mode` (off, on, touch to hear) and `pda_say_describe` +
+`PDA_EVT_DESCRIBE` (in touch to hear, a first tap on the app's own drawing asks it). Touch to hear
+is a third choice of the Comfort page's Screen reader (Off / On / Touch to hear; a pen's only):
+a first tap in the app area says what is there and nothing else, a second tap within 0.8 s and
+24 px acts as a tap; the writing area and its buttons work as ever, so writing still works.
+Not done (as TalkBack has): dragging the pen to hear what passes under it, and a double tap
+anywhere acting on the last thing heard.
+

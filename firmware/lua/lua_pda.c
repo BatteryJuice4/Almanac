@@ -4758,6 +4758,35 @@ static int l_speech_queued(lua_State *L)
     return 1;
 }
 
+/* pda.say_mode() -> "off", "on" or "touch" (revision 77) */
+static int l_say_mode(lua_State *L)
+{
+    static const char *const k[] = {"off", "on", "touch"};
+    int m = pda_say_mode();
+    lua_pushstring(L, k[m >= 0 && m <= 2 ? m : 0]);
+    return 1;
+}
+
+/* pda.say(text), pda.say_more(text): the screen reader says it (revision 77) */
+static int l_say(lua_State *L)
+{
+    pda_say(luaL_checkstring(L, 1));
+    return 0;
+}
+
+static int l_say_more(lua_State *L)
+{
+    pda_say_more(luaL_checkstring(L, 1));
+    return 0;
+}
+
+/* pda.say_describe(on): describe(x, y) in touch to hear (revision 77) */
+static int l_say_describe(lua_State *L)
+{
+    pda_say_describe(lua_toboolean(L, 1));
+    return 0;
+}
+
 /* pda.speech_words(on): speech("word", tag) as each word is reached (revision 76) */
 static int l_speech_words(lua_State *L)
 {
@@ -5747,6 +5776,10 @@ int luaopen_pda(lua_State *L)
         {"speech_queued", l_speech_queued},
         {"speech_words", l_speech_words},
         {"speech_word", l_speech_word},
+        {"say_mode", l_say_mode},
+        {"say", l_say},
+        {"say_more", l_say_more},
+        {"say_describe", l_say_describe},
         {"speech_speed", l_speech_speed},
         {"radio_status", l_radio_status},
         {"radio_band", l_radio_band},

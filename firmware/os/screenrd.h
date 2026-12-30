@@ -16,6 +16,9 @@
 void screenrd_init(void);
 void screenrd_set(bool on);
 bool screenrd_on(void);
+/* Touch to hear ("access.reader_touch"): a first tap only says what is there (ui/say.h). */
+void screenrd_set_touch(bool on);
+bool screenrd_touch(void);
 
 /* The event loops, before they wait: says what waits to be said, and how soon it next has
  * work (-1: none). */

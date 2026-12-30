@@ -1350,6 +1350,12 @@ static void run_app(const os_app_t *app)
             s_deadline = 0; /* one-shot */
         }
         log_event(&e);
+        if (ui_say_pen(&e)) { /* touch to hear: a first tap only says what is there */
+            s_last_input = hal_time_ms();
+            os_activity();
+            ui_fb_flush_soon(false);
+            continue;
+        }
         if (os_sys_handle(&e)) {
             call_show(); /* (after the event is dealt with: its data would wait) */
             ui_fb_flush_soon(evt_pending() > 0);

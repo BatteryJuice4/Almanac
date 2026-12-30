@@ -339,4 +339,8 @@ const pda_api_table_t pda_api_table = {
     pda_speech_words,
     pda_speech_word,
     pda_ctl_find_nth,
+    pda_say_mode,
+    pda_say,
+    pda_say_more,
+    pda_say_describe,
 };

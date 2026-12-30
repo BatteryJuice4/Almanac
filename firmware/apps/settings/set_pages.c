@@ -96,7 +96,14 @@ static void display_handle(const evt_t *e)
 
 /* ---- Comfort (ui/theme.h) --------------------------------------------------------------- */
 
-enum { C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_READER, C_READER_WHAT, C_DONE };
+enum {
+    C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_READER_L, C_READER, C_READER_WHAT,
+    C_DONE
+};
+
+/* The screen reader: off, on, or touch to hear (a pen's only). */
+static const char *const s_reader_items[] = {"Off", "On", "Touch to hear"};
+static ui_list_t s_reader_list = {s_reader_items, 3, 0, 0, NULL};
 
 static ui_widget_t s_comf_w[] = {
     {C_BOLD, UI_CHECK, 0, {6, 24, 150, 16}, "Bold text", NULL, 0, NULL},
@@ -110,7 +117,8 @@ static ui_widget_t s_comf_w[] = {
     {C_LEFT_WHAT, UI_LABEL, 0, {22, 138, 212, 24},
      "Moves scroll bars to the left and swaps the writing area's buttons.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
-    {C_READER, UI_CHECK, 0, {6, 168, 150, 16}, "Screen reader", NULL, 0, NULL},
+    {C_READER_L, UI_LABEL, 0, {6, 168, 112, 16}, "Screen reader:", &ui_font_bold, 0, NULL},
+    {C_READER, UI_POPUP, 0, {118, 168, 116, 16}, "", NULL, 0, &s_reader_list},
     {C_READER_WHAT, UI_LABEL, 0, {22, 186, 212, 24},
      "Says what you select or tap aloud, in the voice chosen in Voices.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
@@ -123,19 +131,38 @@ static void comfort_show(void)
     s_comf_w[0].flags = ui_bold_text() ? UI_F_ON : 0;
     s_comf_w[2].flags = ui_big_taps() ? UI_F_ON : 0;
     s_comf_w[4].flags = ui_left_handed() ? UI_F_ON : 0;
-    s_comf_w[6].flags = screenrd_on() ? UI_F_ON : 0;
     bool pen = hal_keypad() != HAL_KEYPAD_PHONE;
+    s_reader_list.count = pen ? 3 : 2; /* touch to hear needs a pen */
+    s_reader_list.sel = (int16_t)(!screenrd_on() ? 0 : screenrd_touch() && pen ? 2 : 1);
+    s_comf_w[7].text = s_reader_items[s_reader_list.sel];
+    s_comf_w[8].text = s_reader_list.sel == 2 ? "Tap once to hear what is there, twice to use it."
+                                              : "Says what you select or tap aloud, in the voice chosen in Voices.";
     for (int i = 2; i < 6 && !pen; i++) {
         s_comf_w[i].flags = UI_F_HIDDEN; /* only for a pen */
     }
-    s_comf_w[6].r.y = pen ? 168 : 72; /* below what a phone shows */
-    s_comf_w[7].r.y = pen ? 186 : 90;
+    for (int i = 6; i < 9; i++) {
+        s_comf_w[i].r.y = (int16_t)((i == 8 ? 186 : 168) - (pen ? 0 : 96)); /* below what a phone shows */
+    }
     show(&s_comf);
 }
 
 static void comfort_handle(const evt_t *e)
 {
-    if (e->type == EVT_REDRAW) {
+    if (e->type == EVT_POPUP_SELECT && e->ctl.id == C_READER) {
+        ui_form_handle(&s_comf, e);
+        int v = e->ctl.value;
+        if (v >= 0) {
+            cfg_set_bool("access.reader", v > 0);
+            cfg_set_bool("access.reader_touch", v == 2);
+            cfg_save();
+            screenrd_set_touch(v == 2);
+            screenrd_set(v > 0);
+            comfort_show();
+            if (v > 0) {
+                ui_say_widget(&s_comf, ui_form_get(&s_comf, C_READER)); /* heard from now on */
+            }
+        }
+    } else if (e->type == EVT_REDRAW) {
         comfort_show();
     } else if (!ui_form_handle(&s_comf, e) && e->type == EVT_CTL_SELECT) {
         static const char *const keys[] = {[C_BOLD] = "display.bold", [C_BIG] = "display.big",
@@ -145,13 +172,6 @@ static void comfort_handle(const evt_t *e)
             cfg_save();
             ui_comfort_set(cfg_get_bool("display.bold", false), cfg_get_bool("display.big", false),
                            cfg_get_bool("display.left", false)); /* posts EVT_REDRAW */
-        } else if (e->ctl.id == C_READER) {
-            cfg_set_bool("access.reader", e->ctl.value != 0);
-            cfg_save();
-            screenrd_set(e->ctl.value != 0);
-            if (e->ctl.value) {
-                ui_say_widget(&s_comf, ui_form_get(&s_comf, C_READER)); /* heard from now on */
-            }
         } else if (e->ctl.id == C_DONE) {
             os_switch_app(&settings_app);
         }

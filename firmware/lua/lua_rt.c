@@ -614,6 +614,11 @@ static int dispatch(lua_State *L)
     int n = 0;
     const pda_event_t *e = &c->ev;
     switch (e->type) {
+    case PDA_EVT_DESCRIBE: /* describe(x, y) */
+        lua_pushinteger(L, e->x);
+        lua_pushinteger(L, e->y);
+        n = 2;
+        break;
     case PDA_EVT_PEN_DOWN:
     case PDA_EVT_PEN_MOVE:
     case PDA_EVT_PEN_UP:
@@ -939,6 +944,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_SPEECH:
         call("speech", &pe);
+        break;
+    case PDA_EVT_DESCRIBE:
+        call("describe", &pe);
         break;
     case PDA_EVT_TOAST:
         call("toast", &pe);

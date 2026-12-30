@@ -1823,3 +1823,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    to make against its length; over 100 % fails), run in the OS loop through the new `os_job_post` /
    `os_job_done` (the console is its own task). Simulator script `speechbench`; `unit.test_port` checks the
    line (no voice on its card). Estimates in `docs/bringup.md`. Untested on hardware.
+
+81. **pda.h revision 77: the screen reader for card apps, and touch to hear** (2026-12-30, second plan items 1
+   and 2): `pda_say`, `pda_say_more`, `pda_say_mode`, `pda_say_describe`, `PDA_EVT_DESCRIBE` (`EVT_DESCRIBE`;
+   Lua `pda.say*`, event `describe(x, y)`); `ui_say_pen` in both loops holds back a first tap and says what
+   is there (`describe_at`: a dialog's own describer pushed by the menu, pop-up list and alert, else the
+   form's control or list row, else the card app is asked), and lets a second tap through. Comfort's row is
+   now Screen reader: Off / On / Touch to hear (`access.reader_touch`). Test `screenreader` grew (a Lua app
+   in `tests/ui/screenreader/saytest.pda`). Untested on hardware.

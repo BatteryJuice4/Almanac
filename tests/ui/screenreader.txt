@@ -3,19 +3,25 @@
 # tapped or reached with Tab (a check box and its state), a screen's title as it opens, a list
 # row, a drop-down list's rows as the keys move, a menu's name and items, and a dialog's text,
 # in the reading voice from the card on the built-in speaker. `said` checks its last words.
+# Then touch to hear: a first tap says what is there and does nothing else, a second tap on the
+# same place soon after acts; a card app is asked about its own drawing (pda.h revision 77,
+# tests/ui/screenreader/saytest.pda).
 part builtin speaker
 reboot
 wait 100
 copydir assets/voices /sd/PDA/voices
+copydir tests/ui/screenreader/saytest.pda /sd/PDA/apps/saytest.pda
 usb connect
 usb eject
 speechbench                     # the bring-up's speech test: the voice opens and speaks
 app setcomfort
 wait 100
-check screenreader_off_$THEME   # the Screen reader check box, below Left-handed
-tap 14 176                      # Screen reader: on
+check screenreader_off_$THEME   # Screen reader: Off, below Left-handed
+tap 175 176                     # its drop-down list
+wait 100
+tap 150 194                     # On
 wait 300
-said Screen reader, checked
+said On, drop-down list
 check screenreader_on_$THEME
 type \t                         # Tab: the keys reach the first check box
 wait 300
@@ -49,3 +55,41 @@ wait 300
 said New Memo
 key menu
 wait 100
+app saytest                     # a card app: says what it was told (pda_say)
+wait 300
+tap 50 90
+wait 300
+said Apple pressed
+filehas /sd/PDA/appdata/saytest/result.txt on: Apple
+# Touch to hear
+app setcomfort
+wait 300
+tap 175 176
+wait 100
+tap 150 210                     # Touch to hear
+wait 300
+said Touch to hear, drop-down list
+check screenreader_touch_$THEME
+tap 14 32                       # Bold text, once: only said
+wait 300
+said Bold text, not checked
+tap 14 32                       # again at once: ticked
+wait 300
+said Bold text, checked
+check screenreader_twice_$THEME
+wait 1000
+tap 14 32                       # once more, later: said again, not changed
+wait 300
+said Bold text, checked
+tap 14 32                       # (unticked again)
+wait 300
+app saytest                     # the app's own drawing: it is asked
+wait 300
+tap 120 90
+wait 300
+said Pear, box
+filelacks /sd/PDA/appdata/saytest/result.txt Pear
+tap 120 90                      # twice: pressed
+wait 300
+said Pear pressed
+filehas /sd/PDA/appdata/saytest/result.txt touch: Pear

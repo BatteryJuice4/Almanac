@@ -115,6 +115,10 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         int32_t svc = os_modal_wait_ms(); /* the radio starting under an alarm's alert */
         bool svc_first = svc >= 0 && (off_first ? svc < off : (wait < 0 || svc < wait));
         evt_get(e, svc_first ? svc : off_first ? off : wait);
+        if (ui_say_pen(e)) { /* touch to hear: a first tap only says what is there */
+            os_activity();
+            continue;
+        }
         ui_say_event(e); /* the screen reader: a dialog's control tapped */
         if (e->type == EVT_NIL && svc_first) {
             os_sys_handle(e); /* its tick; nothing for the dialog */
@@ -220,6 +224,19 @@ static void say_row(const ui_list_t *list, int row)
     }
 }
 
+/* Touch to hear in a pop-up list: the row there. */
+static bool popup_at(int x, int y)
+{
+    if (s_pop_w && s_pop_w->data) {
+        const ui_list_t *l = s_pop_w->data;
+        int row = ui_list_row_at(s_pop_w, x, y);
+        if (row >= 0 && row < l->count && l->items) {
+            ui_say(l->items[row]);
+        }
+    }
+    return true;
+}
+
 int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
 {
     const ui_font_t *fn = &ui_font_std;
@@ -263,6 +280,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
     }
     s_pop_w = &w; /* ui_popup_point() while it is open */
     say_row(list, list->sel >= 0 ? list->sel : -1);
+    ui_say_push_at(popup_at);
     static const ui_soft_t k_pop = {"", "Select", "Cancel"};
     const ui_soft_t *soft = ui_soft();
     ui_soft_set(&k_pop);
@@ -330,6 +348,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
             break;
         }
     }
+    ui_say_pop_at();
     ui_soft_set(soft);
     s_pop_w = NULL;
     if (rec && rec->modal) {
@@ -499,6 +518,26 @@ static void say_menu(const ui_menu_t *m, int row)
     }
 }
 
+/* Touch to hear in a menu: the menu's name on the bar, or its item there. */
+static const ui_menubar_t *s_mn_bar;
+static int s_mn_open;
+
+static bool menu_at(int x, int y)
+{
+    const ui_menubar_t *mb = s_mn_bar;
+    int t = menu_title_at(mb, x, y);
+    if (t >= 0) {
+        say_menu(&mb->menus[t], -1);
+        return true;
+    }
+    const ui_menu_t *m = &mb->menus[s_mn_open];
+    int item = menu_item_at(m, menu_pull_rect(mb, s_mn_open), x, y);
+    if (item >= 0) {
+        say_menu(m, item);
+    }
+    return true;
+}
+
 uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
 {
     if (!mb || mb->count == 0) {
@@ -519,6 +558,9 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
     int hilite = hal_keypad() == HAL_KEYPAD_PHONE ? menu_next(&mb->menus[open], -1, 1) : -1;
     menu_draw(mb, open, hilite);
     say_menu(&mb->menus[open], hilite);
+    s_mn_bar = mb;
+    s_mn_open = open;
+    ui_say_push_at(menu_at);
 
     uint16_t result = 0;
     bool tracking = false;
@@ -545,6 +587,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             hilite = menu_next(&mb->menus[open], hilite, k == KEY_UP && hilite >= 0 ? -1 : 1);
             menu_draw(mb, open, hilite);
             say_menu(&mb->menus[open], hilite);
+            s_mn_open = open;
             continue;
         }
         if (e.type != EVT_PEN_DOWN && e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP) {
@@ -572,6 +615,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             }
             menu_draw(mb, open, hilite);
             say_menu(&mb->menus[open], -1);
+            s_mn_open = open;
             continue;
         }
         if (e.type == EVT_PEN_UP) {
@@ -591,6 +635,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             say_menu(m, hilite);
         }
     }
+    ui_say_pop_at();
     ui_soft_set(soft);
     if (first) {
         *first = (uint8_t)open;
@@ -655,6 +700,24 @@ static void alert_line(void *ctx, const char *start, int len)
     alert_wrap_t *a = ctx;
     ui_text_draw_n(&ui_font_std, a->x, a->y, start, len, ui_role(UI_ROLE_TEXT));
     a->y += ui_font_std.line_height;
+}
+
+/* Touch to hear in an alert: its button there, else its text. */
+static const ui_widget_t *s_al_btn;
+static int s_al_nb;
+static const char *s_al_title, *s_al_msg;
+
+static bool alert_at(int x, int y)
+{
+    for (int i = 0; i < s_al_nb; i++) {
+        if (ui_rect_contains(&s_al_btn[i].r, x, y)) {
+            ui_say_widget(NULL, &s_al_btn[i]);
+            return true;
+        }
+    }
+    ui_say(s_al_title);
+    ui_say_more(s_al_msg);
+    return true;
 }
 
 int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const char *buttons)
@@ -750,6 +813,14 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     if (rec && rec->modal) {
         rec->modal(UI_REC_ALERT, true); /* its buttons are kept as taps */
     }
+    const ui_widget_t *old_btn = s_al_btn; /* (an alert over an alert) */
+    int old_nb = s_al_nb;
+    const char *old_title = s_al_title, *old_msg = s_al_msg;
+    s_al_btn = btn;
+    s_al_nb = nb;
+    s_al_title = title;
+    s_al_msg = message;
+    ui_say_push_at(alert_at);
     while (ui_modal_get(&e, -1)) {
         if (e.type == EVT_PEN_DOWN) {
             for (int i = 0; i < nb; i++) {
@@ -785,6 +856,11 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
             ui_widget_draw(NULL, &btn[lit], true);
         }
     }
+    ui_say_pop_at();
+    s_al_btn = old_btn;
+    s_al_nb = old_nb;
+    s_al_title = old_title;
+    s_al_msg = old_msg;
     ui_soft_set(soft);
     if (rec && rec->modal) {
         rec->modal(UI_REC_ALERT, false);

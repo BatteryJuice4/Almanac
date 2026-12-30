@@ -113,6 +113,8 @@
  * PDA_EVT_SPEECH).
  * Revision 76 (2026-12-29) says which word is heard (pda_speech_words, pda_speech_word,
  * PDA_SPEECH_EV_WORD) and highlights a chosen match in a text view (pda_ctl_find_nth).
+ * Revision 77 (2026-12-30) lets apps tell the screen reader what they draw (pda_say*,
+ * PDA_EVT_DESCRIBE).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -152,7 +154,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 76
+#define PDA_API_REVISION 77
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -354,6 +356,8 @@ typedef enum {
                                once). For an app that has used a pda_radio_* call. See "Radio" */
     PDA_EVT_SPEECH = 26,    /* revision 75: key: PDA_SPEECH_EV_*, value: the part's tag. For the
                                app that opened a voice. See "Text read aloud" */
+    PDA_EVT_DESCRIBE = 27,  /* revision 77: x, y: the screen reader asks what the app drew there
+                               (touch to hear). Only after pda_say_describe(1). See "Screen reader" */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power and Home buttons belong to the system; the app buttons and
@@ -2289,6 +2293,28 @@ enum { PDA_SPEECH_EV_WORD = 4 };
 void pda_speech_words(int on);
 int pda_speech_word(int *at, int *len);
 int pda_ctl_find_nth(uint16_t id, const char *text, int nth);
+
+/* ---- Screen reader (revision 77, 2026-12-30) --------------------------------------------
+ * The user may turn on a screen reader (Settings ▸ Comfort): it says aloud, in the reading
+ * voice, what is tapped or reached with the keys. The system's controls (buttons, lists,
+ * check boxes, menus, dialogs) say what they are by themselves; what an app draws itself (a
+ * gadget, a canvas, a game's board, text drawn with pda_text) the system cannot read, so the
+ * app tells it:
+ *   - pda_say_mode: PDA_SAY_OFF, PDA_SAY_ON (taps work as ever; it says what they reach), or
+ *     PDA_SAY_TOUCH ("touch to hear": a first tap only says what is there, a second tap on the
+ *     same place acts). An app may skip building text when it is PDA_SAY_OFF.
+ *   - pda_say: says text in place of what waits to be said (the newest wins); pda_say_more adds
+ *     to it. Say it as the user's selection, the place the keys are on, or what a tap changed
+ *     moves ("Bishop, e4", "Row 3: Milk, 2 litres"), and when a screen of the app's own opens.
+ *     Nothing happens while the reader is off.
+ *   - pda_say_describe(1): in touch to hear, a first tap on the app's own drawing comes as
+ *     PDA_EVT_DESCRIBE (x, y) instead of nothing; answer with pda_say what is there. The second
+ *     tap then comes as the ordinary pen events. Off at the app's start. */
+enum { PDA_SAY_OFF = 0, PDA_SAY_ON = 1, PDA_SAY_TOUCH = 2 };
+int pda_say_mode(void);
+void pda_say(const char *text);
+void pda_say_more(const char *text);
+void pda_say_describe(int on);
 
 /* Downloads into a file, for what is too big for pda_http_request (podcast episodes): the
  * body goes to `name` in kind's folder (kind 0: the app's own files; PDA_DOC_PODCAST,

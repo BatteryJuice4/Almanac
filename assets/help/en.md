@@ -345,7 +345,9 @@ How the device works and looks.
   buttons** counts a tap just outside a button, box or arrow, and **Left-handed** moves scroll
   bars to the left and swaps the writing area's buttons. **Screen reader** says aloud what you
   tap or reach with Tab, each screen's name as it opens, menus and messages, in the voice chosen
-  in **Voices**. It needs a voice on the SD card.
+  in **Voices**. It needs a voice on the SD card. **On** says what your taps reach; **Touch to
+  hear** says what is under a tap and does nothing else, and a second tap on the same place
+  right after uses it. The writing area works as usual.
 - **Backup** saves a copy of everything to the SD card each night.
 - **Power** shows battery level over the last two weeks. **Battery Use...** lists what used the
   battery today or over the last seven days: apps on screen, background checks, Wi-Fi, the light

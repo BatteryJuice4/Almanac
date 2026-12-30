@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 335
+#define PDA_TABLE_COUNT 339
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -348,6 +348,10 @@ typedef struct pda_api_table {
     void (*speech_words)(int on);
     int (*speech_word)(int *at, int *len);
     int (*ctl_find_nth)(uint16_t id, const char *text, int nth);
+    int (*say_mode)(void);
+    void (*say)(const char *text);
+    void (*say_more)(const char *text);
+    void (*say_describe)(int on);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

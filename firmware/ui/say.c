@@ -6,7 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hal.h"
 #include "os/tr.h"
+#include "ui/fb.h"
 
 void (*ui_say_hook)(const char *text, bool add);
 
@@ -213,4 +215,116 @@ void ui_say_settle(void)
     s_form = f;
     s_kfocus = w ? f->kfocus : 0;
     s_row = row_of(w);
+}
+
+/* ---- Touch to hear ------------------------------------------------------------------------ */
+
+#define TWICE_MS 800 /* a second tap this soon after the first ... */
+#define TWICE_PX 24  /* ... and this near acts */
+#define AT_MAX 4
+
+bool ui_say_touch;
+bool (*ui_say_app_at)(int x, int y);
+static bool (*s_at[AT_MAX])(int x, int y); /* the dialogs open, the newest last */
+static int s_nat;
+static bool s_holding;  /* a first tap held back: its moves and lift too */
+static bool s_passing;  /* a second tap going through as it is */
+static uint64_t s_last_up;
+static int s_last_x, s_last_y;
+
+void ui_say_push_at(bool (*fn)(int x, int y))
+{
+    if (s_nat < AT_MAX) {
+        s_at[s_nat++] = fn;
+    }
+}
+
+void ui_say_pop_at(void)
+{
+    if (s_nat > 0) {
+        s_nat--;
+    }
+}
+
+/* What is at x, y, said: a dialog's part, else the form's control (a list's row), else the
+ * card app's own drawing (it is asked). */
+static void describe_at(int x, int y)
+{
+    if (s_nat > 0) {
+        s_at[s_nat - 1](x, y);
+        return;
+    }
+    ui_form_t *f = ui_form_active();
+    int i = f ? ui_form_widget_at(f, x, y) : -1;
+    ui_widget_t *w = i >= 0 ? &f->widgets[i] : NULL;
+    if (w && w->kind == UI_LIST && w->data) {
+        const ui_list_t *l = w->data;
+        int col, row = ui_form_row_at(f, i, x, y, &col);
+        if (row >= 0 && row < l->count && l->items) {
+            ui_say(l->items[row]);
+            return;
+        }
+    }
+    if (w && w->kind == UI_TABLE && w->data) {
+        int col, row = ui_form_row_at(f, i, x, y, &col);
+        if (row >= 0) {
+            char buf[48];
+            snprintf(buf, sizeof(buf), tr("Row %d of %d"), row + 1, ((const ui_table_t *)w->data)->rows);
+            if (!(ui_say_app_at && ui_say_app_at(x, y))) {
+                ui_say(buf);
+            }
+            return;
+        }
+    }
+    if (w && w->kind != UI_GADGET && w->kind != UI_SKETCH && w->kind != UI_IMAGE) {
+        char buf[200];
+        describe(w, buf, sizeof(buf));
+        ui_say(buf);
+        return;
+    }
+    if (ui_say_app_at) {
+        ui_say_app_at(x, y); /* the app answers with pda_say */
+    }
+}
+
+bool ui_say_pen(const evt_t *e)
+{
+    if (!ui_say_hook || !ui_say_touch) {
+        s_holding = s_passing = false;
+        return false;
+    }
+    if (e->type != EVT_PEN_DOWN && e->type != EVT_PEN_MOVE && e->type != EVT_PEN_UP) {
+        return false;
+    }
+    if (e->type == EVT_PEN_DOWN) {
+        uint64_t now = hal_time_ms();
+        int dx = e->pen.x - s_last_x, dy = e->pen.y - s_last_y;
+        if (e->pen.y >= ui_app_height() && s_nat == 0) {
+            return false; /* the writing area and its buttons work as ever */
+        }
+        if (s_last_up && now - s_last_up <= TWICE_MS && dx * dx + dy * dy <= TWICE_PX * TWICE_PX) {
+            s_passing = true; /* the second tap: it acts */
+            s_last_up = 0;
+            return false;
+        }
+        s_holding = true;
+        s_last_x = e->pen.x;
+        s_last_y = e->pen.y;
+        describe_at(e->pen.x, e->pen.y);
+        return true;
+    }
+    if (s_passing) {
+        if (e->type == EVT_PEN_UP) {
+            s_passing = false;
+        }
+        return false;
+    }
+    if (s_holding) {
+        if (e->type == EVT_PEN_UP) {
+            s_holding = false;
+            s_last_up = hal_time_ms();
+        }
+        return true;
+    }
+    return false;
 }

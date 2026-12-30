@@ -34,4 +34,15 @@ void ui_say_forget(void);
 /* The screen reader turned on: what shows now is taken as heard. */
 void ui_say_settle(void);
 
+/* Touch to hear (Settings ▸ Comfort ▸ Screen reader): a tap in the app area says what is
+ * there and does nothing else; a second tap on the same place soon after acts as a tap. */
+extern bool ui_say_touch;
+/* The loops, as an event arrives: true if it was a pen event held back (not to be handled). */
+bool ui_say_pen(const evt_t *e);
+/* A dialog drawn by itself (a menu, a pop-up list, an alert) says what is at x, y while open. */
+void ui_say_push_at(bool (*fn)(int x, int y));
+void ui_say_pop_at(void);
+/* The card app's own drawing: asked what is at x, y (pda_say_describe; false: not asked). */
+extern bool (*ui_say_app_at)(int x, int y);
+
 #endif

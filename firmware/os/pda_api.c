@@ -43,6 +43,7 @@
 #include "os/qr_act.h"
 #include "os/tz.h"
 #include "ui/grid.h"
+#include "ui/say.h"
 #include "ui/keyspots.h"
 #include "ui/tiles.h"
 #include "ui/timeline.h"
@@ -280,6 +281,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     game_reset();
     keyborrow_clear();
     pda_menu_clear();
+    ui_say_app_at = NULL; /* revision 77: asked only once the app says so */
     s_timer = false;
     s_sections = 0;
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
@@ -311,6 +313,7 @@ void pda_rt_end(void)
     applog_end();
     game_reset(); /* frames, tunes, maps and pictures (revision 66) */
     keyborrow_clear(); /* the buttons back to the system (revision 73) */
+    ui_say_app_at = NULL; /* the screen reader asks nobody (revision 77) */
     ui_spots_reset();
     if (s_gps) {
         s_gps = false;
@@ -3914,6 +3917,14 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     case EVT_SPEECH:
         return pda_speech_translate(e, out);
+    case EVT_DESCRIBE:
+        if (!ui_say_app_at) {
+            return false;
+        }
+        out->type = PDA_EVT_DESCRIBE;
+        out->x = e->pen.x;
+        out->y = e->pen.y;
+        return true;
     case EVT_TOAST:
         out->type = PDA_EVT_TOAST;
         out->id = e->ctl.id;
@@ -4273,6 +4284,35 @@ int pda_ctl_find(uint16_t id, const char *text, int dir, int *count)
     int r;
     DRAW(r = ui_form_find(&s_form, id, text ? text : "", dir < 0 ? -1 : dir > 0 ? 1 : 0, count));
     return r < 0 ? PDA_E_INVAL : r;
+}
+
+/* ---- Screen reader (revision 77) -------------------------------------------------------- */
+
+int pda_say_mode(void)
+{
+    return !ui_say_on() ? PDA_SAY_OFF : ui_say_touch ? PDA_SAY_TOUCH : PDA_SAY_ON;
+}
+
+void pda_say(const char *text)
+{
+    ui_say(text);
+}
+
+void pda_say_more(const char *text)
+{
+    ui_say_more(text);
+}
+
+/* Touch to hear on the app's own drawing: it is asked (EVT_DESCRIBE -> PDA_EVT_DESCRIBE). */
+static bool describe_ask(int x, int y)
+{
+    evt_post_pen(EVT_DESCRIBE, x, y);
+    return true;
+}
+
+void pda_say_describe(int on)
+{
+    ui_say_app_at = on ? describe_ask : NULL;
 }
 
 int pda_ctl_find_nth(uint16_t id, const char *text, int nth)
