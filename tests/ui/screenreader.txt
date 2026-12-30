@@ -9,6 +9,7 @@ wait 100
 copydir assets/voices /sd/PDA/voices
 usb connect
 usb eject
+speechbench                     # the bring-up's speech test: the voice opens and speaks
 app setcomfort
 wait 100
 check screenreader_off_$THEME   # the Screen reader check box, below Left-handed

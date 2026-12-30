@@ -460,7 +460,7 @@ static void test_bringup(void)
     close(keep);
     rewind(f);
     char line[256];
-    int parts = 0, states = 0, ends = 0, done = 0, card = 0, sleep_absent = 0;
+    int parts = 0, states = 0, ends = 0, done = 0, card = 0, sleep_absent = 0, speech = 0;
     while (fgets(line, sizeof(line), f)) {
         parts += !strncmp(line, "@part ", 6);
         states += !strncmp(line, "@state ", 7);
@@ -468,6 +468,7 @@ static void test_bringup(void)
         done += !strncmp(line, "@done ", 6);
         card += !strncmp(line, "@test card|ok|64 KB written", 27);
         sleep_absent += !strncmp(line, "@test sleep|-|", 14); /* the PC's port has no Pstate */
+        speech += !strncmp(line, "@test speech|-|no voice", 23); /* no voice on its card */
         CHECK(line[0] == '@' || line[0] == '[');           /* nothing else: the tool reads it */
     }
     fclose(f);
@@ -476,6 +477,7 @@ static void test_bringup(void)
     CHECK_EQ(ends, states);
     CHECK_EQ(card, 1);
     CHECK_EQ(sleep_absent, 1);
+    CHECK_EQ(speech, 1);
     CHECK_EQ(done, 1);
     CHECK_EQ(g_fake_pwm_duty, 0u); /* the light is left off */
 }

@@ -948,3 +948,56 @@ void speech_output_moved(void)
         post(SPEECH_EV_STOPPED, 0);
     }
 }
+
+/* ---- Bring-up (port/common/bringup.c) ---------------------------------------------------- */
+
+int speech_bench(const char *tag, speech_bench_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (s) {
+        return SPEECH_BUSY; /* an app's or the screen reader's voice: not now */
+    }
+    tag = tag ? tag : speech_voice_for_user();
+    if (!tag) {
+        return SPEECH_NO_VOICE;
+    }
+    snprintf(out->tag, sizeof(out->tag), "%s", tag);
+    uint64_t t0 = hal_time_ms();
+    int err = open_voice(tag, NULL, NULL, false);
+    if (err != SPEECH_OK) {
+        return err;
+    }
+    out->open_ms = (uint32_t)(hal_time_ms() - t0);
+    out->app_kb = (uint32_t)(s->block ? (s->blk_size[0] + s->blk_size[1] + s->blk_size[2]) / 1024 : 0);
+    out->lent = s->lent_lua || s->lent_idx;
+    /* A sentence of the kind read aloud, made without playing: its sound's length against the
+     * time it took (below 1.0 it keeps up with the speaker). */
+    static const char k_text[] =
+        "The keeper climbed the long stair every evening at dusk, trimmed the wick and polished "
+        "the great lens, so that ships far out on the dark water would see the light and know "
+        "where the rocks were.";
+    uint64_t t1 = hal_time_ms();
+    uint32_t samples = 0;
+    size_t at = 0, len = sizeof(k_text); /* the NUL ends the sentence */
+    while (at < len) {
+        pico_Int16 took = 0;
+        if (pico_putTextUtf8(s->eng, (const pico_Char *)k_text + at, (pico_Int16)(len - at), &took) !=
+            PICO_OK) {
+            break;
+        }
+        at += (size_t)took;
+        for (;;) {
+            int16_t buf[128];
+            pico_Int16 got = 0, type = 0;
+            int st = pico_getData(s->eng, buf, sizeof(buf), &got, &type);
+            samples += (uint32_t)got / 2;
+            if (st != PICO_STEP_BUSY) {
+                break;
+            }
+        }
+    }
+    out->make_ms = (uint32_t)(hal_time_ms() - t1);
+    out->sound_ms = samples / (RATE / 1000);
+    speech_close();
+    return out->sound_ms ? SPEECH_OK : SPEECH_BAD_VOICE;
+}

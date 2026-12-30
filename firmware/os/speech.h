@@ -45,6 +45,7 @@ typedef enum {
     SPEECH_NO_MEMORY, /* the app heap is too small */
     SPEECH_BAD_VOICE, /* Pico refused the files */
     SPEECH_NO_OUTPUT, /* no speaker, headphones or Bluetooth to play on */
+    SPEECH_BUSY,      /* speech_bench: a voice is open */
 } speech_err_t;
 
 /* The voices on the card ("en-US", "de-DE"...), at most `max`; their count. */
@@ -100,6 +101,19 @@ void speech_set_speed(int pct);
 void speech_reclaim(void);
 /* speech_pal.c: Pico's memory protection hook asks for its blocks here. */
 void *speech_big_alloc(size_t size);
+
+/* Bring-up (the console's `bringup`, docs/bringup.md): how long a voice (NULL: the user's)
+ * takes to open, and to make a sentence's sound without playing it, against the sound's
+ * length. Only with no voice open (SPEECH_BUSY); call it from the OS's own task. */
+typedef struct {
+    char tag[8];
+    uint32_t open_ms;  /* reading both files from the card and starting Pico */
+    uint32_t make_ms;  /* making the sentence's sound */
+    uint32_t sound_ms; /* the sound's length: make_ms / sound_ms under 1 keeps up */
+    uint32_t app_kb;   /* the voice's files and engine in the app's memory (0: all lent) */
+    bool lent;         /* the Lua arena or index cache lent to it */
+} speech_bench_t;
+int speech_bench(const char *tag, speech_bench_t *out);
 
 /* The OS loop: work to do (synthesis, the sound's end), and how soon (-1: nothing). */
 int32_t speech_wait_ms(void);

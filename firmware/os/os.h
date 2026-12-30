@@ -156,6 +156,11 @@ size_t os_app_heap_free(void);
 /* One block from the app heap's far end, lent beside the app (the screen reader's voice,
  * os/screenrd.c): the app's allocations stop short of it until os_app_give_top. NULL if it is
  * lent already or the app would keep less than 64 KB. */
+/* From another task (the console): fn(arg) runs in the OS loop, between events (also under a
+ * dialog). False if the loop is not running or another job waits: run it there and then.
+ * os_job_done says when it has run; wait for it with port_sleep_ms, never spinning. */
+bool os_job_post(void (*fn)(void *), void *arg);
+bool os_job_done(void);
 void *os_app_take_top(size_t size);
 void os_app_give_top(void *p);
 

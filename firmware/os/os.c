@@ -994,8 +994,11 @@ int32_t os_modal_wait_ms(void)
     return sr < 0 ? t : t < 0 || sr < t ? sr : t;
 }
 
+static void job_tick(void);
+
 bool os_sys_handle(const evt_t *e)
 {
+    job_tick(); /* the console's (os_job_post) */
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
     radio_tick();
@@ -1412,8 +1415,42 @@ static void run_app(const os_app_t *app)
     s_current = NULL;
 }
 
+/* A job another task (the console) hands the OS loop: os_job_post. */
+static void (*volatile s_job_fn)(void *);
+static void *volatile s_job_arg;
+static volatile bool s_job_done;
+static volatile bool s_running; /* os_run's loop is going */
+
+bool os_job_post(void (*fn)(void *), void *arg)
+{
+    if (!s_running || s_job_fn) {
+        return false;
+    }
+    s_job_done = false;
+    s_job_arg = arg;
+    s_job_fn = fn;
+    evt_post_simple(EVT_NIL); /* wakes the loop */
+    return true;
+}
+
+bool os_job_done(void)
+{
+    return s_job_done;
+}
+
+static void job_tick(void)
+{
+    void (*fn)(void *) = s_job_fn;
+    if (fn) {
+        fn(s_job_arg);
+        s_job_fn = NULL;
+        s_job_done = true;
+    }
+}
+
 void os_run(const os_app_t *first)
 {
+    s_running = true;
     const os_app_t *app = lock_wrap(first); /* turning on: the lock screen first, if set */
     s_quit = false;
     s_cut = false;

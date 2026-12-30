@@ -12,8 +12,8 @@ board side runs on the PC's simulated board (`tests/port/`), the PC side against
   2. the port check (`check`, `os/portcheck.c`): time, clock, random numbers, memory, files, display, battery;
   3. tests that make parts do something: the front light ramps 0-100-0 % (watch for an uneven or flickering
      corner), the buzzer sounds for 0.3 s, the motor runs for 0.3 s, the wheel's position, 64 KB written to
-     the card, read back and compared (with its speed), Wi-Fi started, a scan, Wi-Fi stopped, and whether the
-     IrDA, NFC and torch parts answer;
+     the card, read back and compared (with its speed), Wi-Fi started, a scan, Wi-Fi stopped, **text to
+     speech** (below), and whether the IrDA, NFC and torch parts answer;
   4. the power states, each held for the seconds given (10 by default): `awake` (screen showing, light off,
      radios off), `light-50`, `light-100`, `card-read` (reading the card without a pause), `wifi-idle`
      (on, not joined), then with `sleep`, **Pstate** with SRAM0 kept, woken by the timer. Pstate restarts the
@@ -28,6 +28,20 @@ board side runs on the PC's simulated board (`tests/port/`), the PC side against
     stretch there), or `--readings awake=21.4,sleep=0.21` on the command line.
   After a Pstate sleep it waits for the board's USB to come back and asks `status`, whose line
   `last Pstate: ... retained SRAM check: PASS` goes into the report and the log.
+
+## The speech test (2026-12-30)
+`@test speech` opens the card's voice for the user's language (`os/speech.c` `speech_bench`, run in the OS
+loop through `os_job_post`, since the console is another task) and makes one sentence's sound without playing
+it. It reports how long the voice took to open (both files read from the card, Pico started), how much of the
+app heap it took (0 when all of it was lent: the 16 MB board; about 0.6-0.8 MB on the 8 MB one, the Lua arena and
+index cache lent too), and the time the sound took to make against its length. Over 100 % fails: the processor
+cannot keep up with the speaker, and reading aloud would stutter. It says `-` with no voice on the card (copy
+`assets/voices` to `PDA/voices`, or download one in Settings ▸ Voices) or while an app reads aloud.
+Estimates before the board: about **1 s to open** US English (1.4 MB at the 1.5 MB/s the simulator assumes for
+the card) and about **15-20 % of real time to make it** (3.1 % on a PC with the simulator's unoptimized build,
+times the 5.5 that `os/bench.c` puts between that build and the RP2350; Pico's signal stage may use more floating
+point than the benchmark, so the board's figure decides). The simulator's script command `speechbench` runs the
+same test (its clock does not move during the work, so its times are 0).
 
 ## What it writes
 - `docs/bringup/<date>-<device>.md`: parts, port check, tests, power states, and a **To look at** list (what
@@ -74,7 +88,9 @@ CLAUDE.md §10's bring-up order, with the kit:
 1. Look for shorts; power from a current-limited supply (~100 mA); 3.3 V there.
 2. Flash (`tools/flash.sh`); the console answers `help`.
 3. `tools/bringup.py --what parts --board "bare Pico Plus 2 W baseline"`: on the bare board nearly every part
-   is MISSING and that is right; PSRAM (`big memory 8 MB`), `/flash`, the clock check and Wi-Fi must pass.
+   is MISSING and that is right; PSRAM (`big memory 8 MB`), `/flash`, the clock check and Wi-Fi must pass. With
+   a microSD breakout wired to the card's pins (GP16-21) and the voices on the card, `speech` must pass too: the
+   first real figures for reading aloud and the screen reader.
 4. Wire the meter (above), then `tools/bringup.py --what power --sleep --ppk2 auto --ppk2-mode source
    --supply "PPK2 source 3.7 V on VSYS"`.
 5. On Rev 0, one part at a time (Phase 1's list in `docs/history.md`): fit it, run step 3 again, and its line

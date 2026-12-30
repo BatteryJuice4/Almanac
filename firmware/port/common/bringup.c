@@ -19,6 +19,7 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/portcheck.h"
+#include "os/speech.h"
 #include "pda.h"
 #include "port.h"
 
@@ -261,6 +262,46 @@ static void test_wifi(void)
               n ? "" : " (none near, or the antenna?)");
 }
 
+/* Text read aloud (os/speech.c), run in the OS loop: how long a voice takes to open from the
+ * card, and whether the processor makes the sound as fast as it plays. */
+static speech_bench_t s_bench;
+static int s_bench_err;
+
+static void bench_job(void *arg)
+{
+    (void)arg;
+    s_bench_err = speech_bench(NULL, &s_bench);
+}
+
+static void test_speech(void)
+{
+    if (os_job_post(bench_job, NULL)) {
+        for (unsigned t = 0; !os_job_done() && t < 120000; t += 50) {
+            port_sleep_ms(50);
+        }
+        if (!os_job_done()) {
+            test_line(PORTCHECK_FAILED, "speech", "the OS did not run it in 2 minutes");
+            return;
+        }
+    } else {
+        bench_job(NULL); /* the OS is not running: here */
+    }
+    if (s_bench_err == SPEECH_NO_VOICE) {
+        test_line(PORTCHECK_ABSENT, "speech", "no voice in PDA/voices on the card");
+    } else if (s_bench_err == SPEECH_BUSY) {
+        test_line(PORTCHECK_ABSENT, "speech", "a voice is in use: stop reading aloud and run it again");
+    } else if (s_bench_err != SPEECH_OK) {
+        test_line(PORTCHECK_FAILED, "speech", "%s: %s", s_bench.tag, speech_err_text(s_bench_err));
+    } else {
+        unsigned pct = s_bench.sound_ms ? (unsigned)(100u * s_bench.make_ms / s_bench.sound_ms) : 0;
+        test_line(pct <= 100 ? PORTCHECK_OK : PORTCHECK_FAILED, "speech",
+                  "%s opened in %u ms (%u KB of the app heap%s); %u ms of sound made in %u ms (%u %%%s)",
+                  s_bench.tag, (unsigned)s_bench.open_ms, (unsigned)s_bench.app_kb,
+                  s_bench.lent ? ", memory lent" : "", (unsigned)s_bench.sound_ms,
+                  (unsigned)s_bench.make_ms, pct, pct <= 100 ? "" : ": slower than it plays");
+    }
+}
+
 static void test_others(void)
 {
     test_line(hal_irda_present() ? PORTCHECK_OK : PORTCHECK_ABSENT, "irda",
@@ -411,6 +452,7 @@ void bringup_run(bringup_what_t what, int hold_s, bool sleep)
         test_wheel();
         test_card();
         test_wifi();
+        test_speech();
         test_others();
         s_sum.ok += pc.ok;
         s_sum.absent += pc.absent;

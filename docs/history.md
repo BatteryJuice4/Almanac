@@ -1817,3 +1817,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    then `os_app_take_top`) or `speech_aside_say` in an app's quiet voice, its news to a listener so
    no app sees it. Simulator script `said`; test `screenreader` (Comfort refs changed: `comfort_*`,
    `flipapps_comfort`). Untested on hardware.
+
+80. **Bring-up: the speech test** (2026-12-30, plan item 6): `@test speech` in the console's `bringup`
+   (`speech_bench`: the voice's opening time, its use of the app heap, and the time a sentence's sound takes
+   to make against its length; over 100 % fails), run in the OS loop through the new `os_job_post` /
+   `os_job_done` (the console is its own task). Simulator script `speechbench`; `unit.test_port` checks the
+   line (no voice on its card). Estimates in `docs/bringup.md`. Untested on hardware.

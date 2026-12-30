@@ -44,6 +44,7 @@
 #include "nfc_fake.h"
 #include "os/alertwav.h"
 #include "os/screenrd.h"
+#include "os/speech.h"
 #include "os/sounds.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1790,6 +1791,19 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             }
         } else {
             fail("cuts: %s? (clear, show or none)", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "speechbench") == 0 && argc == 1) {
+        /* speechbench: the bring-up's speech test (os/speech.c speech_bench) on the card's
+         * voice: fails unless it opens and makes the sentence's sound */
+        speech_bench_t b;
+        int err = speech_bench(NULL, &b);
+        if (err != SPEECH_OK) {
+            fail("speechbench: %s", err == SPEECH_BUSY ? "a voice is open" : speech_err_text(err));
+        } else {
+            LOG_I(TAG, "speechbench: %s opened in %u ms (%u KB of the app heap), %u ms of sound in %u ms",
+                  b.tag, (unsigned)b.open_ms, (unsigned)b.app_kb, (unsigned)b.sound_ms, (unsigned)b.make_ms);
         }
         return SCRIPT_CONTINUE;
     }
