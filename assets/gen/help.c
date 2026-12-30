@@ -305,7 +305,9 @@ const help_page_t help_pages[] = {
     {"en", "nowplaying",
      "The music or podcast that's playing, from any app.\n"
      "\n"
-     "- **Back**, **Pause** or **Play**, **Next** and **Stop** control playback. Drag the line to skip to another point.\n"
+     "- **«** goes back to the start, or to the one before. **-15s** and **+30s** jump back and ahead.\n"
+     "  **»** plays the next one, and **Stop** ends playback. Drag the line to skip to another point. The\n"
+     "  time left is on the right.\n"
      "- The volume is the same as in Settings ▸ Sounds.\n"
      "- Playback continues after you close the app that started it, and while the screen is off. The music note at the top of the app list opens this screen.\n"
      "- Headphone buttons can pause and skip too.\n"},

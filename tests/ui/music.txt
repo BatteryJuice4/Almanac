@@ -2,7 +2,7 @@
 # The music player (os/media.c, docs/music.md) and pda.h revision 53 (sdk/examples/jukebox.pda):
 # a device with a speaker, songs in PDA/music; Jukebox lists them by their tags and plays a
 # queue on the speaker; the music goes on with the app closed, the launcher's title row shows a
-# note, and Now Playing pauses, skips and stops it.
+# note, and Now Playing pauses, skips, jumps (-15s, +30s) and stops it.
 part builtin speaker
 reboot
 wait 100
@@ -28,12 +28,21 @@ check music_launcher_$THEME
 app nowplaying
 wait 100
 check music_now_$THEME
-tap 88 160                      # Pause
+tap 120 156                     # Pause
 wait 100
 check music_paused_$THEME
-tap 150 160                     # Next
+tap 31 156                      # «: the one before (this one is not 3 s in)
+wait 300
+check music_prev_$THEME
+tap 169 156                     # +30s: past this one's end, so the next
+wait 300
+check music_fwd_$THEME
+tap 209 156                     # »: the next
 wait 300
 check music_next_$THEME
-tap 206 160                     # Stop
+tap 71 156                      # -15s: back to its start
+wait 100
+check music_rew_$THEME
+tap 213 229                     # Stop
 wait 100
 check music_stopped_$THEME

@@ -1795,4 +1795,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (Record ▸ Read Aloud, from the selection or the first line shown) shows the word heard as the
    field's selection (`ui_field_show_span`, `ui_field_top_at`) and stops at the first edit; Mail
    (Message ▸ Read Aloud) marks it in the body as Reader does and scrolls to it. Tests
-   `memoread`, `mailread`. Untested on hardware.
+   `memoread`, `mailread`. Browser 1.6 reads aloud too (Apps fa022e2, `crates/webtext/src/speak.rs`).
+   A voice now opens again after one was closed (6b6f8efc: Pico left its files open). Untested on
+   hardware.
+
+77. **Now Playing laid out as the card apps' players** (2026-12-30, plan item 3): the place slider with
+   the time played and the time left, then « -15s Pause +30s » (+30s past the end plays the next one),
+   Stop beside Done. Test `music` jumps both ways. Untested on hardware.

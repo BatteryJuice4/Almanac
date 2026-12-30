@@ -1,5 +1,7 @@
 /*
- * nowplaying.c — Now Playing (nowplaying.h). Refreshed each second while it plays.
+ * nowplaying.c — Now Playing (nowplaying.h). Refreshed each second while it plays. Its controls
+ * are laid out as the players of card apps are (the Apps' crates/player, Music and Bible): the
+ * place slider with the time played and the time left, then « -15s Pause +30s ».
  */
 #include "apps/nowplaying/nowplaying.h"
 
@@ -18,7 +20,10 @@
 #include "ui/form.h"
 #include "ui/theme.h"
 
-enum { ID_POS = 1, ID_BACK, ID_PLAY, ID_NEXT, ID_STOP, ID_VOL_L, ID_VOL, ID_DONE, ID_OPEN };
+enum { ID_POS = 1, ID_BACK, ID_REW, ID_PLAY, ID_FWD, ID_NEXT, ID_STOP, ID_VOL_L, ID_VOL, ID_DONE, ID_OPEN };
+
+#define REW_MS 15000 /* -15s */
+#define FWD_MS 30000 /* +30s */
 
 #define TEXT_Y 22
 #define POS_Y  112
@@ -30,10 +35,13 @@ static ui_range_t s_vol = {70, 0, 100, 10};
 
 static ui_widget_t s_w[] = {
     {ID_POS, UI_SLIDER, 0, {8, POS_Y, 224, 12}, NULL, NULL, 0, &s_pos, UI_A_WIDE},
-    {ID_BACK, UI_BUTTON, 0, {8, 150, 50, 20}, "Back", NULL, 0, NULL},
-    {ID_PLAY, UI_BUTTON, 0, {64, 150, 56, 20}, "Pause", NULL, 0, NULL},
-    {ID_NEXT, UI_BUTTON, 0, {126, 150, 50, 20}, "Next", NULL, 0, NULL},
-    {ID_STOP, UI_BUTTON, 0, {182, 150, 50, 20}, "Stop", NULL, 0, NULL},
+    /* « the one before (or this one's start), » the next */
+    {ID_BACK, UI_BUTTON, 0, {16, 146, 30, 20}, "\xc2\xab", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_REW, UI_BUTTON, 0, {50, 146, 42, 20}, "-15s", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_PLAY, UI_BUTTON, 0, {96, 146, 48, 20}, "Pause", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_FWD, UI_BUTTON, 0, {148, 146, 42, 20}, "+30s", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_NEXT, UI_BUTTON, 0, {194, 146, 30, 20}, "\xc2\xbb", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_STOP, UI_BUTTON, 0, {190, 220, 46, 18}, "Stop", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_VOL_L, UI_LABEL, UI_F_RIGHT, {4, 186, 70, 14}, "Volume:", &ui_font_bold, 0, NULL},
     {ID_VOL, UI_SLIDER, 0, {80, 187, 150, 12}, NULL, NULL, 0, &s_vol, UI_A_WIDE},
     {ID_DONE, UI_BUTTON, 0, {4, 220, 40, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
@@ -50,7 +58,7 @@ static void np_draw(ui_form_t *f);
 static ui_form_t s_form = {
     .title = "Now Playing",
     .widgets = s_w,
-    .count = 9,
+    .count = 11,
     .menu = &s_menubar,
     .draw = np_draw,
 };
@@ -116,7 +124,9 @@ static void np_draw(ui_form_t *f)
     line(TEXT_Y + 74, &ui_font_small, buf);
     char a[16], b[16];
     mmss(media_pos_ms(), a, sizeof(a));
-    mmss(media_len_ms(), b, sizeof(b));
+    uint32_t pos = media_pos_ms(), len = media_len_ms();
+    b[0] = '-'; /* the time left, as the players of card apps show it */
+    mmss(len > pos ? len - pos : 0, b + 1, sizeof(b) - 1);
     ui_text_draw(&ui_font_small, 8, POS_Y + 16, a, ui_role(UI_ROLE_TEXT));
     ui_text_draw(&ui_font_small, ui_fb_width() - 8 - ui_text_width(&ui_font_small, b), POS_Y + 16, b,
                  ui_role(UI_ROLE_TEXT));
@@ -173,6 +183,20 @@ static void np_handle(const evt_t *e)
     case ID_NEXT:
         media_skip(1);
         break;
+    case ID_REW: {
+        uint32_t pos = media_pos_ms();
+        media_seek(pos > REW_MS ? pos - REW_MS : 0);
+        break;
+    }
+    case ID_FWD: {
+        uint32_t pos = media_pos_ms() + FWD_MS, len = media_len_ms();
+        if (len && pos >= len) {
+            media_skip(1); /* past the end: the next one */
+        } else {
+            media_seek(pos);
+        }
+        break;
+    }
     case ID_PLAY:
         if (media_state() == MEDIA_PLAYING) {
             media_pause();
