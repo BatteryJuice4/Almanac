@@ -720,8 +720,8 @@ static int dispatch(lua_State *L)
         n = lpda_push_radio(L, e->key);
         break;
     case PDA_EVT_SPEECH: { /* speech(what, tag) */
-        static const char *const what[] = {"", "now", "done", "stopped"};
-        lua_pushstring(L, e->key <= PDA_SPEECH_EV_STOPPED ? what[e->key] : "");
+        static const char *const what[] = {"", "now", "done", "stopped", "word"};
+        lua_pushstring(L, e->key <= PDA_SPEECH_EV_WORD ? what[e->key] : "");
         lua_pushinteger(L, e->value);
         n = 2;
         break;

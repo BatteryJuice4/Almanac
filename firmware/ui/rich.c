@@ -816,6 +816,7 @@ typedef struct {
     int next_s, next_e, next_i; /* the first after cur */
     int prev_s, prev_e, prev_i; /* the last before cur */
     int at_s, at_i;             /* cur itself, if it is still a match */
+    int want, want_s, want_e;   /* ui_rich_find_nth's match (0: none wanted) */
 } find_t;
 
 static bool find_item(void *ctx, const rw_item_t *it)
@@ -847,6 +848,10 @@ static bool find_item(void *ctx, const rw_item_t *it)
             if (f->count == 1) {
                 f->first_s = s;
                 f->first_e = e;
+            }
+            if (f->count == f->want) {
+                f->want_s = s;
+                f->want_e = e;
             }
             f->last_s = s;
             f->last_e = e;
@@ -887,7 +892,19 @@ static bool ypos_item(void *ctx, const rw_item_t *it)
     return true;
 }
 
+static int rich_find(ui_widget_t *w, const char *needle, int dir, int nth, int *count);
+
 int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
+{
+    return rich_find(w, needle, dir, 0, count);
+}
+
+int ui_rich_find_nth(ui_widget_t *w, const char *needle, int nth)
+{
+    return nth > 0 ? rich_find(w, needle, 0, nth, NULL) : 0;
+}
+
+static int rich_find(ui_widget_t *w, const char *needle, int dir, int nth, int *count)
 {
     static find_t f;
     ui_rich_t *rt = w->data;
@@ -927,6 +944,7 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
         f.fail[i + 1] = j;
     }
     f.cur = rt->hl_end > rt->hl_start ? rt->hl_start : -1;
+    f.want = nth;
     rich_walk(rt, NO_WRAP, find_item, &f); /* unwrapped: no space lost at a wrap */
     if (count) {
         *count = f.count;
@@ -936,7 +954,13 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
         return 0;
     }
     int s, e, idx;
-    if (dir > 0 && f.next_i) {
+    if (nth > 0 && nth > f.count) {
+        rt->hl_start = rt->hl_end = 0;
+        return 0;
+    }
+    if (nth > 0) {
+        s = f.want_s, e = f.want_e, idx = nth;
+    } else if (dir > 0 && f.next_i) {
         s = f.next_s, e = f.next_e, idx = f.next_i;
     } else if (dir > 0) { /* past the last: round to the first */
         s = f.first_s, e = f.first_e, idx = 1;

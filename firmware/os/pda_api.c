@@ -4275,6 +4275,13 @@ int pda_ctl_find(uint16_t id, const char *text, int dir, int *count)
     return r < 0 ? PDA_E_INVAL : r;
 }
 
+int pda_ctl_find_nth(uint16_t id, const char *text, int nth)
+{
+    int r;
+    DRAW(r = ui_form_find_nth(&s_form, id, text ? text : "", nth));
+    return r < 0 ? PDA_E_INVAL : r;
+}
+
 int pda_find_bar(uint16_t id)
 {
     int r;

@@ -219,6 +219,41 @@ bool rt_line_marks(const ui_font_t *font, const ui_font_t *bold_font, const char
     return true;
 }
 
+bool rt_span(const ui_font_t *f, const ui_font_t *bold_font, const char *buf, const rt_line_t *l,
+             int from, int to, int *x0, int *x1)
+{
+    char text[MAX_BYTES + 4];
+    int16_t src[MAX_BYTES + 4];
+    uint8_t sty[MAX_BYTES + 4];
+    int em = l->emph;
+    int k = map_line_em(buf, l->start, l->start, l->start + l->len, l->start + l->len, text, src,
+                        sty, (int)sizeof(text), &em);
+    int x = 0, a = -1, b = -1;
+    for (int i = 0; i < k;) {
+        int len;
+        uint32_t cp = utf8_decode(text + i, k - i, &len);
+        len = len > 0 ? len : 1;
+        const ui_font_t *g = (l->emph >= 0 && (sty[i] & RT_EM_BOLD)) ? bold_font : f;
+        const ui_glyph_t *gl = ui_font_glyph(g, cp);
+        int adv = gl ? gl->advance : 0;
+        int at = l->start + src[i];
+        if (at >= from && at < to) {
+            if (a < 0) {
+                a = x;
+            }
+            b = x + adv;
+        }
+        x += adv;
+        i += len;
+    }
+    if (a < 0) {
+        return false;
+    }
+    *x0 = a;
+    *x1 = b;
+    return true;
+}
+
 void rt_draw(const ui_font_t *f, const ui_font_t *bold_font, int x, int y, const char *buf,
              const rt_line_t *l, ui_color_t c)
 {

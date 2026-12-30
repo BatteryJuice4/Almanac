@@ -310,6 +310,9 @@ pico_status_t picodata_cbGetItem(register picodata_CharBuffer this,
      PICO_EXC_BUF_UNDERFLOW  <- cb not empty, but no valid item
      PICO_EXC_BUF_OVERFLOW   <- buf not large enough
 */
+/* Almanac: called with a mark's name as it passes the sound output (NULL: none). */
+extern void (*picodata_mark_hook)(const char *name);
+
 pico_status_t picodata_cbGetSpeechData(register picodata_CharBuffer this,
         picoos_uint8 *buf, const picoos_uint16 blenmax,
         picoos_uint16 *blen);

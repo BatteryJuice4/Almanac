@@ -56,6 +56,8 @@ int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap);
  * into view (draw again after). Returns its number (1..) and the count in *count; 0 if
  * there is none (the highlight goes). An empty needle takes the highlight away. */
 int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count);
+/* The same for the nth match (1..): nth, or 0 if there are fewer (the highlight goes). */
+int ui_rich_find_nth(ui_widget_t *w, const char *needle, int nth);
 
 /* The text changed: forget the cached layout. */
 void ui_rich_changed(ui_rich_t *rt);

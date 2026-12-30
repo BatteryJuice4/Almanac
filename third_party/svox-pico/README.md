@@ -19,4 +19,8 @@ Source Project under the Apache License 2.0 (`NOTICE`, which carries its text). 
 2. `picopltf.h`: the byte order comes from the compiler's `__BYTE_ORDER__` when it has one
    (a bare-metal C library has no `endian.h`).
 
-Both are marked "Almanac" in the files. Nothing else differs from the source.
+3. `picodata.c` / `.h`: `picodata_mark_hook`, called with a `<mark name="..."/>`'s name as it
+   reaches the sound output (where Pico dropped it), in step with the samples: `speech.c`
+   puts one before each word to know the word heard (2026-12-29).
+
+All are marked "Almanac" in the files. Nothing else differs from the source.

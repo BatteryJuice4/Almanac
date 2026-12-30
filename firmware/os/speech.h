@@ -16,6 +16,11 @@
  * heard (SPEECH_EV_NOW, ctl.value = its tag), when everything queued has been heard
  * (SPEECH_EV_DONE) and when the sound stopped by itself (SPEECH_EV_STOPPED: the output went,
  * an alarm or a call). While it speaks the device stays on. Untested on hardware.
+ *
+ * Words (2026-12-29): a mark goes before each word of a part (Pico's <mark>, which our hook in
+ * third_party/svox-pico/picodata.c reports as it reaches the sound), so the word heard now is
+ * known: speech_word(), and SPEECH_EV_WORD (ctl.value = the part's tag) as it changes once
+ * speech_words(true). A word is what lies between spaces, without the punctuation around it.
  */
 #ifndef PDA_OS_SPEECH_H
 #define PDA_OS_SPEECH_H
@@ -30,7 +35,7 @@
 #define SPEECH_VOICES 6  /* the languages Pico has */
 #define SPEECH_PART   480 /* longest part, in bytes */
 
-enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED };
+enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED, SPEECH_EV_WORD };
 
 typedef enum {
     SPEECH_OK = 0,
@@ -66,6 +71,11 @@ int speech_queued(void);
 void speech_stop(void);
 /* Queued text or sound still to be heard. */
 bool speech_busy(void);
+/* SPEECH_EV_WORD wanted (off when opened). */
+void speech_words(bool on);
+/* The word heard now: its part's tag, its place and length in bytes in the text given to
+ * speech_say. False if none (between parts, stopped). */
+bool speech_word(uint32_t *tag, int *at, int *len);
 /* Speed in percent of normal, 50 to 200 (the setting "speech.speed", 100). */
 void speech_set_speed(int pct);
 

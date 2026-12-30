@@ -1670,3 +1670,18 @@ int pda_speech_speed(int percent)
 {
     return pda__api->speech_speed(percent);
 }
+
+void pda_speech_words(int on)
+{
+    pda__api->speech_words(on);
+}
+
+int pda_speech_word(int *at, int *len)
+{
+    return pda__api->speech_word(at, len);
+}
+
+int pda_ctl_find_nth(uint16_t id, const char *text, int nth)
+{
+    return pda__api->ctl_find_nth(id, text, nth);
+}

@@ -821,6 +821,7 @@ pda.textview{id = 1, x = 0, y = 18, w = 240, h = 200, text = PAGE}  -- style = "
 pda.set(1, OTHER_PAGE)       -- new text (it goes back to the top); a number scrolls
 pda.find(1, "battery", 1)    -- the next match: number, count (nil, 0 if none)
 pda.find_bar(1)              -- the system's find bar for it
+pda.find_nth(1, "the", 7)    -- revision 76: the 7th match highlighted (nil if fewer)
 ```
 
 - **Markup**, as in Markdown: lines next to each other make one paragraph and a blank
@@ -966,6 +967,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.media_saved(kind, name)` | Revision 53: where a podcast was left in ms, `"finished"`, or nil if it was never played. Revision 74: audiobooks (`"audiobook"`, the card's `PDA/audiobooks/`, a folder a book, also for `pda.doc_list` and `pda.media_play`) keep their places too. |
 | `pda.speech_voices()`, `pda.speech_open([tag])` | Revision 75: the system's voices on the card (`{"en-US", "de-DE", ...}`); loads one: none given, the user's own; `"es"`, that language's; or a whole tag. `true`, or nil and `"no voice"`, `"out of memory"` (a voice takes 2-2.5 MB: the 16 MB boards), `"damaged voice"`, `"not now"`. Only while the app is open. |
 | `pda.speech_say(text, tag)`, `pda.speech_stop()`, `pda.speech_close()`, `pda.speech_queued()`, `pda.speech_speed([percent])` | Revision 75: queues a part (up to 480 bytes, best a sentence) with a number of the app's (0-32767): `true`, or nil and `"busy"` (say more at the next `speech("now", tag)`) or `"not open"`. `speech(what, tag)` is called with `"now"` as a part starts being heard, `"done"` when all is heard, `"stopped"` when the sound stopped by itself. `stop` drops what is queued; `close` gives the memory back; `speed` 50-200 sets it, no argument reads it. |
+| `pda.speech_words(on)`, `pda.speech_word()` | Revision 76: after `speech_words(true)`, `speech("word", tag)` comes as the voice reaches each word; `speech_word()` gives the word heard now: the part's tag and its first and last places in the part's text (for `string.sub`), nil between parts. |
 | `pda.media_speed([percent])` | Revision 74: the speed of the list playing, 50 to 200 (the pitch kept), from where it is; no argument only reads it. A new list starts at 100. Returns the speed now. |
 | `pda.radio_play(band [, khz])` | Revision 69: plays the radio, built in or a module (`pda.feature("radio")`). `band` is `"fm"`, `"am"`, `"sw"` or `"lw"`; frequencies are in kHz in every band (101.1 MHz is `101100`); no `khz`: where that band was last. `true`, or nil and `"no radio"` / `"bad frequency"`. It goes on after the app stops, until it or the user stops it; music and the radio take turns. |
 | `pda.radio_tune(khz)`, `pda.radio_seek(dir)`, `pda.radio_step(dir)`, `pda.radio_stop()` | Revision 69: another frequency in the band playing; the next station up (`1`) or down (`-1`); one step; off. |

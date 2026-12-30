@@ -141,6 +141,29 @@ bool pda_speech_translate(const evt_t *e, pda_event_t *out)
     return true;
 }
 
+void pda_speech_words(int on)
+{
+    if (s_mine) {
+        speech_words(on != 0);
+    }
+}
+
+int pda_speech_word(int *at, int *len)
+{
+    uint32_t tag;
+    int a, l;
+    if (!s_mine || !speech_word(&tag, &a, &l)) {
+        return PDA_E_NOENT;
+    }
+    if (at) {
+        *at = a;
+    }
+    if (len) {
+        *len = l;
+    }
+    return (int)(tag & 0x7fff);
+}
+
 void pda_speech_app_stopped(void)
 {
     pda_speech_close();

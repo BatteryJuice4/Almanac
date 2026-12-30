@@ -1771,3 +1771,13 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Lua `pda.speech_*` and `speech(what, tag)`. The voice's memory comes from the app's own allocator
    (`speech_open_in` with `pda_malloc`), so closing it frees it whatever the app took since; it closes when the app
    stops (`os/pda_speech.c`). Bible 1.3 (`../Almanac-Apps`) uses it, with Music's player panel. Untested on hardware.
+
+74. **The word heard, shown** (2026-12-29, user: in Reader and Bible the word being read aloud is
+   highlighted; `pda.h` revision 76): `os/speech.c` puts Pico's `<mark>` before each word of a part
+   (its place and length in the app's text), our hook in `third_party/svox-pico/picodata.c` reports
+   each mark as it reaches the sound, and the word is said to be heard when the output plays that
+   sample (`speech_word`, `SPEECH_EV_WORD`). Measured with a PC build: marks land at the words'
+   starts and add no pauses. Reader draws the word in the selection's colours (`rt_span`) and turns
+   the page as the voice reaches the next one; apps get `pda_speech_words` / `pda_speech_word` and
+   `pda_ctl_find_nth` (a text view's nth match highlighted), Lua `pda.speech_words`, `speech_word`,
+   `find_nth`. Bible 1.4 highlights the word in its chapter. Untested on hardware.

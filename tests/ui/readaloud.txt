@@ -1,7 +1,8 @@
 # themes: mono
 # Read Aloud (os/speech.c, SVOX Pico): Reader reads the book from the page shown on, in the
 # US English voice from the card's PDA/voices (assets/voices), on the built-in speaker, and
-# turns the page when the voice reaches the next one; the menu then says Stop Reading.
+# turns the page when the voice reaches the next one; the menu then says Stop Reading. The word
+# being heard is shown selected (pda.h revision 76's marks, os/speech.c).
 part builtin speaker
 reboot
 wait 100
@@ -18,14 +19,15 @@ key menu
 check readaloud_menu_$THEME     # Read Aloud, last in the Book menu
 tap 40 74                       # Read Aloud
 wait 2000
-check readaloud_page1_$THEME    # reading the first page
-wait 60000
-check readaloud_page2_$THEME    # the voice reached the second page: turned by itself
+check readaloud_page1_$THEME    # reading the first page, the word heard shown selected
 key menu
 check readaloud_stop_$THEME     # the menu says Stop Reading
-tap 40 74                       # Stop Reading
-wait 3000
-check readaloud_page2_$THEME    # stopped where it was
+key menu
+wait 60000                      # the voice reaches the second page: turned by itself
+key menu
+tap 40 74                       # Stop Reading (pictures taken while it reads would depend
+wait 3000                       # on how fast the computer loads the voice)
+check readaloud_page2_$THEME    # stopped where it was, no word selected
 key menu
 tap 70 8                        # Options
 check readaloud_options_$THEME  # Reading Voice... and Reading Speed...

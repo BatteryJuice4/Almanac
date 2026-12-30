@@ -111,6 +111,8 @@
  * speed (pda_media_speed, the pitch kept).
  * Revision 75 (2026-12-29) lets apps read text aloud with the system's voices (pda_speech_*,
  * PDA_EVT_SPEECH).
+ * Revision 76 (2026-12-29) says which word is heard (pda_speech_words, pda_speech_word,
+ * PDA_SPEECH_EV_WORD) and highlights a chosen match in a text view (pda_ctl_find_nth).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -150,7 +152,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 75
+#define PDA_API_REVISION 76
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -2272,6 +2274,21 @@ int pda_speech_say(const char *text, int len, int tag);
 void pda_speech_stop(void);
 int pda_speech_queued(void); /* parts queued and not yet heard, the one heard now included */
 int pda_speech_speed(int percent);
+
+/* Revision 76 (2026-12-29): the word heard. After pda_speech_words(1), PDA_EVT_SPEECH comes
+ * with PDA_SPEECH_EV_WORD (value: the part's tag) each time the voice reaches a word (words
+ * are what lies between spaces, without the punctuation around them); off when a voice is
+ * opened. pda_speech_word gives the word heard now: its place and length in bytes in the
+ * text given to pda_speech_say, and returns its part's tag, or PDA_E_NOENT between parts.
+ * pda_ctl_find_nth highlights the nth match (1..) of text in a text view, as pda_ctl_find
+ * does (scrolled into view, drawn): it returns nth, or 0 if there are fewer matches (the
+ * highlight goes); PDA_E_INVAL for another control. Count matches as pda_ctl_find finds
+ * them: in the text as shown, case and accents ignored, a match able to start inside the
+ * one before. */
+enum { PDA_SPEECH_EV_WORD = 4 };
+void pda_speech_words(int on);
+int pda_speech_word(int *at, int *len);
+int pda_ctl_find_nth(uint16_t id, const char *text, int nth);
 
 /* Downloads into a file, for what is too big for pda_http_request (podcast episodes): the
  * body goes to `name` in kind's folder (kind 0: the app's own files; PDA_DOC_PODCAST,

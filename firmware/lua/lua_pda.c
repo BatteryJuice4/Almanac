@@ -1662,6 +1662,24 @@ static int l_find(lua_State *L)
     return 2;
 }
 
+/* pda.find_nth(id, text, n) -> n, or nil if there are fewer matches (revision 76) */
+static int l_find_nth(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *t = luaL_checkstring(L, 2);
+    int n = check_int(L, 3);
+    int r = pda_ctl_find_nth((uint16_t)id, t, n);
+    if (r == PDA_E_INVAL) {
+        return luaL_argerror(L, 1, "not a text view");
+    }
+    if (r <= 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, r);
+    }
+    return 1;
+}
+
 /* pda.find_bar(id) -> the match shown when it closed (nil: none) */
 static int l_find_bar(lua_State *L)
 {
@@ -4740,6 +4758,29 @@ static int l_speech_queued(lua_State *L)
     return 1;
 }
 
+/* pda.speech_words(on): speech("word", tag) as each word is reached (revision 76) */
+static int l_speech_words(lua_State *L)
+{
+    pda_speech_words(lua_toboolean(L, 1));
+    return 0;
+}
+
+/* pda.speech_word() -> tag, first, last: the word heard now, as string.sub's places in the
+ * part's text; nil between parts */
+static int l_speech_word(lua_State *L)
+{
+    int at = 0, len = 0;
+    int tag = pda_speech_word(&at, &len);
+    if (tag < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, tag);
+    lua_pushinteger(L, at + 1);
+    lua_pushinteger(L, at + len);
+    return 3;
+}
+
 /* pda.speech_speed([percent]) -> the speed now (50 to 200 sets it) */
 static int l_speech_speed(lua_State *L)
 {
@@ -5582,6 +5623,7 @@ int luaopen_pda(lua_State *L)
         {"picture_size", l_picture_size},
         {"pick_symbol", l_pick_symbol},
         {"find", l_find},
+        {"find_nth", l_find_nth},
         {"find_bar", l_find_bar},
         {"toolbar", l_toolbar},
         {"swatch", l_swatch},
@@ -5703,6 +5745,8 @@ int luaopen_pda(lua_State *L)
         {"speech_stop", l_speech_stop},
         {"speech_close", l_speech_close},
         {"speech_queued", l_speech_queued},
+        {"speech_words", l_speech_words},
+        {"speech_word", l_speech_word},
         {"speech_speed", l_speech_speed},
         {"radio_status", l_radio_status},
         {"radio_band", l_radio_band},

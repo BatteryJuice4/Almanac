@@ -55,6 +55,11 @@ bool rt_line_marks(const ui_font_t *font, const ui_font_t *bold_font, const char
 void rt_draw(const ui_font_t *f, const ui_font_t *bold_font, int x, int y, const char *buf,
              const rt_line_t *l, ui_color_t c);
 
+/* Where bytes [from, to) of buf are drawn on line l (as rt_draw draws it), in pixels from its
+ * start: false if none of them is on it. */
+bool rt_span(const ui_font_t *f, const ui_font_t *bold_font, const char *buf, const rt_line_t *l,
+             int from, int to, int *x0, int *x1);
+
 /* What is shown for the UTF-8 character at s (n bytes left): the character itself if the
  * fonts draw it, "" for zero-width ones, else "?"; *used = its byte count. */
 const char *rt_char(const char *s, int n, int *used);

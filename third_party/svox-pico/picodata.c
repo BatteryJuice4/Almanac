@@ -82,6 +82,8 @@ static pico_status_t data_cbPutItem(register picodata_CharBuffer this,
         const picoos_uint8 *buf, const picoos_uint16 blenmax,
         picoos_uint16 *blen);
 
+void (*picodata_mark_hook)(const char *name) = NULL;
+
 static pico_status_t data_cbGetItem(register picodata_CharBuffer this,
         picoos_uint8 *buf, const picoos_uint16 blenmax,
         picoos_uint16 *blen, const picoos_uint8 issd);
@@ -198,6 +200,23 @@ static pico_status_t data_cbGetItem(register picodata_CharBuffer this,
         if (this->buf[this->front] != PICODATA_ITEM_FRAME) {
             PICODBG_WARN(("item type mismatch for speech data: %c",
                           this->buf[this->front]));
+            /* Almanac: a <mark name="..."/> reaching the sound is told to the
+               caller, in step with the samples around it (picodata_mark_hook). */
+            if (picodata_mark_hook != NULL && *blen <= this->len
+                && this->buf[this->front] == PICODATA_ITEM_CMD
+                && this->buf[(this->front + PICODATA_ITEMIND_INFO1) % this->size]
+                       == PICODATA_ITEMINFO1_CMD_MARKER) {
+                char name[32];
+                picoos_uint16 n = *blen - PICODATA_ITEM_HEADSIZE;
+                if (n > sizeof(name) - 1) {
+                    n = sizeof(name) - 1;
+                }
+                for (i = 0; i < n; i++) {
+                    name[i] = (char)this->buf[(this->front + PICODATA_ITEM_HEADSIZE + i) % this->size];
+                }
+                name[n] = 0;
+                picodata_mark_hook(name);
+            }
             for (i=0; i<*blen; i++) {
                 this->front++;
                 this->front %= this->size;

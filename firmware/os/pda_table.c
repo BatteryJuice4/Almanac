@@ -336,4 +336,7 @@ const pda_api_table_t pda_api_table = {
     pda_speech_stop,
     pda_speech_queued,
     pda_speech_speed,
+    pda_speech_words,
+    pda_speech_word,
+    pda_ctl_find_nth,
 };

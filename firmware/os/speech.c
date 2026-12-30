@@ -19,13 +19,16 @@
 #include "os/media.h"
 #include "os/os.h"
 #include "picoapi.h"
+#include "picodata.h" /* picodata_mark_hook: our addition to Pico */
 
 #define TAG "speech"
 
 #define RATE      16000
 #define RING      (RATE * 2)  /* samples made ahead: 2 s */
 #define PARTS     8
-#define TEXT_MAX  (PARTS * (SPEECH_PART + 48)) /* the parts, with their speed marks */
+#define PART_MARKS (SPEECH_PART * 4) /* a part's word marks take at most this */
+#define TEXT_MAX  (PARTS * (SPEECH_PART + 48 + PART_MARKS)) /* the parts, with their marks */
+#define MARKS     64 /* words made and not yet heard */
 #define WORK_MEM  (1100u * 1024u) /* Pico's own working memory beside the voice: ~1.02 MB measured */
 #define BUDGET_MS 8   /* longest a tick makes sound */
 #define STEPS     400 /* or this many of Pico's steps (the simulator's clock may stand still) */
@@ -63,9 +66,21 @@ typedef struct {
     int now;             /* the part last said to be heard (its tag), -1 none */
     uint32_t now_tag;
     int speed;
+    /* words: Pico's marks as they came out (the sample they came before), the one heard */
+    struct {
+        uint32_t sample, tag;
+        uint16_t at, len;
+    } mq[MARKS];
+    int mq_head, mq_n;
+    bool words;     /* SPEECH_EV_WORD wanted */
+    bool word_on;   /* a word is heard now */
+    uint32_t word_tag;
+    uint16_t word_at, word_len;
 } speech_t;
 
 static speech_t *s;
+
+static void on_mark(const char *name);
 
 /* ---- Voices -------------------------------------------------------------------------- */
 
@@ -179,6 +194,7 @@ void speech_close(void)
         return;
     }
     out_stop();
+    picodata_mark_hook = NULL;
     if (s->sys) {
         pico_terminate(&s->sys); /* engine, resources and all */
     }
@@ -266,6 +282,7 @@ int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(v
         speech_close();
         return SPEECH_BAD_VOICE;
     }
+    picodata_mark_hook = on_mark;
     LOG_I(TAG, "%s open in %lu ms (%lu KB)", tag, (unsigned long)(hal_time_ms() - t0),
           (unsigned long)(mem_size / 1024));
     return SPEECH_OK;
@@ -307,6 +324,69 @@ static int text_room(int n)
     return end + n <= TEXT_MAX ? end : -1;
 }
 
+/* Is c (a byte, or the start of a UTF-8 quote or mark) punctuation around a word? n: its bytes. */
+static int punct_at(const char *t, int left)
+{
+    unsigned char c = (unsigned char)t[0];
+    if (c < 0x80) {
+        return strchr(".,;:!?\"'()[]{}*_-", c) && c ? 1 : 0;
+    }
+    if (left >= 2 && c == 0xC2) { /* « » ¿ ¡ */
+        unsigned char d = (unsigned char)t[1];
+        return d == 0xAB || d == 0xBB || d == 0xBF || d == 0xA1 ? 2 : 0;
+    }
+    if (left >= 3 && c == 0xE2 && (unsigned char)t[1] == 0x80) { /* ‘ ’ “ ” … – — */
+        unsigned char d = (unsigned char)t[2];
+        return (d >= 0x98 && d <= 0x9D) || d == 0xA6 || d == 0x93 || d == 0x94 ? 3 : 0;
+    }
+    return 0;
+}
+
+/* The next word of text[0..len) from *i: its start and length without the punctuation
+ * around it; *i moves past it. False at the end. A token of punctuation only is skipped. */
+static bool next_word(const char *text, int len, int *i, int *tok, int *at, int *wl)
+{
+    for (;;) {
+        while (*i < len && (unsigned char)text[*i] <= ' ') {
+            (*i)++;
+        }
+        if (*i >= len) {
+            return false;
+        }
+        int a = *i, b = *i;
+        while (b < len && (unsigned char)text[b] > ' ') {
+            b++;
+        }
+        *i = b;
+        *tok = a;
+        int k;
+        while (a < b && (k = punct_at(text + a, b - a)) > 0) {
+            a += k;
+        }
+        for (bool trimmed = true; trimmed && b > a;) {
+            trimmed = false;
+            for (int back = 1; back <= 3 && back <= b - a; back++) {
+                if (punct_at(text + b - back, back) == back) {
+                    b -= back;
+                    trimmed = true;
+                    break;
+                }
+            }
+        }
+        if (b > a) {
+            *at = a;
+            *wl = b - a;
+            return true;
+        }
+    }
+}
+
+/* Pico's mark before a word: its place and length in the app's part. */
+static int mark_text(char *out, int cap, int at, int wl)
+{
+    return snprintf(out, (size_t)cap, "<mark name='%d.%d'/>", at, wl);
+}
+
 bool speech_say(const char *text, int len, uint32_t tag)
 {
     if (!s || s->nparts >= PARTS) {
@@ -318,30 +398,80 @@ bool speech_say(const char *text, int len, uint32_t tag)
             len--; /* not inside a character */
         }
     }
-    char head[32];
+    char head[32], mk[24];
     int hn = snprintf(head, sizeof(head), "<speed level='%d'>", s->speed);
     static const char tail[] = "</speed>";
-    int total = hn + len + (int)sizeof(tail) - 1;
-    int at = text_room(total);
-    if (at < 0) {
+    /* a mark before each word (as many as fit), so the word heard can be told */
+    int marks = 0;
+    for (int i = 0, tok, at, wl; next_word(text, len, &i, &tok, &at, &wl);) {
+        int m = mark_text(mk, sizeof(mk), at, wl);
+        if (marks + m > PART_MARKS) {
+            break;
+        }
+        marks += m;
+    }
+    int total = hn + len + marks + (int)sizeof(tail) - 1;
+    int at0 = text_room(total);
+    if (at0 < 0) {
         return false;
     }
-    char *d = s->text + at;
+    char *d = s->text + at0;
+    int o = 0;
     memcpy(d, head, (size_t)hn);
-    for (int i = 0; i < len; i++) {
-        char c = text[i];
-        d[hn + i] = c == '<' || c == '>' || c == '\0' ? ' ' : c; /* not Pico's marks */
+    o = hn;
+    int from = 0, used = 0;
+    for (int i = 0, tok, at, wl; next_word(text, len, &i, &tok, &at, &wl);) {
+        int m = mark_text(mk, sizeof(mk), at, wl);
+        if (used + m > marks) {
+            break;
+        }
+        for (; from < tok; from++) {
+            char c = text[from];
+            d[o++] = c == '<' || c == '>' || c == '\0' ? ' ' : c; /* not Pico's marks */
+        }
+        memcpy(d + o, mk, (size_t)m);
+        o += m;
+        used += m;
     }
-    memcpy(d + hn + len, tail, sizeof(tail) - 1);
+    for (; from < len; from++) {
+        char c = text[from];
+        d[o++] = c == '<' || c == '>' || c == '\0' ? ' ' : c;
+    }
+    memcpy(d + o, tail, sizeof(tail) - 1);
+    o += (int)sizeof(tail) - 1;
     part_t *p = &s->part[s->nparts++];
     memset(p, 0, sizeof(*p));
-    p->at = (uint16_t)at;
-    p->len = (uint16_t)total;
+    p->at = (uint16_t)at0;
+    p->len = (uint16_t)o;
     p->tag = tag;
     if (s->synth < 0) {
         s->synth = s->nparts - 1;
         s->fed = 0;
         s->flushed = false;
+    }
+    return true;
+}
+
+void speech_words(bool on)
+{
+    if (s) {
+        s->words = on;
+    }
+}
+
+bool speech_word(uint32_t *tag, int *at, int *len)
+{
+    if (!s || !s->word_on) {
+        return false;
+    }
+    if (tag) {
+        *tag = s->word_tag;
+    }
+    if (at) {
+        *at = s->word_at;
+    }
+    if (len) {
+        *len = s->word_len;
     }
     return true;
 }
@@ -357,6 +487,8 @@ void speech_stop(void)
     s->synth = -1;
     s->used = s->made; /* the ring's sound is dropped */
     s->now = -1;
+    s->mq_n = 0;
+    s->word_on = false;
 }
 
 /* ---- Making sound ----------------------------------------------------------------------- */
@@ -364,6 +496,23 @@ void speech_stop(void)
 static int ring_free(void)
 {
     return RING - (int)(s->made - s->used);
+}
+
+/* Pico's hook: a word's mark came out, before the samples made next. */
+static void on_mark(const char *name)
+{
+    if (!s || s->synth < 0 || s->mq_n >= MARKS) {
+        return;
+    }
+    int at = 0, len = 0;
+    if (sscanf(name, "%d.%d", &at, &len) != 2) {
+        return;
+    }
+    int k = (s->mq_head + s->mq_n++) % MARKS;
+    s->mq[k].sample = s->made;
+    s->mq[k].tag = s->part[s->synth].tag;
+    s->mq[k].at = (uint16_t)at;
+    s->mq[k].len = (uint16_t)len;
 }
 
 /* Some of Pico's steps; false when there is nothing to make or no room for it. */
@@ -442,6 +591,19 @@ static void follow(void)
         s->now = 0;
         post(SPEECH_EV_NOW, s->part[0].tag);
     }
+    /* the word heard now */
+    bool moved = false;
+    while (s->mq_n && s->mq[s->mq_head].sample <= h) {
+        s->word_tag = s->mq[s->mq_head].tag;
+        s->word_at = s->mq[s->mq_head].at;
+        s->word_len = s->mq[s->mq_head].len;
+        s->word_on = moved = true;
+        s->mq_head = (s->mq_head + 1) % MARKS;
+        s->mq_n--;
+    }
+    if (moved && s->words) {
+        post(SPEECH_EV_WORD, s->word_tag);
+    }
 }
 
 static void pump(void)
@@ -491,6 +653,7 @@ static void pump(void)
         out_stop();
         s->nparts = 0;
         s->now = -1;
+        s->word_on = false;
         post(SPEECH_EV_DONE, 0);
     }
 }

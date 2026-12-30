@@ -477,6 +477,9 @@ int ui_rich_scroll(ui_form_t *f, uint16_t id, int top);
  * the next; 1: the next (round to the first); -1: the one before. Returns its number (1..)
  * and the count in *count; 0 if none; -1 if id is not a view or a field. */
 int ui_form_find(ui_form_t *f, uint16_t id, const char *needle, int dir, int *count);
+/* A styled text view's nth match (1..), highlighted, into view and drawn: nth, 0 if there are
+ * fewer, -1 if id is not a text view. */
+int ui_form_find_nth(ui_form_t *f, uint16_t id, const char *needle, int nth);
 /* The find bar (modal.c): a strip across the bottom of the app area for finding text in
  * view or field id, open until Done or a tap outside it. Returns the match shown last. */
 int ui_find_bar(ui_form_t *f, uint16_t id);

@@ -5087,3 +5087,14 @@ for the WEB), else the one chosen; a chapter missing from it is read aloud; the 
 translation's language; reading aloud stops when the Bible app closes (a recording goes on); while
 reading aloud -/+ step a verse back or on and the slider moves by verses. Like Reader's, it needs
 the 16 MB board's memory.
+
+## 2026-12-29: The word read aloud is highlighted (user)
+
+The user asked for Reader and Bible to highlight the word being read aloud. SVOX Pico has no
+word-timing call, but its text takes `<mark name="..."/>` tags, which travel through its stages
+with the sound; the last stage dropped them. A small hook there (`picodata_mark_hook`, a marked
+change to the vendored source) reports each mark in step with the samples, so the OS knows the
+word heard to within a 20 ms tick. Measured on a PC build first: the marks land at the words'
+starts and add no pauses. For card apps, `pda.h` revision 76 (`pda_speech_words`,
+`pda_speech_word`, `PDA_SPEECH_EV_WORD`, which comes only once asked for so older apps never see
+it; and `pda_ctl_find_nth`, so Bible can highlight one occurrence of a word in its text view).

@@ -5140,6 +5140,17 @@ int ui_form_find(ui_form_t *f, uint16_t id, const char *needle, int dir, int *co
     return -1;
 }
 
+int ui_form_find_nth(ui_form_t *f, uint16_t id, const char *needle, int nth)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || !w->data || !needle || w->kind != UI_RICH) {
+        return -1;
+    }
+    int r = ui_rich_find_nth(w, needle, nth);
+    draw_widget(f, w, false);
+    return r;
+}
+
 int ui_list_row_at(const ui_widget_t *w, int x, int y)
 {
     if (ui_more_list(w)) {

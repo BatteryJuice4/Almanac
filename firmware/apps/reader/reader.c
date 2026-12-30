@@ -166,6 +166,8 @@ typedef struct {
     bool speaking;     /* Read Aloud is on */
     uint32_t speak_at; /* where the next part to be queued starts */
     char said[SPEECH_PART + 8]; /* a part as read from the book */
+    uint32_t hl_at;    /* the word heard: its place in the book */
+    uint16_t hl_len;   /* and length (0: none) */
 } rd_t;
 
 static rd_t *s;
@@ -397,14 +399,65 @@ static void set_pos_label(void)
     snprintf(s->pos, sizeof(s->pos), "%d%%", pct);
 }
 
+/* Line i of the page, with the word heard shown selected if it is on it. */
+static void page_line(int i, int y)
+{
+    const rt_line_t *l = &s->lines[i];
+    const ui_font_t *f = l->bold ? head_font() : text_font();
+    rt_draw(f, head_font(), TEXT_X, y, s->buf, l, ui_role(UI_ROLE_TEXT));
+    int x0, x1;
+    int from = (int)(s->hl_at - s->buf_at);
+    if (s->hl_len && s->hl_at >= s->buf_at &&
+        rt_span(f, head_font(), s->buf, l, from, from + s->hl_len, &x0, &x1)) {
+        /* the word in the selection's colours */
+        ui_color_t text = ui_role(UI_ROLE_TEXT), fg = ui_role(UI_ROLE_SELECT_TEXT),
+                   bg = ui_role(UI_ROLE_SELECT_BG);
+        int h = text_font()->line_height;
+        for (int py = y; py < y + h; py++) {
+            for (int px = TEXT_X + x0 - 1; px < TEXT_X + x1 + 1; px++) {
+                ui_fb_set_pixel(px, py, ui_fb_get_pixel(px, py) == text ? fg : bg);
+            }
+        }
+    }
+}
+
+/* The lines holding bytes [at, at + len) of the book redrawn (the word heard came or went). */
+static void page_redraw_span(uint32_t at, int len)
+{
+    ui_widget_t *w = ui_form_get(&s_read_form, ID_PAGE);
+    if (!w || len <= 0 || s_form != &s_read_form) {
+        return;
+    }
+    int lh = text_font()->line_height;
+    for (int i = 0; i < s->nlines; i++) {
+        uint32_t a = s->buf_at + (uint32_t)s->lines[i].start;
+        uint32_t b = s->buf_at + (uint32_t)s->lines[i].next;
+        if (at < b && at + (uint32_t)len > a) {
+            int y = TEXT_Y + 2 + i * lh;
+            ui_fb_fill_rect(w->r.x, y, w->r.w, lh, ui_role(UI_ROLE_FORM_BG));
+            page_line(i, y);
+        }
+    }
+}
+
+/* The word heard moved: its old and new lines drawn again. */
+static void set_heard(uint32_t at, int len)
+{
+    uint32_t old_at = s->hl_at;
+    int old_len = s->hl_len;
+    s->hl_at = at;
+    s->hl_len = (uint16_t)len;
+    page_redraw_span(old_at, old_len);
+    page_redraw_span(at, len);
+}
+
 static void page_draw(ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     const ui_font_t *f = text_font();
     int y = TEXT_Y + 2;
     for (int i = 0; i < s->nlines; i++) {
-        rt_draw(s->lines[i].bold ? head_font() : f, head_font(), TEXT_X, y, s->buf, &s->lines[i],
-                ui_role(UI_ROLE_TEXT));
+        page_line(i, y);
         y += f->line_height;
     }
     if (s->nlines == 0) {
@@ -469,15 +522,13 @@ static int part_end(const char *buf, int n, bool last)
 /* The words of a part, without Markdown's marks (n bytes in place); the new length. */
 static int part_words(char *t, int n)
 {
-    int o = 0;
     for (int i = 0; i < n; i++) {
         char c = t[i];
-        if (c == '*' || c == '_' || c == '#' || c == '\\' || c == '\r') {
-            continue;
+        if (c == '*' || c == '_' || c == '#' || c == '\\' || c == '\r' || c == '\n' || c == '\t') {
+            t[i] = ' '; /* the same length: a word's place in the part is its place in the book */
         }
-        t[o++] = c == '\n' || c == '\t' ? ' ' : c;
     }
-    return o;
+    return n;
 }
 
 /* Queues parts from speak_at until the voice has a few to go on with. */
@@ -523,6 +574,7 @@ static void speak_stop(void)
         s->speaking = false;
         speech_stop();
         speak_label();
+        set_heard(0, 0);
     }
 }
 
@@ -554,6 +606,7 @@ static void speak_start(void)
         return;
     }
     speech_set_speed(cfg_get_int("speech.speed", 100));
+    speech_words(true); /* the word heard is shown */
     s->speaking = true;
     s->speak_at = s->at;
     speak_label();
@@ -568,6 +621,7 @@ static void speak_from_page(void)
 {
     if (s->speaking) {
         speech_stop();
+        s->hl_len = 0; /* the page is drawn again anyway */
         s->speak_at = s->at;
         speak_more();
     }
@@ -579,7 +633,22 @@ static void speak_event(const evt_t *e)
     if (!s->speaking) {
         return;
     }
-    if (e->ctl.id == SPEECH_EV_NOW) {
+    if (e->ctl.id == SPEECH_EV_WORD) {
+        uint32_t tag;
+        int at, len;
+        if (speech_word(&tag, &at, &len)) {
+            uint32_t w = tag + (uint32_t)at;
+            if (s_form == &s_read_form && w >= s->end && s->end < s->size) {
+                s->hl_at = w; /* on a later page: turn to it, the word shown */
+                s->hl_len = (uint16_t)len;
+                while (w >= s->end && s->end < s->size) {
+                    show_page(s->end);
+                }
+            } else {
+                set_heard(w, len);
+            }
+        }
+    } else if (e->ctl.id == SPEECH_EV_NOW) {
         uint32_t at = (uint32_t)e->ctl.value;
         while (s_form == &s_read_form && at >= s->end && s->end < s->size) {
             show_page(s->end);
@@ -593,6 +662,7 @@ static void speak_event(const evt_t *e)
     } else {
         s->speaking = false; /* the sound went elsewhere, or an alarm took it */
         speak_label();
+        set_heard(0, 0);
     }
 }
 
