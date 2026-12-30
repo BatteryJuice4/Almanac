@@ -24,7 +24,7 @@ wait 50
 check memocheck_back_$THEME
 tap 60 92                   # the link again: straight there
 key menu
-tap 40 207                  # Record > Linked From...
+tap 40 223                  # Record > Linked From...
 wait 50
 check memocheck_linked_$THEME
 tap 60 195                  # Shopping
@@ -36,7 +36,7 @@ wait 50
 tap 24 229                  # New
 type Plan the cake
 key menu
-tap 40 191                  # Record > Insert Link...
+tap 40 207                  # Record > Insert Link...
 type rec
 wait 50
 check memocheck_pick_$THEME

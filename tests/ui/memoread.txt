@@ -1,0 +1,25 @@
+# themes: mono
+# Read Aloud in Memo Pad (os/readtext.c): Record ▸ Read Aloud reads the memo in the voice of
+# Settings ▸ Voices (US English from assets/voices), the word heard shown selected; the menu
+# then says Stop Reading, and stopping takes the mark away.
+part builtin speaker
+reboot
+wait 100
+copydir assets/voices /sd/PDA/voices
+putfile /sd/PDA/memos/Lighthouse.md The lighthouse\n\nThe keeper climbed the long stair every evening at dusk. He trimmed the wick, polished the great lens, and watched the ships pass far out on the water. Nobody thanked him, and he did not mind.\n
+usb connect
+usb eject
+wait 100
+key app4
+tap 80 28                       # the memo
+wait 100
+key menu
+check memoread_menu_$THEME      # Read Aloud after Play Voice Note
+tap 60 132                      # Read Aloud
+wait 2000
+check memoread_word_$THEME      # reading: the word heard selected
+key menu
+check memoread_stop_$THEME      # the menu says Stop Reading
+tap 60 132                      # Stop Reading
+wait 200
+check memoread_stopped_$THEME   # no word selected

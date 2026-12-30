@@ -26,6 +26,7 @@
 #include "os/find.h"
 #include "os/mail.h"
 #include "os/mime.h"
+#include "os/readtext.h"
 #include "os/tz.h"
 #include "pda.h"
 
@@ -49,6 +50,7 @@ enum {
     CMD_FORWARD,
     CMD_UNREAD,
     CMD_DELETE,
+    CMD_SPEAK,
 };
 
 /* ---- List form ------------------------------------------------------------------------ */
@@ -164,12 +166,14 @@ static ui_widget_t s_msg_w[] = {
     {ID_DEL, UI_BUTTON, 0, {138, 220, 46, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-static const ui_menu_item_t s_msg_items[] = {
+/* Not const: Read Aloud says Stop Reading while it reads. */
+static ui_menu_item_t s_msg_items[] = {
     {CMD_REPLY_ALL, "Reply to All", 'A'},   {CMD_FORWARD, "Forward", 'F'},
-    {CMD_UNREAD, "Mark Unread", 'U'},       {0, NULL, 0},
-    {CMD_DELETE, "Delete Message...", 'D'},
+    {CMD_UNREAD, "Mark Unread", 'U'},       {CMD_SPEAK, "Read Aloud", 0},
+    {0, NULL, 0},                           {CMD_DELETE, "Delete Message...", 'D'},
 };
-static const ui_menu_t s_msg_menus[] = {{"Message", s_msg_items, 5}, {"Options", s_opt_items, 3}};
+#define SPEAK_ITEM 3
+static const ui_menu_t s_msg_menus[] = {{"Message", s_msg_items, 6}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_msg_menubar = {s_msg_menus, 2};
 
 static ui_form_t s_msg_form = {
@@ -197,6 +201,7 @@ static bool s_marks; /* the body came from HTML: _italic_ and **bold** marks in 
 #define LINE_POS(v) ((v) & 0xFFFFFF)
 #define LINE_EM(v)  ((int)((uint32_t)(v) >> 24) - 1) /* RT_PLAIN or RT_EM_* */
 static int s_top;   /* first body line shown */
+static int s_hl_at, s_hl_len; /* the word read aloud, in s_body (os/readtext.h) */
 static int s_cur;   /* message open (index in s_msgs) */
 static bool s_full; /* full header */
 static mime_summary_t s_sum;
@@ -287,8 +292,13 @@ static void update_status(bool draw)
     }
 }
 
+static void speak_stop(void);
+
 void mui_show(ui_form_t *f)
 {
+    if (f != &s_msg_form) {
+        speak_stop(); /* the message is left */
+    }
     s_form = f;
     ui_form_draw(f);
     ui_form_sync_scrollbars(f);
@@ -577,18 +587,108 @@ static bool head_handle(ui_widget_t *w, const evt_t *e)
     return true;
 }
 
+/* Body line `line` (shown at row i), with the word read aloud in the selection's colours. */
+static void body_line(const ui_widget_t *w, int i, int line)
+{
+    ui_rect_t r = w->r;
+    int lh = ui_font_std.line_height, y = r.y + i * lh;
+    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    rt_line_t l;
+    int pos = LINE_POS(s_lines[line]), x0, x1;
+    if (!rt_line_marks(&ui_font_std, &ui_font_bold, s_body, s_body_n, pos, false, false,
+                       LINE_EM(s_lines[line]), false, r.w - 2, &l)) {
+        return;
+    }
+    rt_draw(&ui_font_std, &ui_font_bold, r.x, y, s_body, &l, c);
+    if (s_hl_len && rt_span(&ui_font_std, &ui_font_bold, s_body, &l, s_hl_at, s_hl_at + s_hl_len,
+                            &x0, &x1)) {
+        ui_color_t fg = ui_role(UI_ROLE_SELECT_TEXT), bg = ui_role(UI_ROLE_SELECT_BG);
+        for (int py = y; py < y + lh; py++) {
+            for (int px = r.x + x0 - 1; px < r.x + x1 + 1; px++) {
+                ui_fb_set_pixel(px, py, ui_fb_get_pixel(px, py) == c ? fg : bg);
+            }
+        }
+    }
+}
+
 static void body_draw(ui_widget_t *w)
 {
     ui_rect_t r = w->r;
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
-    int lh = ui_font_std.line_height, n = visible_lines();
-    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    int n = visible_lines();
     for (int i = 0; i < n && s_top + i < s_nlines; i++) {
-        rt_line_t l;
-        int pos = LINE_POS(s_lines[s_top + i]);
-        if (rt_line_marks(&ui_font_std, &ui_font_bold, s_body, s_body_n, pos, false, false,
-                          LINE_EM(s_lines[s_top + i]), false, r.w - 2, &l))
-            rt_draw(&ui_font_std, &ui_font_bold, r.x, r.y + i * lh, s_body, &l, c);
+        body_line(w, i, s_top + i);
+    }
+}
+
+/* The body line holding byte `at`. */
+static int body_line_of(int at)
+{
+    int line = 0;
+    for (int i = 0; i < s_nlines && LINE_POS(s_lines[i]) <= at; i++) {
+        line = i;
+    }
+    return line;
+}
+
+/* The lines holding bytes [at, at + len) drawn again, if they are shown. */
+static void body_redraw_span(int at, int len)
+{
+    ui_widget_t *w = ui_form_get(&s_msg_form, ID_BODY);
+    int lh = ui_font_std.line_height, n = visible_lines();
+    if (len <= 0 || s_form != &s_msg_form) {
+        return;
+    }
+    for (int line = body_line_of(at); line < s_nlines && LINE_POS(s_lines[line]) < at + len; line++) {
+        int i = line - s_top;
+        if (i >= 0 && i < n) {
+            ui_fb_fill_rect(w->r.x, w->r.y + i * lh, w->r.w, lh, ui_role(UI_ROLE_FORM_BG));
+            body_line(w, i, line);
+        }
+    }
+}
+
+/* The word heard is now [at, at + len) (len 0: none): shown, the body scrolled to it. */
+static void body_heard(int at, int len)
+{
+    int old_at = s_hl_at, old_len = s_hl_len;
+    s_hl_at = at;
+    s_hl_len = len;
+    if (s_form != &s_msg_form) {
+        return;
+    }
+    int line = len ? body_line_of(at) : s_top;
+    if (line < s_top || line >= s_top + visible_lines()) {
+        int max = s_nlines - visible_lines();
+        s_top = line > max ? (max < 0 ? 0 : max) : line;
+        ui_form_draw_widget(&s_msg_form, ID_BODY);
+        sync_body_scroll();
+        return;
+    }
+    body_redraw_span(old_at, old_len);
+    body_redraw_span(at, len);
+}
+
+static void speak_stop(void)
+{
+    s_msg_items[SPEAK_ITEM].label = "Read Aloud";
+    if (readtext_on()) {
+        readtext_stop();
+    }
+    if (s_hl_len) {
+        body_heard(0, 0);
+    }
+}
+
+/* Read Aloud: the message from the first line shown. */
+static void speak_start(void)
+{
+    int from = s_top < s_nlines ? LINE_POS(s_lines[s_top]) : 0;
+    bool ok = readtext_start(s_body, s_body_n, from);
+    mui_show(&s_msg_form); /* the "Loading voice..." box gone */
+    sync_body_scroll();
+    if (ok && readtext_on()) {
+        s_msg_items[SPEAK_ITEM].label = "Stop Reading";
     }
 }
 
@@ -638,6 +738,7 @@ static void set_msg_buttons(void)
 
 static void show_msg(int i)
 {
+    speak_stop(); /* another message */
     const mail_acct_t *a = acct();
     if (!a || i < 0 || i >= s_n)
         return;
@@ -849,6 +950,9 @@ static void mail_start(void)
 
 static void mail_stop(void)
 {
+    if (readtext_on()) {
+        readtext_stop();
+    }
     if (!s_started)
         return;
     s_started = false;
@@ -895,6 +999,13 @@ static void command(int id)
             mui_show_list(s_msgs[s_cur].file);
         }
         break;
+    case CMD_SPEAK:
+        if (readtext_on()) {
+            speak_stop();
+        } else {
+            speak_start();
+        }
+        break;
     case CMD_DELETE:
         delete_msg(true);
         break;
@@ -909,6 +1020,15 @@ static void mail_app_handle(const evt_t *e)
             e->ctl.id == MAIL_EV_DONE || (e->ctl.id == MAIL_EV_PROGRESS && e->ctl.value == 1);
         if (saved && s_form == &s_list_form) {
             mui_show_list(NULL);
+        }
+        return;
+    }
+    if (e->type == EVT_SPEECH) {
+        int at = 0, len = 0, r = readtext_event(e, &at, &len);
+        if (r == READTEXT_WORD) {
+            body_heard(at, len);
+        } else if (r == READTEXT_END) {
+            speak_stop();
         }
         return;
     }

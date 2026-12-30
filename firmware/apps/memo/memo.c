@@ -31,6 +31,7 @@
 #include "os/tr.h"
 #include "ui/toast.h"
 #include "ui/form.h"
+#include "os/readtext.h"
 #include "ui/fieldmarks.h"
 #include "ui/textcmp.h"
 #include "pda.h"
@@ -39,7 +40,7 @@
 #define AUTOSAVE_MS 3000
 
 enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SEND,
-       CMD_BOX, CMD_LINK, CMD_LINKED };
+       CMD_BOX, CMD_LINK, CMD_LINKED, CMD_SPEAK };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -117,7 +118,8 @@ static ui_widget_t s_edit_w[] = {
      UI_S_BUTTON_ICON},
 };
 
-static const ui_menu_item_t s_edit_items[] = {
+/* Not const: Read Aloud says Stop Reading while it reads. */
+static ui_menu_item_t s_edit_items[] = {
     {CMD_NEW, "New Memo", 'N'},
     {CMD_DELETE, "Delete Memo...", 'D'},
     {CMD_BEAM, "Beam Memo", 'B'},
@@ -125,6 +127,7 @@ static const ui_menu_item_t s_edit_items[] = {
     {0, NULL, 0},
     {CMD_VOICE, "Record Voice Note", 'R'}, /* V: Edit's Clipboard History */
     {CMD_PLAY, "Play Voice Note", 'L'},
+    {CMD_SPEAK, "Read Aloud", 0},
     {0, NULL, 0},
     {CMD_TPL_NEW, "New from Template...", 'T'},
     {CMD_TPL_SAVE, "Save as Template...", 0},
@@ -133,7 +136,7 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_LINK, "Insert Link...", 0},
     {CMD_LINKED, "Linked From...", 0},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 14}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 15}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
@@ -211,8 +214,52 @@ static int list_rows(void)
     return n > 0 ? n : 1;
 }
 
+#define SPEAK_ITEM 7 /* Read Aloud in s_edit_items */
+
+/* Read Aloud stopped (by the user, the end, or leaving the memo): the word's mark goes. */
+static void speak_stop(void)
+{
+    s_edit_items[SPEAK_ITEM].label = "Read Aloud";
+    if (readtext_on()) {
+        readtext_stop();
+    }
+    if (s_field.sel_start != s_field.sel_end) {
+        s_field.sel_start = s_field.sel_end = s_field.cursor;
+        if (s_form == &s_edit_form) {
+            ui_form_draw_widget(&s_edit_form, ID_FIELD);
+        }
+    }
+}
+
+/* Read Aloud: from the selection if there is one, else from the first line shown. */
+static void speak_start(void)
+{
+    int a, b, from = ui_field_selection(&s_field, &a, &b) ? a : ui_field_top_at(&s_edit_form, ID_FIELD);
+    if (!s_text[strspn(s_text, " \t\r\n")]) {
+        ui_alert(UI_ALERT_INFO, "Read Aloud", "This memo is empty.", "OK");
+        return;
+    }
+    bool ok = readtext_start(s_text, s_field.len, from);
+    ui_form_draw(&s_edit_form); /* the "Loading voice..." box gone */
+    ui_form_sync_scrollbars(&s_edit_form);
+    if (ok && readtext_on()) {
+        s_edit_items[SPEAK_ITEM].label = "Stop Reading";
+    }
+}
+
+static void speak_event(const evt_t *e)
+{
+    int at = 0, len = 0, r = readtext_event(e, &at, &len);
+    if (r == READTEXT_WORD && s_form == &s_edit_form) {
+        ui_field_show_span(&s_edit_form, ID_FIELD, at, at + len);
+    } else if (r == READTEXT_END) {
+        speak_stop();
+    }
+}
+
 static void show_list(int select)
 {
+    speak_stop();
     s_form = &s_list_form;
     s_back_n = 0;
     s_table.row_h = (uint8_t)ui_font_body()->line_height; /* taller with Large text */
@@ -262,6 +309,7 @@ static void set_edit_title(void)
 
 static void show_edit(int index)
 {
+    speak_stop();
     s_cur = index;
     s_dirty = false;
     s_readonly = false;
@@ -874,6 +922,9 @@ void memo_beam_setup(void)
 
 static void memo_stop(void)
 {
+    if (readtext_on()) {
+        readtext_stop();
+    }
     if (!s_text) {
         return;
     }
@@ -942,6 +993,10 @@ static void memo_handle(const evt_t *e)
         ui_form_sync_scrollbars(s_form);
         return;
     }
+    if (e->type == EVT_SPEECH) {
+        speak_event(e);
+        return;
+    }
     if (ui_form_handle(s_form, e)) {
         return;
     }
@@ -977,6 +1032,13 @@ static void memo_handle(const evt_t *e)
             break;
         case CMD_PLAY:
             play_voice();
+            break;
+        case CMD_SPEAK:
+            if (readtext_on()) {
+                speak_stop();
+            } else {
+                speak_start();
+            }
             break;
         case CMD_ABOUT:
             about();
@@ -1014,6 +1076,9 @@ static void memo_handle(const evt_t *e)
         }
     } else {
         if (e->type == EVT_FLD_CHANGED) {
+            if (readtext_on()) {
+                speak_stop(); /* the words being read moved */
+            }
             s_dirty = true;
             os_set_timeout(AUTOSAVE_MS);
         } else if (e->type == EVT_NIL && s_dirty) {

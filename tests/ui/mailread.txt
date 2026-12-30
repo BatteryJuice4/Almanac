@@ -1,0 +1,31 @@
+# themes: mono
+# Read Aloud in Mail (os/readtext.c): Message ▸ Read Aloud reads the message open from its first
+# line shown, in the voice of Settings ▸ Voices (US English from assets/voices), the word heard
+# shown selected; the menu then says Stop Reading, and stopping takes the mark away.
+part builtin speaker
+settime 2026-12-16T09:00
+reboot
+wait 100
+copydir assets/voices /sd/PDA/voices
+usb connect
+usb eject
+mail fake on
+mail account Sam Lee
+wifi join HomeNet secret123
+mail add Ann_Lee_<ann@x.org> Lunch on Friday? | Shall we try the new place on Main Street? They open at noon, and I hear the soup is very good.\n\nAnn
+app mail
+wait 50
+tap 74 229                  # Get Mail
+wait 300
+tap 100 30                  # the message
+wait 50
+key menu
+check mailread_menu_$THEME  # Read Aloud after Mark Unread
+tap 50 74                   # Read Aloud
+wait 2000
+check mailread_word_$THEME  # reading: the word heard selected
+key menu
+check mailread_stop_$THEME  # the menu says Stop Reading
+tap 50 74                   # Stop Reading
+wait 200
+check mailread_stopped_$THEME

@@ -57,6 +57,8 @@ const help_page_t help_pages[] = {
      "- Touch and hold a memo in the list to beam or delete it.\n"
      "- **Record Voice Note** adds a recording, if the device has a microphone.\n"
      "- **Send To...** in the Record menu shares the memo with Mail, To Do or another app that accepts text.\n"
+     "- **Read Aloud** in the Record menu reads the memo from the first line shown, or from the\n"
+     "  selected text. The word being read is highlighted. Choose the voice in Settings > Voices.\n"
      "- **Quick note:** in any app, touch and hold the writing area for a second. Write, then tap\n"
      "  **Save**. The note is added here, and the app you were using stays as it was.\n"
      "\n"
@@ -143,6 +145,8 @@ const help_page_t help_pages[] = {
      "- **Accounts...** in the Options menu adds an account. Choose your provider, or enter the servers yourself. Many providers need an app password.\n"
      "- **Get Mail** checks for new messages. **Preferences...** can check automatically.\n"
      "- Open a message to reply, forward or delete it.\n"
+     "- **Read Aloud** in the Message menu reads the message from the first line shown, highlighting\n"
+     "  each word. Choose the voice in Settings > Voices.\n"
      "\n"
      "Messages are saved to the SD card, so you can read them offline.\n"},
     {"en", "terminal",

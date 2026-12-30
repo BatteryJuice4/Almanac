@@ -1788,3 +1788,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (`reader.voice`, Automatic = the user's language) and speed (`speech.speed`) for every app, and
    Listen for a sample in each language (`apps/settings/set_voices.c`). Test `tests/ui/voices.txt`
    downloads through the simulator's `web pretend`. Untested on hardware.
+
+76. **Read Aloud in Memo Pad and Mail** (2026-12-30, plan item 2): `os/readtext.c` reads text held
+   in memory (parts tagged with their place, the voice opened at the start and closed at the
+   end so its 2 MB of app heap come back); Reader's part splitting moved there. Memo Pad
+   (Record ▸ Read Aloud, from the selection or the first line shown) shows the word heard as the
+   field's selection (`ui_field_show_span`, `ui_field_top_at`) and stops at the first edit; Mail
+   (Message ▸ Read Aloud) marks it in the body as Reader does and scrolls to it. Tests
+   `memoread`, `mailread`. Untested on hardware.

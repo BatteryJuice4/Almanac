@@ -3224,6 +3224,38 @@ static void scroll_step(ui_form_t *f, ui_widget_t *w, int delta)
 
 /* ---- Fields ---------------------------------------------------------------------------- */
 
+void ui_field_show_span(ui_form_t *f, uint16_t id, int a, int b)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || w->kind != UI_FIELD) {
+        return;
+    }
+    ui_field_t *fd = w->data;
+    a = a < 0 ? 0 : a > fd->len ? fd->len : a;
+    b = b < a ? a : b > fd->len ? fd->len : b;
+    if (fd->sel_start == a && fd->sel_end == b && (a == b || fd->cursor == b)) {
+        return;
+    }
+    if (a < b) {
+        fd->cursor = (uint16_t)b; /* drawing keeps it, so the span, in view */
+    }
+    fd->sel_start = (uint16_t)a;
+    fd->sel_end = (uint16_t)b;
+    draw_widget(f, w, false);
+    sync_field_scroll(f, w);
+}
+
+int ui_field_top_at(const ui_form_t *f, uint16_t id)
+{
+    ui_widget_t *w = ui_form_get((ui_form_t *)f, id);
+    if (!w || w->kind != UI_FIELD) {
+        return 0;
+    }
+    const ui_field_t *fd = w->data;
+    int n = field_layout(w);
+    return fd->top < n ? s_ls[fd->top] : 0;
+}
+
 void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text)
 {
     ui_widget_t *w = ui_form_get(f, id);

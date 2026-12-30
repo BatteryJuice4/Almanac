@@ -450,6 +450,11 @@ const char *ui_field_suggestion(const ui_widget_t *w);
 
 /* Fields. */
 void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text);
+/* Bytes [a, b) of a field shown selected and scrolled into view, the cursor after them (the
+ * word read aloud: os/readtext.h); a == b takes the mark away. */
+void ui_field_show_span(ui_form_t *f, uint16_t id, int a, int b);
+/* Where the field's first line shown starts, in bytes. */
+int ui_field_top_at(const ui_form_t *f, uint16_t id);
 bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch); /* also handles '\b' */
 /* Puts text at the cursor (in place of the selection) as one step to undo, as an app's own
  * insertion: no word corrections. False if it doesn't fit. */

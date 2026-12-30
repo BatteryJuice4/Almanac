@@ -33,6 +33,7 @@
 #include "os/cfg.h"
 #include "os/fs.h"
 #include "os/json.h"
+#include "os/readtext.h"
 #include "os/speech.h"
 #include "os/tr.h"
 #include "ui/form.h"
@@ -482,55 +483,6 @@ static void show_page(uint32_t at)
 
 static void show_busy(const char *msg);
 
-/* Where the part starting at buf[0] (n bytes) ends: after a sentence's end, else a line's,
- * else a space, else all of it. */
-static int part_end(const char *buf, int n, bool last)
-{
-    if (last && n <= SPEECH_PART) {
-        return n;
-    }
-    int lim = n < SPEECH_PART ? n : SPEECH_PART, cut = -1, space = -1;
-    for (int i = 0; i < lim; i++) {
-        char c = buf[i], next = i + 1 < n ? buf[i + 1] : ' ';
-        if (c == '\n') {
-            if (i >= 40 || (i + 1 < n && buf[i + 1] == '\n')) {
-                return i + 1; /* a line break: a heading or a paragraph's end */
-            }
-            space = i + 1;
-        } else if ((c == '.' || c == '!' || c == '?' || c == ';') && (next == ' ' || next == '\n' ||
-                                                                       next == '"' || next == '\'')) {
-            cut = i + 1;
-            if (cut >= 60) {
-                return cut; /* a sentence of a good length */
-            }
-        } else if (c == ' ') {
-            space = i + 1;
-        }
-    }
-    if (cut > 0) {
-        return cut;
-    }
-    if (space > 0) {
-        return space;
-    }
-    while (lim > 0 && ((unsigned char)buf[lim] & 0xC0) == 0x80) {
-        lim--; /* not inside a character */
-    }
-    return lim > 0 ? lim : n;
-}
-
-/* The words of a part, without Markdown's marks (n bytes in place); the new length. */
-static int part_words(char *t, int n)
-{
-    for (int i = 0; i < n; i++) {
-        char c = t[i];
-        if (c == '*' || c == '_' || c == '#' || c == '\\' || c == '\r' || c == '\n' || c == '\t') {
-            t[i] = ' '; /* the same length: a word's place in the part is its place in the book */
-        }
-    }
-    return n;
-}
-
 /* Queues parts from speak_at until the voice has a few to go on with. */
 static void speak_more(void)
 {
@@ -548,15 +500,10 @@ static void speak_more(void)
             break;
         }
         bool last = s->speak_at + (uint32_t)n >= s->size;
-        int len = part_end(s->said, n, last);
+        int len = readtext_part_end(s->said, n, last);
         uint32_t at = s->speak_at;
         s->speak_at += (uint32_t)len;
-        int words = part_words(s->said, len);
-        bool any = false;
-        for (int i = 0; i < words && !any; i++) {
-            any = (unsigned char)s->said[i] > ' ';
-        }
-        if (any && !speech_say(s->said, words, at)) {
+        if (readtext_part_words(s->said, len) && !speech_say(s->said, len, at)) {
             s->speak_at = at; /* full after all: later */
             break;
         }
@@ -578,23 +525,9 @@ static void speak_stop(void)
     }
 }
 
-/* The voice to read with: the one chosen, if it is on the card, else the user's. */
-static const char *speak_voice(void)
-{
-    const char *have[SPEECH_VOICES];
-    int n = speech_voices(have, SPEECH_VOICES);
-    const char *chosen = cfg_get_str("reader.voice", "");
-    for (int i = 0; i < n; i++) {
-        if (!strcmp(have[i], chosen)) {
-            return have[i];
-        }
-    }
-    return speech_voice_for_user();
-}
-
 static void speak_start(void)
 {
-    const char *voice = speak_voice();
+    const char *voice = readtext_voice();
     int err = voice ? SPEECH_OK : SPEECH_NO_VOICE;
     if (voice && !speech_is_open()) {
         show_busy("Loading voice...");
@@ -676,7 +609,7 @@ static void choose_voice(void)
                  "OK");
         return;
     }
-    const char *now = speak_voice();
+    const char *now = readtext_voice();
     for (int i = 0; i < n; i++) {
         names[i] = speech_voice_name(have[i]);
         if (now && !strcmp(have[i], now)) {
