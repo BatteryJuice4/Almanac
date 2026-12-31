@@ -1879,3 +1879,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Text and Select Text...; on a Japanese word with a kanji, **Show Reading...** shows its reading in hiragana and its
    dictionary form (`os/jreading.c`, with the Japanese voice's dictionary). `tests/ui/readerja.txt`,
    `tests/unit/test_jreading.c`. Untested on hardware.
+91. **Fuzzing everything that comes from outside** (2026-12-31, plan item 1; `docs/fuzzing.md`): `fuzz_readers.c` gained
+   15 readers: JPEG, WAV, MP3/Opus (tags and decoding), ADPCM, contacts, calendars (and web subscriptions), repeat
+   rules, expenses, EPUB and HTML books, beams, the IrDA link, the modules' links, app packages, native apps' code and
+   the sync link's sealed messages; each input gets the app heap to itself; `FUZZ_SHOW=1`. The card apps' crates
+   that read the network got random-input tests (`../Almanac-Apps/crates/*/tests/noise.rs`); they found panics in
+   `webtext`'s feed dates and two in `dav`'s server answers (fixed).

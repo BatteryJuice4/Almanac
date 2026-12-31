@@ -9,39 +9,66 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "apps/address/addr_db.h"
+#include "apps/datebook/dbk_db.h"
+#include "apps/datebook/dbk_rule.h"
+#include "apps/expense/expense_db.h"
+#include "apps/reader/reader_book.h"
 #include "apps/todo/todo_db.h"
 #include "fs_posix.h"
 #include "hal.h"
+#include "os/adpcm.h"
+#include "os/aud_proto.h"
+#include "os/beam.h"
+#include "os/cam_proto.h"
 #include "os/cookie.h"
+#include "os/dbindex.h"
+#include "os/fp_proto.h"
 #include "os/fs.h"
 #include "os/fwimg.h"
 #include "os/gzip.h"
 #include "os/http.h"
+#include "os/image.h"
 #include "os/inflate.h"
+#include "os/irlink.h"
+#include "os/jpeg.h"
 #include "os/json.h"
+#include "os/kbd_proto.h"
 #include "os/link.h"
+#include "os/linksec.h"
 #include "os/macro_fmt.h"
+#include "os/media_dec.h"
 #include "os/mesh_proto.h"
 #include "os/mime.h"
+#include "os/native_bin.h"
 #include "os/ndef.h"
 #include "os/nmea.h"
+#include "os/os.h"
+#include "os/pkgzip.h"
 #include "os/png.h"
 #include "os/qr.h"
 #include "os/sms_pdu.h"
 #include "os/store_idx.h"
 #include "os/telnet.h"
+#include "os/therm_proto.h"
 #include "os/tz.h"
 #include "os/vt.h"
+#include "os/wav.h"
 #include "os/wx.h"
 #include "os/zip.h"
 
 enum {
     R_JSON, R_MIME, R_INFLATE, R_GZIP, R_NMEA, R_SMS, R_QR, R_NDEF, R_WX, R_HTTP, R_COOKIE, R_VT,
-    R_TELNET, R_MESH, R_LINK, R_FWIMG, R_STORE, R_MACRO, R_TZ, R_TODO, R_PNG, R_ZIP, R_COUNT
+    R_TELNET, R_MESH, R_LINK, R_FWIMG, R_STORE, R_MACRO, R_TZ, R_TODO, R_PNG, R_ZIP,
+    /* 2026-12-31: */
+    R_JPEG, R_WAV, R_MEDIA, R_ADPCM, R_VCF, R_ICS, R_RRULE, R_EXPENSE, R_BOOK, R_BEAM, R_IRLINK,
+    R_MODULE, R_PKG, R_NATIVE, R_LINKSEC, R_COUNT
 };
 const char *const fuzz_reader_names[R_COUNT] = {
     "json", "mime", "inflate", "gzip", "nmea", "sms", "qr", "ndef", "wx", "http", "cookie", "vt",
-    "telnet", "mesh", "link", "fwimg", "store", "macro", "tz", "todo", "png", "zip"};
+    "telnet", "mesh", "link", "fwimg", "store", "macro", "tz", "todo", "png", "zip",
+    "jpeg", "wav", "media", "adpcm", "vcf", "ics", "rrule", "expense", "book", "beam", "irlink",
+    "module", "pkg", "native", "linksec"};
 
 /* A copy ending in NUL, for the readers that take text. */
 static char *text_of(const uint8_t *d, size_t n)
@@ -111,8 +138,33 @@ static void quiet_send(void *ctx, const void *data, int n)
 {
     (void)ctx, (void)data, (void)n;
 }
+static void quiet_tx(void *ctx, const uint8_t *wire, int n)
+{
+    (void)ctx, (void)wire, (void)n;
+}
+
+/* FUZZ_SHOW=1: each reader's result on stderr, to see that an input gets past the first check. */
+static int show(const char *what, int rc)
+{
+    static int on = -1;
+    if (on < 0) {
+        on = getenv("FUZZ_SHOW") != NULL;
+    }
+    if (on) {
+        fprintf(stderr, "fuzz: %s -> %d\n", what, rc);
+    }
+    return rc;
+}
+
+/* The work memory the readers that take one get, from the app heap as on the device (all of
+ * it is given back before each input: s_heap0). */
+static void *work_of(size_t n)
+{
+    return os_app_alloc_raw(n);
+}
 
 static bool s_ready;
+static size_t s_heap0;
 static void setup(void)
 {
     if (s_ready) {
@@ -128,6 +180,8 @@ static void setup(void)
     }
     fs_posix_set_root(root);
     hal_fs_init();
+    fs_mkdirs(FS_DATA_DIR);
+    s_heap0 = os_app_heap_mark();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -136,6 +190,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         return 0;
     }
     setup();
+    os_app_heap_release(s_heap0); /* each reader has the app's memory to itself, as an app has */
     const int which = data[0] % R_COUNT;
     const uint8_t *d = data + 1;
     const size_t n = size - 1;
@@ -330,6 +385,198 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             png_size("/sd/f.png", &w, &h);
             png_decode_fit("/sd/f.png", 64, 64, gray, &w, &h);
         }
+        break;
+    }
+    case R_JPEG: {
+        static uint8_t gray[64 * 64];
+        int w, h;
+        if (show("write", fs_write_file("/sd/f.jpg", (const char *)d, (int)n)) == 0) {
+            jpeg_size("/sd/f.jpg", &w, &h);
+            show("jpeg_decode_fit", jpeg_decode_fit("/sd/f.jpg", 64, 64, gray, &w, &h));
+            image_kind("/sd/f.jpg");
+        }
+        break;
+    }
+    case R_WAV: {
+        wav_info_t info;
+        if (fs_write_file("/sd/f.wav", (const char *)d, (int)n) == 0) {
+            wav_info("/sd/f.wav", &info);
+            wav_info_music("/sd/f.wav", &info);
+            wav_repair("/sd/f.wav");
+        }
+        break;
+    }
+    case R_MEDIA: { /* music, audiobooks and podcasts: MP3, Opus or WAV, by the name */
+        static const char *const k_name[] = {"/sd/f.mp3", "/sd/f.opus", "/sd/f.ogg", "/sd/f.wav"};
+        const char *name = k_name[n ? d[0] % 4 : 0]; /* the first byte picks it; the file follows */
+        media_tags_t tags;
+        if (n && fs_write_file(name, (const char *)d + 1, (int)n - 1) == 0) {
+            show("media_tags", media_tags(name, &tags));
+            void *mem = work_of(media_dec_size());
+            media_dec_t *m = mem ? media_dec_open(mem, media_dec_size(), name) : NULL;
+            show("media_dec_open", m != NULL);
+            if (m) {
+                static int16_t lr[2 * 1152];
+                for (int k = 0; k < 400 && media_dec_read(m, lr, 1152) > 0; k++) {
+                }
+                media_dec_seek(m, 1000);
+                media_dec_read(m, lr, 1152);
+                media_dec_close(m);
+            }
+        }
+        break;
+    }
+    case R_ADPCM: {
+        static int16_t pcm[1 << 17];
+        adpcm_decode_n(d, (int)n, pcm, (int)(sizeof(pcm) / sizeof(pcm[0])));
+        break;
+    }
+    case R_VCF: { /* contacts from another program, a sync or a beam */
+        if (addr_db_init() && fs_write_file(ADDR_FILE, (const char *)d, (int)n) == 0) {
+            hal_fs_remove(DBX_DIR "/contacts.idx"); /* (a cache: read again) */
+            int count = show("addr_db_load", addr_db_load());
+            for (int r = 0; r < count && r < 64; r++) {
+                for (int f = 0; f < ADDR_FIELDS; f++) {
+                    (void)addr_db_field(r, f);
+                }
+            }
+        }
+        break;
+    }
+    case R_ICS: { /* a subscribed web calendar, or one from another program */
+        if (dbk_db_init() && fs_write_file("/sd/f.ics", (const char *)d, (int)n) == 0) {
+            show("dbk_db_load_file", dbk_db_load_file("/sd/f.ics"));
+        }
+        break;
+    }
+    case R_RRULE: {
+        dbk_rule_t r;
+        dbk_rule_parse(t, &r, out, 64);
+        break;
+    }
+    case R_EXPENSE: {
+        static exp_rec_t e;
+        int32_t cents;
+        exp_db_parse_row(t, (int)n, &e);
+        exp_parse_amount(t, &cents);
+        break;
+    }
+    case R_BOOK: { /* EPUB and HTML books */
+        static rb_toc_t toc;
+        const char *name = n && d[0] & 1 ? "/sd/f.epub" : "/sd/f.html"; /* (then the file) */
+        void *work = work_of(RB_WORK_SIZE);
+        if (n && work && fs_write_file(name, (const char *)d + 1, (int)n - 1) == 0) {
+            show("rb_convert", rb_convert(name, "/sd/f.txt", &toc, work, RB_WORK_SIZE));
+        }
+        break;
+    }
+    case R_BEAM: { /* from another Almanac, over IrDA, NFC or Bluetooth */
+        static beam_info_t b;
+        beam_parse(d, (int)n, &b);
+        break;
+    }
+    case R_IRLINK: {
+        static irlink_t l;
+        static uint8_t buf[4096];
+        irlink_init(&l, quiet_tx, NULL, buf, sizeof(buf), "fuzz");
+        irlink_listen(&l, true);
+        size_t step = n ? 1 + d[0] % 48 : 1;
+        uint32_t now = 0;
+        for (size_t i = 0; i < n; i += step, now += 5) {
+            irlink_feed(&l, d + i, (int)(i + step <= n ? step : n - i), now);
+            irlink_tick(&l, now);
+        }
+        irlink_stop(&l);
+        break;
+    }
+    case R_MODULE: { /* the camera, keyboard, fingerprint, audio and thermal modules' links */
+        static cam_rx_t cr;
+        static kbd_rx_t kr;
+        static fp_rx_t fr;
+        cam_rx_init(&cr);
+        kbd_rx_init(&kr);
+        fp_rx_init(&fr, 0xFFFFFFFFu);
+        for (size_t i = 0; i < n; i++) {
+            if (cam_rx_byte(&cr, d[i])) {
+                cam_info_t ci;
+                cam_strip_t cs;
+                cam_unpack_info(cr.payload, cr.len, &ci);
+                cam_unpack_strip(cr.payload, cr.len, &cs);
+            }
+            if (kbd_rx_byte(&kr, d[i])) {
+                kbd_info_t ki;
+                kbd_unpack_info(kr.payload, kr.len, &ki);
+            }
+            fp_rx_byte(&fr, d[i]);
+        }
+        cam_info_t ci; /* the payloads also straight, as a CRC is seldom guessed */
+        static cam_strip_t cs;
+        kbd_info_t ki;
+        cam_unpack_info(d, (int)n, &ci);
+        cam_unpack_strip(d, (int)n, &cs);
+        kbd_unpack_info(d, (int)n, &ki);
+        aud_info_t ai;
+        aud_credit_t ac;
+        uint16_t num;
+        uint8_t peak;
+        const uint8_t *blk;
+        int blen;
+        aud_unpack_info(d, (int)n, &ai);
+        aud_unpack_credit(d, (int)n, &ac);
+        aud_unpack_block(d, (int)n, &num, &peak, &blk);
+        aud_unpack_data(d, (int)n, &num, &blk, &blen);
+        therm_info_t ti;
+        static therm_part_t tp;
+        therm_unpack_info(d, (int)n, &ti);
+        therm_unpack_part(d, (int)n, &tp);
+        break;
+    }
+    case R_PKG: { /* an app package (.pda) from the store, a web page or the card */
+        unsigned bytes, files;
+        void *work = work_of(256 * 1024);
+        if (work && fs_write_file("/sd/f.pda", (const char *)d, (int)n) == 0) {
+            show("pkgzip_check", pkgzip_check("/sd/f.pda", work, 256 * 1024, &bytes, &files));
+        }
+        break;
+    }
+    case R_NATIVE: { /* a native app's code */
+        pda_bin_header_t h;
+        char err[128];
+        if (n < sizeof(h)) {
+            break;
+        }
+        memcpy(&h, d, sizeof(h));
+        if (native_bin_check(&h, (uint32_t)n, err, sizeof(err)) && h.header_size <= n) {
+            uint32_t want = native_bin_mem_size(&h);
+            uint32_t body = h.image_size + 4u * h.reloc_count;
+            if (want <= (1u << 20) && body <= want && body <= n - h.header_size) {
+                uint8_t *mem = work_of(want);
+                if (mem) {
+                    memcpy(mem, d + h.header_size, body);
+                    native_bin_place(&h, mem, 0x20040000u, err, sizeof(err));
+                }
+            }
+        }
+        break;
+    }
+    case R_LINKSEC: { /* sealed sync messages from a computer that isn't the paired one */
+        static const uint8_t key[LINKSEC_KEY] = {7}, npc[LINKSEC_NONCE] = {1}, ndev[LINKSEC_NONCE] = {2};
+        static uint8_t o[1 << 17];
+        linksec_session_t ss;
+        linksec_session(&ss, key, npc, ndev, true);
+        size_t at = 0;
+        while (at + 2 <= n) { /* each message: a 2-byte length, then the bytes */
+            size_t len = (size_t)d[at] | (size_t)d[at + 1] << 8;
+            at += 2;
+            if (len > n - at || len > sizeof(o)) {
+                break;
+            }
+            if (linksec_open(&ss, d + at, (int)len, o) < 0) {
+                break;
+            }
+            at += len;
+        }
+        linksec_session_end(&ss);
         break;
     }
     case R_ZIP: {

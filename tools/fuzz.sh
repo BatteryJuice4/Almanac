@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fuzz testing with clang's libFuzzer and its address and undefined-behaviour checks.
-# Usage: tools/fuzz.sh [SECONDS] [readers|ja] (default 600 seconds, readers)
+# Usage: tools/fuzz.sh [SECONDS] [readers|ja] (default 600 seconds, readers). docs/fuzzing.md
 #   readers  the readers of outside data (tests/fuzz/fuzz_readers.c)
 #   ja       Japanese read aloud (tests/fuzz/fuzz_ja.c): damaged dictionaries always; with PDA_JA_DIC
 #            naming a ja-JP_dic.bin (tools/getvoices.py DIR ja-JP), text through the dictionary and

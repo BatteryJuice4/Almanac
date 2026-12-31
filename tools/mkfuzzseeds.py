@@ -5,12 +5,17 @@ Each seed is the reader's number (a byte) and an input it reads. Usage: tools/mk
 """
 import glob
 import gzip
+import io
 import os
+import struct
 import sys
+import zipfile
 import zlib
 
 R = ["json", "mime", "inflate", "gzip", "nmea", "sms", "qr", "ndef", "wx", "http", "cookie", "vt",
-     "telnet", "mesh", "link", "fwimg", "store", "macro", "tz", "todo", "png", "zip"]
+     "telnet", "mesh", "link", "fwimg", "store", "macro", "tz", "todo", "png", "zip",
+     "jpeg", "wav", "media", "adpcm", "vcf", "ics", "rrule", "expense", "book", "beam", "irlink",
+     "module", "pkg", "native", "linksec"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
@@ -70,4 +75,57 @@ for d in files("tests/unit/png/*.png"):
     seed("png", d, 400_000)
 for d in files("tests/ui/epub/*.epub"):
     seed("zip", d, 400_000)
+# 2026-12-31: the readers added
+for d in files("tests/data/media/*.jpg", "tests/ui/camera/*.jpg"):
+    seed("jpeg", d, 400_000)
+for d in files("tests/ui/alertsounds/*.wav", "tests/data/media/*.wav"):
+    seed("wav", d[:60_000])
+media = {"mp3": 0, "opus": 1, "wav": 3}  # a byte picks the file's name, then the file
+for f in sorted(glob.glob(os.path.join(ROOT, "tests/data/media/*.*"))):
+    ext = f.rsplit(".", 1)[-1]
+    if ext in media:
+        with open(f, "rb") as h:
+            seed("media", bytes([media[ext]]) + h.read(120_000))
+seed("adpcm", bytes(range(256)) * 4)
+for d in files("tests/ui/records/data/contacts.vcf", "tests/ui/findmany/contacts.vcf"):
+    seed("vcf", d)
+for d in files("tests/ui/records/data/datebook.ics", "tests/ui/findmany/datebook.ics", "tests/ui/web/town.ics"):
+    seed("ics", d)
+seed("rrule", "FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR;UNTIL=20271231T000000Z")
+seed("rrule", "FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=10")
+seed("expense", '2027-01-05,12.50,USD,Meals,Lunch,"with Ann, at noon",Cash')
+for d in files("tests/ui/epub/*.html"):  # a byte: even for HTML, odd for EPUB; then the book
+    seed("book", b"\x00" + d)
+for d in files("tests/ui/epub/*.epub"):
+    seed("book", b"\x01" + d, 400_000)
+seed("beam", "PDA-BEAM 1\nkind: memo\ntitle: Shopping\nfrom: Ann\nlength: 9\n\nmilk eggs")
+seed("beam", "PDA-BEAM 1\nkind: contact\ntitle: Ann\n\nBEGIN:VCARD\nVERSION:3.0\nFN:Ann\nEND:VCARD\n")
+seed("irlink", bytes([0x10]) + b"\xc0\xff\x3f\x00\x01hello\xc1" * 3)
+
+
+def crc16(b):
+    c = 0xFFFF
+    for x in b:
+        c ^= x << 8
+        for _ in range(8):
+            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+    return c
+
+
+def frame(typ, seq, payload):
+    body = struct.pack("<H", len(payload) + 2) + bytes([typ, seq]) + payload
+    return b"\xaa" + body + struct.pack("<H", crc16(body))
+
+
+seed("module", b"".join(frame(t, t, bytes(range(t, t + 24))) for t in range(1, 12)))
+pkg = io.BytesIO()
+with zipfile.ZipFile(pkg, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(glob.glob(os.path.join(ROOT, "tests/data/cuts.pda/**/*"), recursive=True)):
+        if os.path.isfile(f):
+            z.write(f, os.path.relpath(f, os.path.join(ROOT, "tests/data/cuts.pda")))
+seed("pkg", pkg.getvalue())
+for f in glob.glob(os.path.join(ROOT, "build-sim/native-*/app*.bin")):  # if the simulator's build made them
+    with open(f, "rb") as h:
+        seed("native", h.read(200_000))
+seed("linksec", struct.pack("<H", 40) + bytes(40) + struct.pack("<H", 3) + b"abc")
 print(f"{count} seeds in {out}")
