@@ -24,6 +24,15 @@ Each book's place and bookmarks: `PDA/books/bookmarks/<book>.json`, byte offsets
 text (`docs/decisions.md` 2026-11-22). The list shows how far into each book you are, and
 an EPUB's own title once it has been opened.
 
+**Holding the pen on the page** (2026-12-31) offers Copy Text and Select Text... for the page
+(`ui_text_hold_menu`), and on a Japanese word with a kanji (the character held or the one before it)
+**Show Reading...**: the word shown selected, its reading in hiragana and, for an inflected word,
+its dictionary form (磨い → 磨く (みがく)). `os/jreading.c` cuts the sentence around it with the
+Japanese voice's dictionary on the card (`os/jmorph.c`, opened in the app's memory for the look-up),
+so the voice must be on the card; without it the message says how to add it (Almanac Desktop's File ▸
+Voices on Card). Not above the text as furigana: the smallest Japanese font is 10 dots against the
+text's 12, so readings would not fit between the lines. Not with keys alone yet (no hold there).
+
 ## EPUB and HTML books (`reader_book.c`)
 
 The first time such a book is opened ("Preparing the book..."), it is converted:
@@ -58,5 +67,6 @@ expected to take a few seconds).
 ## Tests
 
 `tests/unit/test_book.c` (conversion, chapters, a protected book, damaged DEFLATE data),
-`tests/unit/test_reader.c` (line layout), `tests/ui/reader.txt` and `tests/ui/epub.txt`.
+`tests/unit/test_reader.c` (line layout), `tests/ui/reader.txt` and `tests/ui/epub.txt`; the hold
+and its readings: `tests/ui/readerja.txt`, `tests/unit/test_jreading.c` (needs `PDA_JA_DIC`).
 The test books are made by `tests/ui/epub/make_books.py` (original text).

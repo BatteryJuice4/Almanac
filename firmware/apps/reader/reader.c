@@ -32,6 +32,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/fs.h"
+#include "os/jreading.h"
 #include "os/json.h"
 #include "os/readtext.h"
 #include "os/speech.h"
@@ -100,7 +101,7 @@ static ui_list_t s_mark_list;
 static ui_list_t s_ch_list;
 
 static const ui_widget_t s_read_w0[] = {
-    {ID_PAGE, UI_GADGET, 0, {0, TEXT_Y, 240, 200}, NULL, NULL, 0, &s_page, UI_A_WIDE | UI_A_TALL},
+    {ID_PAGE, UI_GADGET, UI_F_HOLD, {0, TEXT_Y, 240, 200}, NULL, NULL, 0, &s_page, UI_A_WIDE | UI_A_TALL},
     {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_MARKS, UI_POPUP, 0, {56, 222, 110, 16}, "Bookmarks", NULL, 0, &s_mark_list, UI_A_BOTTOM},
     {ID_POS, UI_LABEL, UI_F_RIGHT, {170, 223, 66, 16}, NULL, NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
@@ -679,6 +680,91 @@ static bool page_handle(ui_widget_t *w, const evt_t *e)
     return true;
 }
 
+/* ---- Holding the pen on the page (2026-12-31) -------------------------------------------- */
+
+/* The byte of the book's buffer drawn at (x, y), or -1. */
+static int page_byte_at(int x, int y)
+{
+    int lh = text_font()->line_height, i = (y - (TEXT_Y + 2)) / lh;
+    if (y < TEXT_Y + 2 || i < 0 || i >= s->nlines) {
+        return -1;
+    }
+    const rt_line_t *l = &s->lines[i];
+    const ui_font_t *f = l->bold ? head_font() : text_font();
+    for (int b = l->start; b < l->start + l->len;) {
+        int n = 1;
+        while (b + n < l->start + l->len && ((unsigned char)s->buf[b + n] & 0xC0) == 0x80) {
+            n++;
+        }
+        int x0, x1;
+        if (rt_span(f, head_font(), s->buf, l, b, b + n, &x0, &x1) && x >= TEXT_X + x0 - 1 && x < TEXT_X + x1 + 1) {
+            return b;
+        }
+        b += n;
+    }
+    return -1;
+}
+
+/* A Japanese word's reading, and its dictionary form if it differs (Japanese read aloud's
+ * dictionary: os/jreading.h). */
+static void show_reading(int at)
+{
+    jr_word_t *w = os_app_alloc_raw(sizeof(*w));
+    if (!w) {
+        return;
+    }
+    int r = jr_lookup(s->buf, s->buf_n, at, w);
+    if (r == JR_NO_DIC) {
+        ui_alert(UI_ALERT_INFO, tr("Word Reading"),
+                 tr("To see readings, add the Japanese voice to the SD card. On a computer, use Almanac Desktop: File > Voices on Card."),
+                 tr("OK"));
+        return;
+    }
+    if (r != JR_OK) {
+        ui_alert(UI_ALERT_INFO, tr("Word Reading"), tr("No reading found for this word."), tr("OK"));
+        return;
+    }
+    char msg[400];
+    int n = snprintf(msg, sizeof(msg), "%s", w->surface);
+    if (w->reading[0]) {
+        n += snprintf(msg + n, sizeof(msg) - (size_t)n, " (%s)", w->reading);
+    }
+    if (w->base[0]) {
+        char form[200];
+        snprintf(form, sizeof(form), w->base_reading[0] ? "%s (%s)" : "%s%s", w->base, w->base_reading);
+        n += snprintf(msg + n, sizeof(msg) - (size_t)n, "\n");
+        snprintf(msg + n, sizeof(msg) - (size_t)n, tr("Dictionary form: %s"), form);
+    }
+    set_heard(w->at + s->buf_at, w->len); /* the word shown selected while the reading shows */
+    ui_alert(UI_ALERT_INFO, tr("Word Reading"), msg, tr("OK"));
+    set_heard(0, 0);
+}
+
+/* The page held: Copy Text and Select Text... (ui_text_hold_menu) for the page, and on a
+ * Japanese word its reading first. */
+static void page_hold(void)
+{
+    int x, y;
+    ui_form_hold_point(&x, &y);
+    int at = page_byte_at(x, y);
+    if (s->nlines == 0) {
+        return;
+    }
+    size_t mark = os_app_heap_mark();
+    int from = s->lines[0].start, to = s->lines[s->nlines - 1].next;
+    char *t = os_app_alloc_raw((size_t)(to - from) + 1);
+    if (t) {
+        memcpy(t, s->buf + from, (size_t)(to - from));
+        t[to - from] = '\0';
+        const char *more[1] = {tr("Show Reading...")};
+        bool ja = at >= 0 && jr_near_kanji(s->buf, s->buf_n, at);
+        if (ui_text_hold_menu_more(t, more, ja ? 1 : 0) == 0) {
+            show_reading(at);
+        }
+    }
+    os_app_heap_release(mark);
+}
+
 /* ---- Bookmarks ------------------------------------------------------------------------- */
 
 static void build_mark_list(void)
@@ -1135,6 +1221,8 @@ static void reader_handle(const evt_t *e)
         }
         build_ch_list(); /* the trigger keeps saying "Chapters"; the new one selected */
         ui_form_draw_widget(&s_read_form, ID_CHAPTERS);
+    } else if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_PAGE) {
+        page_hold();
     } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_DOWN) {
         next_page();
     } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_UP) {

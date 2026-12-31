@@ -55,7 +55,7 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
 `firmware/os/speech_ja.c`, the seventh voice (`ja-JP`) in `os/speech.c`: everything that reads aloud
 (Reader, Bible, Speak Aloud, the screen reader, card apps' `pda_speech_*`) gets it. **Untested on hardware.**
 
-- **Files** in the card's `PDA/voices`, made on a computer by Almanac Desktop's **File ▸ Add Japanese Voice** (2026-12-31; its
+- **Files** in the card's `PDA/voices`, made on a computer by Almanac Desktop's **File ▸ Voices on Card** (2026-12-31; its
   `src/voices.cpp`, the same bytes) or `tools/getvoices.py DIR ja-JP` (not on the device:
   two archives from SourceForge, 104 MB once packed): `ja-JP_dic.bin` (the dictionary packed as "AJDC": MeCab's
   `sys.dic`, `unk.dic`, `matrix.bin` and `char.bin`, each at a 4 KB boundary), `ja-JP_m001.htsvoice` and

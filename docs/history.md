@@ -1875,3 +1875,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    SECONDS ja` (`tools/mkfuzzseeds_ja.py`; `FUZZ_BUILD=DIR` builds elsewhere): damaged dictionary files always; with
    `PDA_JA_DIC`, text through the dictionary and the whole voice, and damaged voice files. It found undefined
    behaviour in hts_engine (a negative window index held in a `size_t`, two places; fixed, its README's change 6).
+90. **Kanji readings in Reader** (2026-12-31, plan item 4; `docs/reader.md`): holding the pen on the page offers Copy
+   Text and Select Text...; on a Japanese word with a kanji, **Show Reading...** shows its reading in hiragana and its
+   dictionary form (`os/jreading.c`, with the Japanese voice's dictionary). `tests/ui/readerja.txt`,
+   `tests/unit/test_jreading.c`. Untested on hardware.
