@@ -1894,3 +1894,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    30 minutes, with no Wi-Fi, with its server down) run by `tools/wakebudget.py` in ctest (`power.*`): the device's
    starts and wakes counted from the simulator's power log against each script's budget, failing above it with what
    woke it. Today's figures pass; nothing woke it more than it should.
+94. **Packed translations** (2026-12-31, plan item 4): each language's texts are a raw DEFLATE block in flash
+   (`tools/trconv.py`, `tr_packed`), and `os/tr.c` unpacks the user's language into PSRAM (`hal_tr_area`) on the first
+   text it is asked for: 493 KB less flash, lookups as fast as before; the one unpack is 0.5-0.6 ms on the PC (about
+   16 ms estimated on the RP2350), never for English or a background wake that draws nothing. The help pages (50 KB,
+   English) stay as they are. Untested on hardware.

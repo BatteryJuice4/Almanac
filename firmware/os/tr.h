@@ -34,13 +34,21 @@ void tr_refresh(void);
 /* The tag of the language the system shows ("en", "de", ...). */
 const char *tr_language(void);
 
-/* The table (generated). Texts are offsets in one block, 0 = no translation. */
-extern const char tr_text[];
-extern const uint32_t tr_text_len;
+/* Whether s is a translation tr() gave (in the language shown now). */
+bool tr_ours(const char *s);
+
+/* The table (generated). Each language's texts are one block, packed (raw DEFLATE) and
+ * unpacked into PSRAM (hal_tr_area) when the language is chosen; a text is an offset in its
+ * language's block, 0 = no translation. Never keep a pointer tr() gave past a change of
+ * language: the block is unpacked over the last one. */
+#define TR_TEXT_MAX (152u * 1024u) /* the biggest block (trconv.py checks it) */
+extern const uint8_t tr_packed[];
+extern const uint32_t tr_pack_at[];   /* [language], and the end */
+extern const uint32_t tr_text_size[]; /* [language]: the block unpacked */
 extern const int tr_count, tr_lang_count;
-extern const char *const tr_langs[];       /* "de", "es", ... */
-extern const char *const tr_keys[];        /* sorted (strcmp) */
-extern const uint32_t tr_at[];             /* [key * tr_lang_count + language] */
+extern const char *const tr_langs[]; /* "de", "es", ... */
+extern const char *const tr_keys[];  /* sorted (strcmp) */
+extern const uint32_t tr_at[];       /* [key * tr_lang_count + language] */
 
 /* For tools: called with each fixed text shown without a translation (the simulator's
  * PDA_TR_LOG); NULL on the device. */

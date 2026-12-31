@@ -8,6 +8,8 @@ changes: `arm-none-eabi-nm -S --size-sort -l build/pda.elf` lists every buffer w
 - The image ends at `__flash_binary_end` = 0x104969a0: **4.59 MB** (code 2.19 MB, read-only data 2.34 MB: fonts,
   the nine languages' texts, the English word list, help pages, CA roots).
 - Each A/B slot (`port/rp2350/partitions.json`) is 7,672 KB = 7.49 MB: **2.90 MB free, 39 %**.
+- 2026-12-31: the nine languages' texts are packed (`docs/unicode.md`): **493 KB less flash** (text 5,714,384 ->
+  5,221,096 bytes), 192 KB more PSRAM (`hal_tr_area`) while one is unpacked.
 
 ## PSRAM: 0.68 MB free in the 8 MB build (not the 2.3 MB CLAUDE.md said)
 Static PSRAM ends at `__psram_end__` = 0x11752f00: **7.32 MB of 8 MB used, 0.68 MB free**. The note of

@@ -185,7 +185,7 @@ static int trailing_space(const ui_font_t *f, const char *s, int n)
 
 const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w)
 {
-    bool ours = s >= tr_text && s < tr_text + tr_text_len;
+    bool ours = tr_ours(s);
     return ours && f != &ui_font_small && ui_text_width(f, s) > max_w ? &ui_font_small : f;
 }
 

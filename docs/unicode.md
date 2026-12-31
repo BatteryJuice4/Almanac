@@ -294,8 +294,11 @@ Almanac's own texts are in English, Spanish, French, German, Japanese, and since
 system has is shown (`os/tr.h`); a text without a translation shows in English.
 
 - **The English text in the code is the key.** `assets/lang/strings.tsv` has a row per text and a column per
-  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 260 KB of flash
-  for the nine) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
+  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` and checks it: the same `%d`s
+  in the same order, no text twice. A new language is a new column. **Each language is packed on its own**
+  (raw DEFLATE, 2026-12-31): the nine take 195 KB of flash instead of 690 KB, and `os/tr.c` unpacks the user's
+  language into PSRAM (`hal_tr_area`, 192 KB) on the first text asked for: about 16 ms on the RP2350 (estimated
+  from 0.6 ms on the PC), never for English or a background wake that draws nothing. Lookups cost what they did.
 - **The toolkit translates by itself** (`ui/font.c`): a text that is a constant of the firmware
   (`hal_is_const()`: an address in the flash, on a PC in the program's read-only data) is looked up when it is
   measured and drawn. What the user or a card app wrote is in RAM and never touched: a contact named "Home"

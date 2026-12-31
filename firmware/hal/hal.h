@@ -950,6 +950,10 @@ void *hal_sched_area(size_t *size);
 /* The volume bar (ui/volbar.c, 2026-12-29): what is under it while it shows, a byte a pixel.
  * PSRAM; *size 0 if it failed (no bar then). */
 #define HAL_VOLBAR_AREA_BYTES (48u * 1024u)
+/* The system's texts in the user's language, unpacked (os/tr.c: TR_TEXT_MAX, and the
+ * decoder's 36 KB). */
+void *hal_tr_area(size_t *size);
+#define HAL_TR_AREA_BYTES (192u * 1024u)
 void *hal_volbar_area(size_t *size);
 
 /*

@@ -179,6 +179,13 @@ void *hal_volbar_area(size_t *size)
     return area;
 }
 
+void *hal_tr_area(size_t *size)
+{
+    static uint64_t area[HAL_TR_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_alert_area(size_t *size)
 {
     static uint64_t area[HAL_ALERT_AREA_BYTES / 8u];
