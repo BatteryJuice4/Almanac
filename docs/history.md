@@ -1885,3 +1885,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    the sync link's sealed messages; each input gets the app heap to itself; `FUZZ_SHOW=1`. The card apps' crates
    that read the network got random-input tests (`../Almanac-Apps/crates/*/tests/noise.rs`); they found panics in
    `webtext`'s feed dates and two in `dav`'s server answers (fixed).
+92. **Stack reports** (2026-12-31, plan item 2): `tools/stackuse.py` reads gcc's call graph (`-DPDA_STACK_REPORT=ON`,
+   `-fcallgraph-info=su`), finds every task in the source and gives each one's deepest chain against its stack
+   (recursion grouped and counted once; `--path`, `--top`); the console's `stacks` gives what each task really used
+   (`port_task_stacks`, HAL_VERSION 9). It found the bring-up's voice test overflowing the console's stack when the
+   OS was not running: it now runs on a task of its own. `docs/memory-audit.md` "Stacks". Untested on hardware.

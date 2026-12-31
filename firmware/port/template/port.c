@@ -92,6 +92,13 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
                    * PORT_PRIO_WORK on the second (at a low priority). */
 }
 
+int port_task_stacks(port_stack_t *out, int max)
+{
+    (void)out;
+    (void)max;
+    return 0; /* TODO: each task port_task started, its stack size and high-water mark */
+}
+
 port_lock_t port_lock_new(void)
 {
     return NULL; /* TODO: xSemaphoreCreateMutex */

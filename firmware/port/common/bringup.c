@@ -273,6 +273,17 @@ static void bench_job(void *arg)
     s_bench_err = speech_bench((const char *)arg, &s_bench);
 }
 
+/* Without the OS's loop the bench runs on a task of its own, started for it and ended after: the
+ * console's 6 KB stack is too small to open a voice (tools/stackuse.py: about 9 KB with the
+ * Japanese one), and keeping a bigger console stack for this would cost SRAM all the time. */
+#define BENCH_STACK (12u * 1024u)
+static port_sem_t s_bench_done;
+static void bench_task(void *arg)
+{
+    bench_job(arg);
+    port_sem_give(s_bench_done);
+}
+
 /* One voice's bench (NULL: the user's) as a line named name. */
 static void bench_voice(const char *tag, const char *name)
 {
@@ -284,8 +295,18 @@ static void bench_voice(const char *tag, const char *name)
             test_line(PORTCHECK_FAILED, name, "the OS did not run it in 2 minutes");
             return;
         }
-    } else {
-        bench_job((void *)tag); /* the OS is not running: here */
+    } else { /* the OS is not running */
+        if (!s_bench_done) {
+            s_bench_done = port_sem_new();
+        }
+        if (!s_bench_done || !port_task("bench", bench_task, (void *)tag, BENCH_STACK, PORT_PRIO_NORMAL)) {
+            test_line(PORTCHECK_FAILED, name, "no memory for its task (%u KB)", (unsigned)(BENCH_STACK / 1024));
+            return;
+        }
+        if (!port_sem_take(s_bench_done, 120000)) {
+            test_line(PORTCHECK_FAILED, name, "it did not finish in 2 minutes");
+            return;
+        }
     }
     if (s_bench_err == SPEECH_NO_VOICE) {
         test_line(PORTCHECK_ABSENT, name, "no voice in PDA/voices on the card");

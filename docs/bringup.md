@@ -29,6 +29,14 @@ board side runs on the PC's simulated board (`tests/port/`), the PC side against
   After a Pstate sleep it waits for the board's USB to come back and asks `status`, whose line
   `last Pstate: ... retained SRAM check: PASS` goes into the report and the log.
 
+## Stacks (2026-12-31)
+`stacks` on the console lists each task's stack, the most of it used so far and what is left (`LOW` under
+1 KB). Run it after using the device a while (reading aloud, a Lua app, a sync, Japanese) and write the
+figures into `docs/memory-audit.md`. What the code could reach at worst, worked out before the board:
+build with `-DPDA_STACK_REPORT=ON` and run `tools/stackuse.py BUILD` (each task against its stack; `--path
+NAME` its deepest chain of calls, `--top N` the biggest frames). Calls through pointers are not followed
+there, so the figures on the board are the check.
+
 ## The speech test (2026-12-30)
 `@test speech` opens the card's voice for the user's language (`os/speech.c` `speech_bench`, run in the OS
 loop through `os_job_post`, since the console is another task) and makes one sentence's sound without playing

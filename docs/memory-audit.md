@@ -58,3 +58,22 @@ stack on core 1 (`docs/voices.md` "Made on the other core").
 buffers of 2-6 KB (`s_seal_buf`, `s_e`, `text.0`, `s_files`, `s_notes`, `s_card`, `s_work`...). Fine for now; a
 big new buffer goes to PSRAM (§3 of CLAUDE.md), and a buffer only used while one app runs belongs on the app
 heap.
+
+## Stacks (2026-12-31)
+
+`tools/stackuse.py` over a `-DPDA_STACK_REPORT=ON` build (Rev 0's default build; drivers it leaves out are
+listed as such): each task's deepest chain of calls against its stack. Calls through pointers (an app's
+`handle()`, Lua's C functions, callbacks) are not followed, so the UI task's real need is higher: Lua's native
+code wants about 45 KB (`port.h`). On the board, `stacks` on the console gives what each really used.
+
+| Task | Stack | Worst chain | Left | The deepest |
+|---|---:|---:|---:|---|
+| ui | 57344 | 23576 | 33768 | an MP3 frame (minimp3, 17 KB) under Now Playing |
+| speech (core 1) | 20480 | 7664 | 12816 | Open JTalk reading a number (16 KB measured on the PC: 64-bit, unoptimized) |
+| bench (bring-up, without the OS) | 12288 | 8480 | 3808 | opening the Japanese voice (hts_engine) |
+| console | 6144 | 3592 | 2552 | |
+| nfcl | 4096 | 1176 | 2920 | |
+| tones, power, keys, touch, wheel | 1024-2048 | 224-352 | 736-1704 | |
+
+Found by it: the bring-up's voice test ran on the console's 6 KB stack when the OS was not running, and the
+Japanese voice needs about 9 KB there; it now gets a task of its own for the test (`port/common/bringup.c`).

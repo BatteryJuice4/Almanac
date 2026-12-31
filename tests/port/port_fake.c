@@ -70,6 +70,17 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
     return true;
 }
 
+int port_task_stacks(port_stack_t *out, int max)
+{
+    if (max < 1) {
+        return 0;
+    }
+    snprintf(out[0].name, sizeof(out[0].name), "ui"); /* one made-up task, for the console's test */
+    out[0].stack_bytes = 49152;
+    out[0].free_min = 12000;
+    return 1;
+}
+
 port_lock_t port_lock_new(void)
 {
     pthread_mutex_t *m = malloc(sizeof(*m));

@@ -31,6 +31,8 @@
 #include "xpin.h"
 #include "rp2350.h"
 #include "semphr.h"
+#include <stdio.h>
+
 #include "task.h"
 #include "timers.h"
 
@@ -78,12 +80,15 @@ static struct {
     bool used;
     void (*fn)(void *);
     void *arg;
+    TaskHandle_t handle;   /* (port_task_stacks) */
+    unsigned stack_bytes;
 } s_tasks[TASKS];
 
 static void task_main(void *slot)
 {
     unsigned i = (unsigned)(uintptr_t)slot;
     s_tasks[i].fn(s_tasks[i].arg);
+    s_tasks[i].handle = NULL;
     s_tasks[i].used = false;
     vTaskDelete(NULL);
 }
@@ -109,11 +114,29 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
     bool work = prio == PORT_PRIO_WORK;
     if (xTaskCreateAffinitySet(task_main, name, stack_bytes / sizeof(StackType_t),
                                (void *)(uintptr_t)i, tskIDLE_PRIORITY + (work ? 1 : (UBaseType_t)prio),
-                               work ? CORE1 : CORE0, NULL) != pdPASS) {
+                               work ? CORE1 : CORE0, &s_tasks[i].handle) != pdPASS) {
         s_tasks[i].used = false;
         return false;
     }
+    s_tasks[i].stack_bytes = stack_bytes;
     return true;
+}
+
+int port_task_stacks(port_stack_t *out, int max)
+{
+    int n = 0;
+    for (unsigned i = 0; i < TASKS && n < max; i++) {
+        TaskHandle_t h = s_tasks[i].used ? s_tasks[i].handle : NULL;
+        if (!h) {
+            continue;
+        }
+        snprintf(out[n].name, sizeof(out[n].name), "%s", pcTaskGetName(h));
+        out[n].stack_bytes = s_tasks[i].stack_bytes;
+        /* (in StackType_t words on the RP2350's FreeRTOS, in bytes on ESP-IDF's) */
+        out[n].free_min = (unsigned)uxTaskGetStackHighWaterMark(h) * sizeof(StackType_t);
+        n++;
+    }
+    return n;
 }
 
 port_lock_t port_lock_new(void)

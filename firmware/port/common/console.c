@@ -20,6 +20,25 @@
 #include "pda.h"
 #include "port.h"
 
+/* Each task's stack and the most of it used so far (its high-water mark). Run it after using the
+ * device a while (reading aloud, a Lua app, a sync): a task with little left is where a stack
+ * overflow would come from. tools/stackuse.py gives the worst case the code could reach. */
+static void cmd_stacks(void)
+{
+    port_stack_t st[16];
+    int n = port_task_stacks(st, 16);
+    if (n == 0) {
+        printf("stacks: this port can't tell\n");
+        return;
+    }
+    printf("%-16s %8s %9s %8s\n", "task", "size", "most used", "left");
+    for (int i = 0; i < n; i++) {
+        unsigned used = st[i].stack_bytes > st[i].free_min ? st[i].stack_bytes - st[i].free_min : 0;
+        printf("%-16s %8u %9u %8u%s\n", st[i].name, st[i].stack_bytes, used, st[i].free_min,
+               st[i].free_min < 1024 ? "  LOW" : "");
+    }
+}
+
 static void cmd_help(void)
 {
     printf("commands:\n"
@@ -36,6 +55,8 @@ static void cmd_help(void)
            "  ls [dir]        list a directory (default /flash)\n"
            "  cat <file>      print a file\n"
            "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
+           "  stacks          each task's stack: its size and the most it has used\n"
+           "                  (tools/stackuse.py gives the worst case the code can reach)\n"
            "  bench           os/bench.c's rounds a second: the simulator's device profile\n"
            "                  figure (sim/speed.c, docs/speed.md)\n"
            "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
@@ -263,6 +284,8 @@ static void run_command(char *line)
         cmd_help();
     } else if (!strcmp(argv[0], "status")) {
         cmd_status();
+    } else if (!strcmp(argv[0], "stacks")) {
+        cmd_stacks();
     } else if (!strcmp(argv[0], "bench")) {
         cmd_bench();
     } else if (!strcmp(argv[0], "check")) {

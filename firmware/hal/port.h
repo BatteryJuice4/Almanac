@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 8
+#define HAL_VERSION 9
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif
@@ -68,6 +68,16 @@ typedef enum {
 /* Starts a task; fn returning ends it. False: no memory. */
 bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stack_bytes,
                port_prio_t prio);
+
+/* The stacks of the tasks port_task started (HAL_VERSION 9; the console's `stacks`): up to max of
+ * them into out; returns how many were written. free_min: the fewest bytes the task's stack has had
+ * free since it started (its high-water mark), so stack_bytes - free_min is the most it has used. A
+ * port that can't tell returns 0. */
+typedef struct {
+    char name[16];
+    unsigned stack_bytes, free_min;
+} port_stack_t;
+int port_task_stacks(port_stack_t *out, int max);
 
 /* A lock between tasks. NULL, and before the kernel runs: nothing is locked. */
 typedef void *port_lock_t;

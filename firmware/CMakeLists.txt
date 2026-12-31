@@ -70,6 +70,13 @@ target_compile_definitions(pda PRIVATE ${PDA_SHARED_DEFINITIONS} ${PDA_DEVICE_DE
 target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter
     -Wno-missing-field-initializers)
 
+# -DPDA_STACK_REPORT=ON: gcc's call graph with each function's frame beside every object (.ci),
+# for tools/stackuse.py (each task's worst case against its stack). The firmware is the same.
+option(PDA_STACK_REPORT "Write the call graph for tools/stackuse.py" OFF)
+if(PDA_STACK_REPORT)
+    target_compile_options(pda PRIVATE -fcallgraph-info=su)
+endif()
+
 # The Sharp panel is write-only, so it can't be asked: say when one is connected
 # (drivers/lcd_sharp.c). Off: no display, serial-only test mode, the pins left alone. A
 # device that always has its display says so itself (device.cmake: PDA_DEVICE_LCD_FITTED ON).
