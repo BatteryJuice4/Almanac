@@ -1861,3 +1861,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    dimensions per step (`HTS_PStreamSet_almanac_mlpg_step`, the same numbers), the longest step 38 → 8 ms in the
    simulator; `test_speech_ja` says odd text (emoji, broken UTF-8, other scripts, random bytes) and passes under
    AddressSanitizer and UBSan in float, and measures the longest step. Untested on hardware.
+87. **The Japanese voice from Almanac Desktop** (2026-12-31): Desktop's File ▸ Add Japanese Voice (and
+   `--add-japanese-voice CARD`) downloads Open JTalk's two files, checks them, packs the dictionary and writes the
+   three files to the card's `PDA/voices`, the same bytes as `tools/getvoices.py` (checked with the real downloads);
+   the help says so.

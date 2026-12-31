@@ -287,7 +287,7 @@ const help_page_t help_pages[] = {
      "- Each book opens where you left off.\n"
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
      "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
-     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is copied there from a computer.\n"
+     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Add Japanese Voice).\n"
      "- Settings > Display > Large text makes the text bigger.\n"},
     {"en", "notify",
      "What you missed: alarms, messages, mail and updates from other apps.\n"
@@ -385,8 +385,8 @@ const help_page_t help_pages[] = {
      "  \"Sound\". Up to four are saved; **Sound:** chooses which one to use.\n"
      "- **Voices** are what Reader and Bible use to read aloud. US English comes on the card; tap\n"
      "  another language to download its voice (about 1 MB, over Wi-Fi), or tap one on the card to\n"
-     "  delete it. The Japanese voice is too big to download here (104 MB): copy it from a computer to\n"
-     "  PDA/voices on the SD card. Japanese is read a phrase at a time, so the phrase being read is\n"
+     "  delete it. The Japanese voice is too big to download here (104 MB): add it from a computer\n"
+     "  with Almanac Desktop (File > Add Japanese Voice). Japanese is read a phrase at a time, so the phrase being read is\n"
      "  highlighted rather than each word. **Reading voice** chooses which one reads (**Automatic** follows your language),\n"
      "  **Speed** how fast, and **Listen** plays a sample.\n"
      "- **Speak Aloud...** (on the Voices page) uses that voice without the screen reader: **Say the time** (hold Volume down\n"
@@ -607,7 +607,7 @@ const help_page_t help_pages[] = {
      "- Each book opens where you left off.\n"
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
      "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
-     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is copied there from a computer.\n"
+     "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Add Japanese Voice).\n"
      "- Settings > Display > Large text makes the text bigger.\n"},
     {"en-keys", "notify",
      "What you missed: alarms, messages, mail and updates from other apps.\n"
