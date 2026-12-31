@@ -283,6 +283,33 @@ void hal_wait_for_event(int32_t timeout_ms)
 }
 void hal_signal_event(void) {}
 
+/* no workers in the tests: the OS does background work in its own loop */
+hal_worker_t *hal_worker_start(const char *name, bool (*fn)(void *arg), void *arg,
+                               unsigned stack_bytes)
+{
+    (void)name;
+    (void)fn;
+    (void)arg;
+    (void)stack_bytes;
+    return NULL;
+}
+void hal_worker_wake(hal_worker_t *w)
+{
+    (void)w;
+}
+hal_mutex_t hal_mutex_new(void)
+{
+    return NULL;
+}
+void hal_mutex_lock(hal_mutex_t m)
+{
+    (void)m;
+}
+void hal_mutex_unlock(hal_mutex_t m)
+{
+    (void)m;
+}
+
 uint32_t hal_critical_enter(void)
 {
     return 0;

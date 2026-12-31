@@ -986,6 +986,101 @@ uint32_t hal_random(void)
     return v;
 }
 
+/* ---- Background work: a thread, as core 1 on the device. Not in headless scripts, whose
+ * screenshots must come out the same every time (there the OS's loop does it, as before), unless
+ * PDA_SIM_WORKER=1 asks for it. ---- */
+
+struct hal_worker {
+    bool (*fn)(void *arg);
+    void *arg;
+    pthread_mutex_t mx;
+    pthread_cond_t cv;
+    bool woken;
+};
+
+static bool workers_on(void)
+{
+    const char *e = getenv("PDA_SIM_WORKER");
+    return e ? e[0] == '1' : !(g_sim.headless || !g_front);
+}
+
+static void *worker_main(void *p)
+{
+    struct hal_worker *w = p;
+    for (;;) {
+        pthread_mutex_lock(&w->mx);
+        while (!w->woken) {
+            pthread_cond_wait(&w->cv, &w->mx);
+        }
+        w->woken = false;
+        pthread_mutex_unlock(&w->mx);
+        while (w->fn(w->arg)) {
+        }
+    }
+    return NULL;
+}
+
+hal_worker_t *hal_worker_start(const char *name, bool (*fn)(void *arg), void *arg,
+                               unsigned stack_bytes)
+{
+    (void)name;
+    if (!workers_on()) {
+        return NULL;
+    }
+    struct hal_worker *w = calloc(1, sizeof(*w));
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    /* the device's size, doubled for 64-bit pointers (and the sanitizers' padding) */
+    pthread_attr_setstacksize(&at, stack_bytes * 4 > 65536 ? stack_bytes * 4 : 65536);
+    pthread_t id;
+    w->fn = fn;
+    w->arg = arg;
+    pthread_mutex_init(&w->mx, NULL);
+    pthread_cond_init(&w->cv, NULL);
+    if (pthread_create(&id, &at, worker_main, w)) {
+        pthread_attr_destroy(&at);
+        free(w);
+        return NULL;
+    }
+    pthread_attr_destroy(&at);
+    pthread_detach(id);
+    return w;
+}
+
+void hal_worker_wake(hal_worker_t *w)
+{
+    if (w) {
+        pthread_mutex_lock(&w->mx);
+        w->woken = true;
+        pthread_cond_signal(&w->cv);
+        pthread_mutex_unlock(&w->mx);
+    }
+}
+
+hal_mutex_t hal_mutex_new(void)
+{
+    if (!workers_on()) {
+        return NULL;
+    }
+    pthread_mutex_t *m = malloc(sizeof(*m));
+    pthread_mutex_init(m, NULL);
+    return m;
+}
+
+void hal_mutex_lock(hal_mutex_t m)
+{
+    if (m) {
+        pthread_mutex_lock(m);
+    }
+}
+
+void hal_mutex_unlock(hal_mutex_t m)
+{
+    if (m) {
+        pthread_mutex_unlock(m);
+    }
+}
+
 void hal_signal_event(void)
 {
     /* Ends the front end's wait if an event is posted from another thread. */

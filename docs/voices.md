@@ -61,7 +61,7 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
   `sys.dic`, `unk.dic`, `matrix.bin` and `char.bin`, each at a 4 KB boundary), `ja-JP_m001.htsvoice` and
   `ja-JP_COPYING.txt`. Settings ▸ Voices lists Japanese and says to copy it from a computer; it can be deleted
   there.
-- **The steps**, a piece (a clause, cut at 、。！？ and line ends) at a time, on the main loop like Pico:
+- **The steps**, a piece (a clause, cut at 、。！？, line ends and spaces between Japanese letters) at a time:
   1. Open JTalk's `text2mecab` (full-width letters and digits).
   2. `os/jmorph.c` in MeCab's place: the same lattice and costs, read from the card through a cache of
      96 pages of 2 KB, a character per step. Its words are MeCab's to the letter (`tests/unit/test_jmorph.c`,
@@ -99,6 +99,29 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
   long its steps really are, the card's
   speed for the dictionary's pages, and how it sounds through the speaker. Japanese text the dictionary lacks
   (new names, English words) is read as MeCab would, often letter by letter.
+
+## Made on the other core (2026-12-31)
+
+Every voice's sound (Pico's and Japanese) is made by a **worker** on the processor's other core: `hal_worker_start`
+(`hal.h`, HAL_VERSION 8), on the RP2350 a FreeRTOS task on core 1 beside the radio's (`port_task` with
+`PORT_PRIO_WORK`), in the simulator a thread. The OS's loop only queues text, moves sound from the ring to the
+output and follows the word heard, so the screen never waits for a voice, however long its step (Japanese's
+parameters, a word lookup on a slow card). Two locks (`os/speech.c`'s first comment): `s_eng`, held by the worker
+for each step and by the loop to reset or close the engine, then `s_mx`, held for a moment by either side for
+what both share (the parts, the text, the ring's count, the word marks); the engines run without `s_mx`, on a
+copy of their text, and the news is posted after it is let go.
+
+- **Stack**: 20 KB of SRAM (FreeRTOS's heap grew from 112 to 132 KB): the most used, measured with a painted
+  stack in the simulator's 64-bit build, was 16 KB for Japanese (Open JTalk keeps 1 KB buffers on it) and 8.4 KB
+  for Pico; 32-bit code needs less. `configCHECK_FOR_STACK_OVERFLOW` 2 catches an overflow on the device.
+- **Without a worker** (the simulator's headless scripts, so their pictures come out the same every time; the
+  unit tests; a port that cannot start one) all of it runs in the loop as before, a few ms a tick.
+  `PDA_SIM_WORKER=1` gives headless scripts the worker too (`ui.readaloud`'s pictures then differ: its virtual
+  clock runs ahead of the thread), `PDA_SIM_WORKER=0` takes it from the window.
+- Checked in the simulator with the window's real clock: Reader reading English and Japanese, the word heard
+  following; ThreadSanitizer (`-fsanitize=thread`). **On the board:** that both cores run it (the bring-up's
+  `speech` lines show the time), the stack's real high-water mark (`uxTaskGetStackHighWaterMark`), and that the
+  radio still keeps up beside it.
 
 ## Sources
 - RHVoice licence page: https://github.com/RHVoice/RHVoice/blob/master/doc/en/License.md

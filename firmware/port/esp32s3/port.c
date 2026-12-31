@@ -105,8 +105,10 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
     s_tasks[i].fn = fn;
     s_tasks[i].arg = arg;
     /* ESP-IDF counts stacks in bytes */
+    bool work = prio == PORT_PRIO_WORK; /* background work: on the other core */
     if (xTaskCreatePinnedToCore(task_main, name, stack_bytes, (void *)(uintptr_t)i,
-                                tskIDLE_PRIORITY + (UBaseType_t)prio, NULL, OS_CORE) != pdPASS) {
+                                tskIDLE_PRIORITY + (work ? 1 : (UBaseType_t)prio), NULL,
+                                work ? 1 - OS_CORE : OS_CORE) != pdPASS) {
         s_tasks[i].used = false;
         return false;
     }

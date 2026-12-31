@@ -7,6 +7,14 @@
  * screen stays quick) until the ring is full; the output's room news take it from the ring,
  * three output frames for each sample (straight lines between them), both channels alike.
  *
+ * On a device with two cores (2026-12-31) the sound is made by a worker on the other one
+ * (hal_worker_start: core 1 on the RP2350), so the screen never waits for it, however long a
+ * step: the OS's loop only queues text, takes sound from the ring to the output and follows
+ * the words heard. Two locks: s_eng (held by the worker for each step, and by the loop to
+ * reset or close the engine) before s_mx (what both share: the parts, the text, the ring's
+ * count and the word marks; held only for a moment). The engines are called without s_mx. With
+ * no worker (the simulator's scripts, the tests) all of it runs in the loop as before.
+ *
  * Japanese (2026-12-31) is made by os/speech_ja.c (Open JTalk and hts_engine), also at 16 kHz:
  * the same queue, ring and output; its memory comes in up to three regions (open_ja), and a
  * part's words are told a piece (a clause) at a time rather than word by word.
@@ -49,7 +57,11 @@
 #define BUDGET_MS 8   /* longest a tick makes sound */
 #define STEPS     400 /* or this many of Pico's steps (the simulator's clock may stand still) */
 #define OUT_CHUNK 128 /* output frames written at a time */
-#define AHEAD     (48 * 400) /* at most 400 ms queued at the output */
+#define AHEAD     (48 * 400)                      /* at most 400 ms queued at the output */
+#define WORK_TEXT (SPEECH_PART + 48 + PART_MARKS) /* a part's text, copied for the engine */
+/* the worker's stack (SRAM, port/rp2350/FreeRTOSConfig.h): at most 16 KB used for Japanese (Open
+ * JTalk keeps 1 KB buffers on it), 8.4 KB for Pico, measured in the simulator's 64-bit build */
+#define WORK_STACK (20u * 1024u)
 
 typedef struct {
     uint16_t at, len; /* in text[] */
@@ -79,6 +91,7 @@ typedef struct {
     bool blk_used[3];
     /* text */
     char text[TEXT_MAX];
+    char work[WORK_TEXT]; /* the worker's copy of what it gives the engine (text[] may move) */
     part_t part[PARTS];
     int nparts;  /* queued, not yet heard; part[0] the oldest */
     int synth;   /* the part being put into Pico (index in part[]), -1: none */
@@ -107,6 +120,13 @@ typedef struct {
 } speech_t;
 
 static speech_t *s;
+static hal_worker_t *s_worker;  /* NULL: the sound is made in the OS's loop */
+static hal_mutex_t s_eng, s_mx; /* (NULL without a worker: no locking) */
+static bool s_live;             /* s is open for the worker (under s_eng) */
+static bool s_tried;            /* the worker was asked for */
+
+#define LOCK()   hal_mutex_lock(s_mx)
+#define UNLOCK() hal_mutex_unlock(s_mx)
 
 static void on_mark(const char *name);
 static void stop_sound(void);
@@ -242,6 +262,9 @@ void speech_close(void)
     if (!s) {
         return;
     }
+    hal_mutex_lock(s_eng); /* the worker's step ends first; it touches s no more */
+    s_live = false;
+    hal_mutex_unlock(s_eng);
     out_stop();
     if (s->ja) {
         sja_close();
@@ -587,15 +610,42 @@ static int open_voice(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn
     return SPEECH_OK;
 }
 
+static bool work(void *arg);
+
+/* A voice opened: the worker (started the first time) may make its sound. */
+static int opened(int err)
+{
+    if (err != SPEECH_OK) {
+        return err;
+    }
+    if (!s_tried) {
+        s_tried = true;
+        s_eng = hal_mutex_new();
+        s_mx = hal_mutex_new();
+        if (s_eng && s_mx) {
+            s_worker = hal_worker_start("speech", work, NULL, WORK_STACK);
+        }
+        if (!s_worker) {
+            s_eng = s_mx = NULL; /* (made once: a port's two locks are not given back) */
+        }
+        LOG_I(TAG, s_worker ? "sound made by a worker on the other core"
+                            : "sound made in the OS's loop");
+    }
+    hal_mutex_lock(s_eng);
+    s_live = true;
+    hal_mutex_unlock(s_eng);
+    return SPEECH_OK;
+}
+
 int speech_open_in(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *))
 {
-    return open_voice(tag, alloc_fn, free_fn, false);
+    return opened(open_voice(tag, alloc_fn, free_fn, false));
 }
 
 int speech_open_aside(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn)(void *),
                       void (*listen)(int ev, uint32_t value))
 {
-    int err = open_voice(tag, alloc_fn, free_fn, true);
+    int err = opened(open_voice(tag, alloc_fn, free_fn, true));
     if (err == SPEECH_OK) {
         s->listen = listen;
     }
@@ -626,7 +676,7 @@ void speech_set_speed(int pct)
 
 int speech_queued(void)
 {
-    return s ? s->nparts : 0;
+    return s ? s->nparts : 0; /* (only the loop changes it) */
 }
 
 bool speech_busy(void)
@@ -713,13 +763,30 @@ static int mark_text(char *out, int cap, int at, int wl)
     return snprintf(out, (size_t)cap, "<mark name='%d.%d'/>", at, wl);
 }
 
+static bool say_locked(const char *text, int len, uint32_t tag);
+
 bool speech_say(const char *text, int len, uint32_t tag)
 {
     if (s && s->borrowed && !s_aside_saying) {
         stop_sound(); /* the app speaks: the screen reader stops */
         give_back();
     }
-    if (!s || s->nparts >= PARTS) {
+    if (!s) {
+        return false;
+    }
+    LOCK();
+    bool ok = say_locked(text, len, tag);
+    UNLOCK();
+    if (ok) {
+        hal_worker_wake(s_worker);
+    }
+    return ok;
+}
+
+/* speech_say's queuing, s_mx held. */
+static bool say_locked(const char *text, int len, uint32_t tag)
+{
+    if (s->nparts >= PARTS) {
         return false;
     }
     if (len > SPEECH_PART) {
@@ -882,6 +949,8 @@ static void stop_sound(void)
         return;
     }
     out_stop();
+    hal_mutex_lock(s_eng); /* the worker's step ends first */
+    LOCK();
     if (s->ja) {
         sja_reset();
     } else {
@@ -893,6 +962,8 @@ static void stop_sound(void)
     s->now = -1;
     s->mq_n = 0;
     s->word_on = false;
+    UNLOCK();
+    hal_mutex_unlock(s_eng);
 }
 
 /* ---- Making sound ----------------------------------------------------------------------- */
@@ -903,69 +974,58 @@ static int ring_free(void)
 }
 
 /* Pico's hook: a word's mark came out, before the samples made next. */
+static void add_mark(int at, int len)
+{
+    LOCK(); /* (called from inside the engine, which runs without it) */
+    if (s && s->synth >= 0 && s->mq_n < MARKS) {
+        int k = (s->mq_head + s->mq_n++) % MARKS;
+        s->mq[k].sample = s->made;
+        s->mq[k].tag = s->part[s->synth].tag;
+        s->mq[k].at = (uint16_t)at;
+        s->mq[k].len = (uint16_t)len;
+    }
+    UNLOCK();
+}
+
 static void on_mark(const char *name)
 {
-    if (!s || s->synth < 0 || s->mq_n >= MARKS) {
-        return;
-    }
     int at = 0, len = 0;
-    if (sscanf(name, "%d.%d", &at, &len) != 2) {
-        return;
+    if (s && sscanf(name, "%d.%d", &at, &len) == 2) {
+        add_mark(at, len);
     }
-    int k = (s->mq_head + s->mq_n++) % MARKS;
-    s->mq[k].sample = s->made;
-    s->mq[k].tag = s->part[s->synth].tag;
-    s->mq[k].at = (uint16_t)at;
-    s->mq[k].len = (uint16_t)len;
 }
 
 /* speech_ja's news: a piece of the part (its place in it) is about to be heard, from the
  * sample made next. Japanese has no spaces between words: the piece stands for the word. */
 static void on_ja_piece(int at, int len)
 {
-    if (!s || s->synth < 0 || s->mq_n >= MARKS) {
-        return;
-    }
-    int k = (s->mq_head + s->mq_n++) % MARKS;
-    s->mq[k].sample = s->made;
-    s->mq[k].tag = s->part[s->synth].tag;
-    s->mq[k].at = (uint16_t)at;
-    s->mq[k].len = (uint16_t)len;
+    add_mark(at, len);
 }
 
-/* The part's next part of Japanese; false when the voice broke (out of memory). */
-static bool synthesize_ja(part_t *p)
+/* The part made: on to the next one queued. s_mx held. */
+static void part_done(void)
 {
-    if (!s->flushed) { /* (flushed: given to speech_ja) */
-        sja_set_speed(s->speed);
-        sja_say(s->text + p->at, p->len, on_ja_piece);
-        s->flushed = true;
-    }
-    int16_t buf[128];
-    int cap = ring_free(), got = 0;
-    cap = cap > (int)(sizeof(buf) / sizeof(buf[0])) ? (int)(sizeof(buf) / sizeof(buf[0])) : cap;
-    int r = sja_step(buf, cap, &got);
-    for (int i = 0; i < got; i++) {
+    int next = s->synth + 1;
+    s->synth = next < s->nparts ? next : -1;
+    s->fed = 0;
+    s->flushed = false;
+}
+
+static void add_samples(const int16_t *buf, int n)
+{
+    for (int i = 0; i < n; i++) {
         s->ring[s->made++ % RING] = buf[i];
     }
-    if (r < 0) {
-        s->ja_broken = true;
-        s->synth = -1;
-        return false;
-    }
-    if (r == 0) { /* the part is all made */
-        int next = s->synth + 1;
-        s->synth = next < s->nparts ? next : -1;
-        s->fed = 0;
-        s->flushed = false;
-    }
-    return true;
 }
 
-/* Some of Pico's steps; false when there is nothing to make or no room for it. */
+/* One step of making sound; false when there is nothing to make or no room for it. The engine
+ * runs without s_mx (on the worker, with s_eng held, or in the loop): what it reads is copied
+ * into s->work first, and what it made is put in place after. */
 static bool synthesize(void)
 {
+    LOCK();
     if (s->synth < 0 || ring_free() < 256) {
+        UNLOCK();
         return false;
     }
     part_t *p = &s->part[s->synth];
@@ -973,42 +1033,84 @@ static bool synthesize(void)
         p->made = true;
         p->start = s->made;
     }
-    if (s->ja) {
-        return synthesize_ja(p);
+    int cap = ring_free(), nin = 0, len = p->len, fed = s->fed;
+    bool flushed = s->flushed, ja = s->ja;
+    if (ja ? !flushed : fed < len) {
+        nin = ja ? len : len - fed;
+        memcpy(s->work, s->text + p->at + (ja ? 0 : fed), (size_t)nin);
     }
-    if (s->fed < p->len) {
-        pico_Int16 took = 0;
-        if (pico_putTextUtf8(s->eng, (const pico_Char *)s->text + p->at + s->fed,
-                             (pico_Int16)(p->len - s->fed), &took) != PICO_OK) {
-            took = (pico_Int16)(p->len - s->fed); /* skip it */
-        }
-        s->fed += took;
+    if (ja) {
+        s->flushed = true; /* (flushed: given to speech_ja) */
     }
-    if (s->fed >= p->len && !s->flushed) {
-        pico_Int16 took = 0;
-        const pico_Char end = 0; /* a NUL: say all of it now */
-        pico_putTextUtf8(s->eng, &end, 1, &took);
-        s->flushed = took == 1;
-    }
+    UNLOCK();
     int16_t buf[128];
+    cap = cap > 128 ? 128 : cap;
+    if (ja) {
+        if (nin) {
+            sja_set_speed(s->speed);
+            sja_say(s->work, nin, on_ja_piece);
+        }
+        int got = 0;
+        int r = sja_step(buf, cap, &got);
+        LOCK();
+        add_samples(buf, got);
+        if (r < 0) {
+            s->ja_broken = true;
+            s->synth = -1;
+        } else if (r == 0) { /* the part is all made */
+            part_done();
+        }
+        UNLOCK();
+        return r >= 0;
+    }
+    pico_Int16 took = 0;
+    if (nin &&
+        pico_putTextUtf8(s->eng, (const pico_Char *)s->work, (pico_Int16)nin, &took) != PICO_OK) {
+        took = (pico_Int16)nin; /* skip it */
+    }
+    fed += took;
+    bool now_flushed = false;
+    if (fed >= len && !flushed) {
+        pico_Int16 t = 0;
+        const pico_Char end = 0; /* a NUL: say all of it now */
+        pico_putTextUtf8(s->eng, &end, 1, &t);
+        now_flushed = t == 1;
+    }
     pico_Int16 got = 0, type = 0;
     int st = pico_getData(s->eng, buf, sizeof(buf), &got, &type);
-    for (int i = 0; i < got / 2; i++) {
-        s->ring[s->made++ % RING] = buf[i];
+    if (st != PICO_STEP_BUSY && st != PICO_STEP_IDLE) {
+        LOG_W(TAG, "Pico error %d", st);
+        pico_resetEngine(s->eng, PICO_RESET_FULL);
     }
-    if (st != PICO_STEP_BUSY) {
-        if (st != PICO_STEP_IDLE) {
-            LOG_W(TAG, "Pico error %d", st);
-            pico_resetEngine(s->eng, PICO_RESET_FULL);
-        }
-        if (s->flushed || st != PICO_STEP_IDLE) { /* the part is all made */
-            int next = s->synth + 1;
-            s->synth = next < s->nparts ? next : -1;
-            s->fed = 0;
-            s->flushed = false;
-        }
+    LOCK();
+    s->fed = fed;
+    s->flushed = flushed || now_flushed;
+    add_samples(buf, got / 2);
+    if (st != PICO_STEP_BUSY && (s->flushed || st != PICO_STEP_IDLE)) {
+        part_done(); /* the part is all made */
     }
+    UNLOCK();
     return true;
+}
+
+/* The worker: a step at a time while there is sound to make and room for it. */
+static bool work(void *arg)
+{
+    (void)arg;
+    hal_mutex_lock(s_eng);
+    bool live = s_live, more = false;
+    if (live) {
+        LOCK();
+        bool broken = s->ja_broken;
+        UNLOCK();
+        more = !broken && synthesize();
+    }
+    hal_mutex_unlock(s_eng);
+    if (live && !more) { /* the ring full, the parts made, or broken: the loop plays or ends (it also
+                          * looks every 20 ms while the output has not started) */
+        hal_signal_event();
+    }
+    return more;
 }
 
 static void post(int ev, uint32_t value)
@@ -1030,8 +1132,23 @@ static uint32_t heard(void)
     return s->out_base + aout_played() / 3;
 }
 
-/* Which part is heard now: says so when it changes, drops the parts heard. */
-static void follow(void)
+/* News found under s_mx, posted once it is let go (a listener may speak, or stop). */
+typedef struct {
+    int n;
+    int ev[4];
+    uint32_t value[4];
+} news_t;
+
+static void news(news_t *nw, int ev, uint32_t value)
+{
+    if (nw->n < 4) {
+        nw->ev[nw->n] = ev;
+        nw->value[nw->n++] = value;
+    }
+}
+
+/* Which part is heard now: says so when it changes, drops the parts heard. s_mx held. */
+static void follow(news_t *nw)
 {
     if (!s->out_on) {
         return;
@@ -1047,7 +1164,7 @@ static void follow(void)
     }
     if (s->nparts && s->part[0].made && s->part[0].start <= h && s->now < 0) {
         s->now = 0;
-        post(SPEECH_EV_NOW, s->part[0].tag);
+        news(nw, SPEECH_EV_NOW, s->part[0].tag);
     }
     /* the word heard now */
     bool moved = false;
@@ -1060,7 +1177,7 @@ static void follow(void)
         s->mq_n--;
     }
     if (moved && s->words) {
-        post(SPEECH_EV_WORD, s->word_tag);
+        news(nw, SPEECH_EV_WORD, s->word_tag);
     }
 }
 
@@ -1069,9 +1186,12 @@ static void pump(void)
     if (!s) {
         return;
     }
+    news_t nw = {0};
+    LOCK();
     if (!s->out_on && s->made > s->used) {
         media_other_sound(); /* music pauses */
         if (!aout_start()) {
+            UNLOCK();
             LOG_W(TAG, "no output");
             speech_stop();
             post(SPEECH_EV_STOPPED, 0);
@@ -1085,9 +1205,11 @@ static void pump(void)
         s->prev = s->ring[s->used % RING];
     }
     if (!s->out_on) {
+        UNLOCK();
         return;
     }
     int16_t lr[OUT_CHUNK * 2];
+    uint32_t used0 = s->used;
     for (;;) {
         int room = aout_room();
         if (room < OUT_CHUNK || s->sent - aout_played() >= AHEAD || s->made - s->used < OUT_CHUNK / 3) {
@@ -1105,26 +1227,45 @@ static void pump(void)
         }
         s->sent += (uint32_t)aout_write(lr, n);
     }
-    follow();
+    follow(&nw);
     /* everything said: let the output go once the last of it is heard */
     if (s->synth < 0 && s->used >= s->made && heard() >= s->made) {
         out_stop();
         s->nparts = 0;
         s->now = -1;
         s->word_on = false;
-        post(SPEECH_EV_DONE, 0);
+        news(&nw, SPEECH_EV_DONE, 0);
+    }
+    bool room = s->used != used0 && s->synth >= 0;
+    UNLOCK();
+    if (room) {
+        hal_worker_wake(s_worker); /* room in the ring: more can be made */
+    }
+    for (int i = 0; i < nw.n && s; i++) {
+        post(nw.ev[i], nw.value[i]);
     }
 }
 
 void speech_tick(void)
 {
-    if (!s || (s->synth < 0 && !s->out_on && s->made == s->used)) {
+    if (!s) {
         return;
     }
-    uint64_t t0 = hal_time_ms();
-    for (int i = 0; i < STEPS && hal_time_ms() - t0 < BUDGET_MS && synthesize(); i++) {
+    LOCK();
+    bool idle = s->synth < 0 && !s->out_on && s->made == s->used;
+    UNLOCK();
+    if (idle) {
+        return;
     }
-    if (s->ja_broken) { /* out of memory while making Japanese: the voice is let go */
+    if (!s_worker) { /* made here, a little a tick */
+        uint64_t t0 = hal_time_ms();
+        for (int i = 0; i < STEPS && hal_time_ms() - t0 < BUDGET_MS && synthesize(); i++) {
+        }
+    }
+    LOCK();
+    bool broken = s->ja_broken;
+    UNLOCK();
+    if (broken) { /* out of memory while making Japanese: the voice is let go */
         LOG_W(TAG, "Japanese ran out of memory: closed");
         out_stop();
         post(SPEECH_EV_STOPPED, 0);
@@ -1139,10 +1280,17 @@ int32_t speech_wait_ms(void)
     if (!s) {
         return -1;
     }
-    if (s->synth >= 0 && ring_free() >= 256) {
-        return 0; /* more to make, and room for it */
+    LOCK();
+    int32_t ms;
+    if (!s_worker && s->synth >= 0 && ring_free() >= 256) {
+        ms = 0; /* more to make, and room for it */
+    } else if (s_worker && s->synth >= 0 && !s->out_on) {
+        ms = 20; /* the worker is making the first of it (it says when) */
+    } else {
+        ms = s->out_on || s->made > s->used ? 20 : -1; /* the parts heard, the end */
     }
-    return s->out_on || s->made > s->used ? 20 : -1; /* the parts heard, the end */
+    UNLOCK();
+    return ms;
 }
 
 void speech_output_room(void)

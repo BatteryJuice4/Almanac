@@ -217,7 +217,7 @@ int main(int argc, char **argv)
      * skipped, never a crash (run under AddressSanitizer too) */
     static const char *const k_odd[] = {
         "今日は😀です。🇯🇵",
-        "\xff\xfe\x80abc\xc3",
+        "\xff\xfe\x80" "abc\xc3",
         "日本\xe8",
         "\xe3\x81",
         "。。。、、！？",

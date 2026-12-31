@@ -1865,3 +1865,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `--add-japanese-voice CARD`) downloads Open JTalk's two files, checks them, packs the dictionary and writes the
    three files to the card's `PDA/voices`, the same bytes as `tools/getvoices.py` (checked with the real downloads);
    the help says so.
+88. **Read aloud made on the other core** (2026-12-31, plan item 1; `docs/voices.md` "Made on the other core"):
+   `hal_worker_start` / `hal_worker_wake` / `hal_mutex_*` (`hal.h`, HAL_VERSION 8; `port_task`'s `PORT_PRIO_WORK`
+   puts it on core 1 of the RP2350, the other core of the ESP32-S3; a thread in the simulator with a window); Pico's
+   and Japanese sound made there, the OS's loop only queuing text, playing and following the words, under two
+   locks; headless scripts and the unit tests keep it in the loop. Stack 20 KB (16 KB measured for Japanese),
+   FreeRTOS's heap 112 → 132 KB, about 35 KB of SRAM left. Untested on hardware.

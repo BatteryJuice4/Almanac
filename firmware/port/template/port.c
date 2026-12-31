@@ -88,7 +88,8 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
     (void)stack_bytes;
     (void)prio;
     return false; /* TODO: xTaskCreate. A task whose fn returns must end itself. On a chip
-                   * with two cores: all on the first one, so interrupts stay there too. */
+                   * with two cores: all on the first one, so interrupts stay there too, but
+                   * PORT_PRIO_WORK on the second (at a low priority). */
 }
 
 port_lock_t port_lock_new(void)

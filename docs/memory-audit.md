@@ -48,6 +48,10 @@ macro, hand-off and media areas and the PDA Link buffers. The 16 MB build adds 7
 5. A rule for new features: borrow the app heap while the feature's app runs, rather than adding an area.
 
 ## SRAM: about 63 KB free
+
+**2026-12-31:** about 35 KB free now (`__end__` 0x20077560): FreeRTOS's heap grew by 20 KB for the speech worker's
+stack on core 1 (`docs/voices.md` "Made on the other core").
+
 `__end__` = 0x20070358: **449 KB of the 512 KB below the stacks** (`__HeapLimit` 0x20080000), so **63 KB free**
 (the 220 KB of 2026-11-24 was before FreeRTOS's heap and the radios). The largest: FreeRTOS's heap
 (`ucHeap`, 112 KB, the tasks' stacks), the framebuffer (`s_fb`, 47 KB), lwIP's pools (17 KB), and then many

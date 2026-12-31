@@ -201,6 +201,73 @@ void hal_signal_event(void)
     }
 }
 
+/* ---- Background work (hal.h): a task on port_task's PORT_PRIO_WORK (core 1 on the RP2350) ---- */
+
+#define WORKERS 2
+
+struct hal_worker {
+    bool (*fn)(void *arg);
+    void *arg;
+    port_sem_t wake;
+};
+
+static struct hal_worker s_workers[WORKERS];
+static int s_nworkers;
+
+static void worker_task(void *p)
+{
+    struct hal_worker *w = p;
+    for (;;) {
+        port_sem_take(w->wake, PORT_FOREVER); /* asleep until there is work */
+        while (w->fn(w->arg)) {
+        }
+    }
+}
+
+hal_worker_t *hal_worker_start(const char *name, bool (*fn)(void *arg), void *arg,
+                               unsigned stack_bytes)
+{
+    if (s_nworkers >= WORKERS) {
+        return NULL;
+    }
+    struct hal_worker *w = &s_workers[s_nworkers];
+    w->fn = fn;
+    w->arg = arg;
+    w->wake = port_sem_new();
+    if (!w->wake || !port_task(name, worker_task, w, stack_bytes, PORT_PRIO_WORK)) {
+        LOG_W("hal", "no worker for %s: done in the OS's loop", name);
+        return NULL; /* (the semaphore is kept: there are only two) */
+    }
+    s_nworkers++;
+    return w;
+}
+
+void hal_worker_wake(hal_worker_t *w)
+{
+    if (w) {
+        port_sem_give(w->wake);
+    }
+}
+
+hal_mutex_t hal_mutex_new(void)
+{
+    return port_lock_new();
+}
+
+void hal_mutex_lock(hal_mutex_t m)
+{
+    if (m) {
+        port_lock(m);
+    }
+}
+
+void hal_mutex_unlock(hal_mutex_t m)
+{
+    if (m) {
+        port_unlock(m);
+    }
+}
+
 uint32_t hal_critical_enter(void)
 {
     return port_critical_enter();

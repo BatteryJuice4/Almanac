@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 7
+#define HAL_VERSION 8
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif
@@ -58,6 +58,8 @@ void port_spin_us(unsigned us);
 /* ---- Tasks, locks and signals ---------------------------------------------------------- */
 
 typedef enum {
+    PORT_PRIO_WORK = 0,   /* long work in the background (hal_worker_start: speech): below the OS,
+                           * on the core it does not use where there are two (HAL_VERSION 8) */
     PORT_PRIO_LOW = 1,    /* the console */
     PORT_PRIO_NORMAL = 2, /* the OS, slow readings */
     PORT_PRIO_HIGH = 3,   /* pen, buttons, NFC: short work that can't wait */

@@ -1002,6 +1002,26 @@ void hal_wait_for_event(int32_t timeout_ms);
 /* Wake whoever is blocked in hal_wait_for_event(). Safe to call from interrupts. */
 void hal_signal_event(void);
 
+/* ---- Background work (HAL_VERSION 8, 2026-12-31) ---------------------------------------- */
+
+/*
+ * Long work the screen must not wait for (text read aloud: os/speech.c). fn(arg) is called again
+ * and again, in a task of its own on the processor's other core where it has one (core 1 on the
+ * RP2350), below the OS's priority, while it returns true; once it returns false the task sleeps
+ * until hal_worker_wake(). NULL: no worker here (the simulator's scripts, the unit tests), and
+ * the caller does the work in its own loop as before.
+ */
+typedef struct hal_worker hal_worker_t;
+hal_worker_t *hal_worker_start(const char *name, bool (*fn)(void *arg), void *arg, unsigned stack_bytes);
+void hal_worker_wake(hal_worker_t *w);
+
+/* A lock for what a worker and the OS share. NULL where there are no workers: locking it then
+ * does nothing. Not recursive. */
+typedef void *hal_mutex_t;
+hal_mutex_t hal_mutex_new(void);
+void hal_mutex_lock(hal_mutex_t m);
+void hal_mutex_unlock(hal_mutex_t m);
+
 /*
  * Turning off (the OS's auto-off and power button, os.h). The OS has stopped the app,
  * saved and blanked the screen. The board powers down until a wake source: a tap, a

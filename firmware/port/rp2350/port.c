@@ -35,6 +35,7 @@
 #include "timers.h"
 
 #define CORE0 (1u << 0)
+#define CORE1 (1u << 1)
 
 static spin_lock_t *s_spin;
 
@@ -104,9 +105,11 @@ bool port_task(const char *name, void (*fn)(void *arg), void *arg, unsigned stac
     }
     s_tasks[i].fn = fn;
     s_tasks[i].arg = arg;
+    /* background work on core 1, with the radio's tasks, at their priority (CLAUDE.md §4) */
+    bool work = prio == PORT_PRIO_WORK;
     if (xTaskCreateAffinitySet(task_main, name, stack_bytes / sizeof(StackType_t),
-                               (void *)(uintptr_t)i, tskIDLE_PRIORITY + (UBaseType_t)prio, CORE0,
-                               NULL) != pdPASS) {
+                               (void *)(uintptr_t)i, tskIDLE_PRIORITY + (work ? 1 : (UBaseType_t)prio),
+                               work ? CORE1 : CORE0, NULL) != pdPASS) {
         s_tasks[i].used = false;
         return false;
     }
