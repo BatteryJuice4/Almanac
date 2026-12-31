@@ -409,6 +409,15 @@ static bool next_piece(int *a, int *b)
     int i = s->at, last_space = -1, wide = 0;
     bool full = false;
     while (i < s->len) {
+        if (i > s->at && (unsigned char)s->text[i] <= ' ' && (unsigned char)s->text[i - 1] >= 0x80) {
+            int j = i;
+            while (j < s->len && (unsigned char)s->text[j] <= ' ') {
+                j++;
+            }
+            if (j < s->len && (unsigned char)s->text[j] >= 0x80) {
+                break; /* a space between Japanese letters (a line break made one): a phrase ends */
+            }
+        }
         int n = char_len((unsigned char)s->text[i]);
         int w = n == 1 ? 3 : n; /* text2mecab makes ASCII full width */
         if (wide + w > PIECE_MAX) {
