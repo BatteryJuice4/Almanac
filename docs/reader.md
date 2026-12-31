@@ -28,8 +28,11 @@ an EPUB's own title once it has been opened.
 (`ui_text_hold_menu`), and on a Japanese word with a kanji (the character held or the one before it)
 **Show Reading...**: the word shown selected, its reading in hiragana and, for an inflected word,
 its dictionary form (磨い → 磨く (みがく)). `os/jreading.c` cuts the sentence around it with the
-Japanese voice's dictionary on the card (`os/jmorph.c`, opened in the app's memory for the look-up),
-so the voice must be on the card; without it the message says how to add it (Almanac Desktop's File ▸
+Japanese voice's dictionary on the card (`os/jmorph.c`), so the voice must be on the card. From the
+first reading the dictionary **stays open** with a bigger cache (up to 768 KB, leaving the app 640 KB)
+until the book closes, Read Aloud starts (the voice needs the memory) or Reader stops: measured on the
+PC, a new sentence then reads 77-170 pages of 2 KB from the card instead of 165-240, and one looked at
+before 15-60 instead of about 170 (`os/jreading.h` `jr_open`); without it the message says how to add it (Almanac Desktop's File ▸
 Voices on Card). Not above the text as furigana: the smallest Japanese font is 10 dots against the
 text's 12, so readings would not fit between the lines. Not with keys alone yet (no hold there).
 

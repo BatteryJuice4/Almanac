@@ -23,7 +23,6 @@
 #define RESULTS     64    /* dictionary words starting at one place */
 #define CATS        32    /* character categories */
 #define WAYS        4     /* the cache: sets of WAYS pages */
-#define SETS        (JM_PAGES / WAYS)
 #define NONE        0xFFFFu
 #define MAX_GROUP   24 /* MeCab's DEFAULT_MAX_GROUPING_SIZE */
 #define FEATURE_MAX 512
@@ -59,11 +58,12 @@ struct jm {
         uint16_t n;
     } unk_tok[CATS];
     uint32_t space; /* the space character's category bits (MeCab's space_) */
-    /* the cache */
-    uint32_t tag[JM_PAGES]; /* page number + 1, 0: empty */
-    uint32_t age[JM_PAGES], clock;
+    /* the cache: npages pages after the struct (jm_open_cache) */
+    uint32_t npages, sets;
+    uint32_t *tag; /* page number + 1, 0: empty */
+    uint32_t *age, clock;
     uint32_t reads, hits;
-    uint8_t page[JM_PAGES][JM_PAGE];
+    uint8_t (*page)[JM_PAGE];
     /* the sentence */
     char text[JM_TEXT_MAX + 8];
     int len, pos;
@@ -77,9 +77,28 @@ struct jm {
     char out[OUT_MAX];
 };
 
+#define JM_ALIGN8(n) (((n) + 7u) & ~(size_t)7u)
+
+size_t jm_need_cache(uint32_t pages)
+{
+    pages = pages < WAYS ? WAYS : pages - pages % WAYS;
+    return JM_ALIGN8(sizeof(jm_t)) + JM_ALIGN8(8u * pages) + (size_t)pages * JM_PAGE;
+}
+
 size_t jm_need(void)
 {
-    return sizeof(jm_t);
+    return jm_need_cache(JM_PAGES);
+}
+
+uint32_t jm_pages_for(size_t size)
+{
+    size_t fixed = JM_ALIGN8(sizeof(jm_t));
+    uint32_t pages = size > fixed ? (uint32_t)((size - fixed) / (JM_PAGE + 8u)) : 0;
+    pages -= pages % WAYS;
+    while (pages >= WAYS && jm_need_cache(pages) > size) {
+        pages -= WAYS;
+    }
+    return pages;
 }
 
 /* ---- The cache ------------------------------------------------------------------------- */
@@ -91,7 +110,7 @@ static bool get(jm_t *m, uint32_t at, void *out, uint32_t n)
     while (n) {
         uint32_t pg = at / JM_PAGE, off = at % JM_PAGE;
         uint32_t take = JM_PAGE - off < n ? JM_PAGE - off : n;
-        int set = (int)(pg % SETS), slot = -1, oldest = set * WAYS;
+        int set = (int)(pg % m->sets), slot = -1, oldest = set * WAYS;
         for (int w = set * WAYS; w < set * WAYS + WAYS; w++) {
             if (m->tag[w] == pg + 1) {
                 slot = w;
@@ -477,8 +496,20 @@ static bool read_dic(jm_t *m, int part, dic_t *d)
 
 int jm_open(jm_t **out, void *mem, const char *path)
 {
+    return jm_open_cache(out, mem, JM_PAGES, path);
+}
+
+int jm_open_cache(jm_t **out, void *mem, uint32_t pages, const char *path)
+{
     jm_t *m = mem;
+    pages = pages < WAYS ? WAYS : pages - pages % WAYS;
     memset(m, 0, sizeof(*m));
+    m->npages = pages;
+    m->sets = pages / WAYS;
+    m->tag = (uint32_t *)(void *)((uint8_t *)mem + JM_ALIGN8(sizeof(jm_t)));
+    m->age = m->tag + pages;
+    m->page = (uint8_t (*)[JM_PAGE])(void *)((uint8_t *)m->tag + JM_ALIGN8(8u * pages));
+    memset(m->tag, 0, 8u * pages);
     m->fd = hal_fs_open(path, HAL_FS_READ);
     if (m->fd < 0) {
         return JM_NO_FILE;

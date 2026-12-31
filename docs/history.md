@@ -1899,3 +1899,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    text it is asked for: 493 KB less flash, lookups as fast as before; the one unpack is 0.5-0.6 ms on the PC (about
    16 ms estimated on the RP2350), never for English or a background wake that draws nothing. The help pages (50 KB,
    English) stay as they are. Untested on hardware.
+95. **Readings kept open** (2026-12-31, plan item 5): Reader keeps the Japanese dictionary open from the first Show
+   Reading until the book closes, Read Aloud starts or Reader stops (`jr_open`, `jr_close`; `jr_lookup` takes the
+   kept one or NULL), with a cache of up to 384 pages (`jm_open_cache`: the cache's size is now chosen when opened;
+   speech keeps 96). Measured: keeping it open with the old cache saved only about a tenth of the card reads (one
+   sentence touches more pages than it held: half of them the connection costs); with 768 KB a new sentence reads
+   about half as many, one seen before a tenth. Show Reading no longer leaves its result in the app heap.
+   `docs/reader.md`. Untested on hardware.

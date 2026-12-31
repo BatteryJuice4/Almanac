@@ -14,8 +14,14 @@
 #include "os/os.h"
 #include "os/speech.h"
 
-#define TAG  "jreading"
-#define SIDE 180 /* bytes looked at either side of the word */
+#define TAG    "jreading"
+#define SIDE   180 /* bytes looked at either side of the word */
+#define JR_DIC SPEECH_DIR "/ja-JP_dic.bin"
+/* A kept dictionary's cache: 384 pages (768 KB) read the card about half as often for a new
+ * sentence as jm_open's 96, and hardly at all for one looked at before (measured 2026-12-31:
+ * 100-170 pages read a sentence, 15 again); JR_LEAVE stays free for the app. */
+#define JR_KEEP_PAGES 384u
+#define JR_LEAVE      (640u * 1024u) /* (Reader: a book's conversion takes 480 KB) */
 
 /* The code point at t[0..n), its bytes in *len. */
 static unsigned cp_at(const char *t, int n, int *len)
@@ -141,7 +147,11 @@ static void to_hiragana(char *s)
     }
 }
 
-int jr_lookup(const char *text, int n, int at, jr_word_t *out)
+struct jr {
+    jm_t *m;
+};
+
+int jr_lookup(jr_t *j, const char *text, int n, int at, jr_word_t *out)
 {
     memset(out, 0, sizeof(*out));
     if (!jr_is_japanese(text, n, at)) {
@@ -169,17 +179,19 @@ int jr_lookup(const char *text, int n, int at, jr_word_t *out)
         }
     }
     size_t mark = os_app_heap_mark();
-    void *mem = os_app_alloc_raw(jm_need());
-    if (!mem) {
-        return JR_NO_MEMORY;
+    jm_t *m = j ? j->m : NULL;
+    if (!m) { /* opened for this look-up only */
+        void *mem = os_app_alloc_raw(jm_need());
+        if (!mem) {
+            return JR_NO_MEMORY;
+        }
+        int r = jm_open(&m, mem, JR_DIC);
+        if (r != JM_OK) {
+            os_app_heap_release(mark);
+            return r == JM_NO_FILE ? JR_NO_DIC : JR_NONE;
+        }
     }
-    jm_t *m = NULL;
-    int r = jm_open(&m, mem, SPEECH_DIR "/ja-JP_dic.bin");
-    if (r != JM_OK) {
-        os_app_heap_release(mark);
-        return r == JM_NO_FILE ? JR_NO_DIC : JR_NONE;
-    }
-    r = JR_NONE;
+    int r = JR_NONE;
     if (jm_begin(m, text + a, b - a) == JM_OK) {
         int st;
         for (int k = 0; k < 100000 && (st = jm_step(m)) == 1; k++) {
@@ -228,7 +240,47 @@ int jr_lookup(const char *text, int n, int at, jr_word_t *out)
             pos += sl;
         }
     }
-    jm_close(m);
-    os_app_heap_release(mark);
+    if (!j) {
+        jm_close(m);
+        os_app_heap_release(mark);
+    }
     return r;
+}
+
+/* ---- A dictionary kept open ---------------------------------------------------------- */
+
+size_t jr_size(size_t avail)
+{
+    size_t head = (sizeof(struct jr) + 7u) & ~(size_t)7u;
+    if (avail < head + JR_LEAVE + jm_need()) {
+        return 0;
+    }
+    uint32_t pages = jm_pages_for(avail - head - JR_LEAVE);
+    pages = pages > JR_KEEP_PAGES ? JR_KEEP_PAGES : pages;
+    return head + jm_need_cache(pages);
+}
+
+int jr_open(jr_t **out, void *mem, size_t size)
+{
+    *out = NULL;
+    size_t head = (sizeof(struct jr) + 7u) & ~(size_t)7u;
+    if (!mem || size < head + jm_need()) {
+        return JR_NO_MEMORY;
+    }
+    jr_t *j = mem;
+    int r = jm_open_cache(&j->m, (uint8_t *)mem + head, jm_pages_for(size - head), JR_DIC);
+    if (r != JM_OK) {
+        j->m = NULL;
+        return r == JM_NO_FILE ? JR_NO_DIC : JR_NONE;
+    }
+    *out = j;
+    return JR_OK;
+}
+
+void jr_close(jr_t *j)
+{
+    if (j && j->m) {
+        jm_close(j->m);
+        j->m = NULL;
+    }
 }

@@ -5,6 +5,7 @@
  * Needs the 107 MB dictionary, which is not in the repository: PDA_JA_DIC names a ja-JP_dic.bin
  * made by tools/getvoices.py; without it only the parts that need no dictionary are tested. */
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -23,13 +24,39 @@
         CHECK(strcmp((a), (b)) == 0);                                                              \
     } while (0)
 
+static jr_t *s_jr; /* NULL: opened for each look-up */
+
 /* The word holding the first byte of `word` in `text`. */
 static int look(const char *text, const char *word, jr_word_t *w)
 {
     const char *p = strstr(text, word);
     CHECK(p != NULL);
-    return jr_lookup(text, (int)strlen(text), p ? (int)(p - text) + 1 : 0,
+    return jr_lookup(s_jr, text, (int)strlen(text), p ? (int)(p - text) + 1 : 0,
                      w); /* (inside the character) */
+}
+
+static void words(const char *k_text)
+{
+    jr_word_t w;
+    CHECK_EQ(look(k_text, "階段", &w), JR_OK);
+    CHECK_STR(w.surface, "階段");
+    CHECK_STR(w.reading, "かいだん");
+    CHECK_STR(w.base, "");
+    CHECK_EQ(w.len, (int)strlen("階段"));
+    CHECK_EQ(w.at, (int)(strstr(k_text, "階段") - k_text));
+
+    CHECK_EQ(look(k_text, "磨い", &w), JR_OK); /* a verb's form: its dictionary form too */
+    CHECK_STR(w.surface, "磨い");
+    CHECK_STR(w.reading, "みがい");
+    CHECK_STR(w.base, "磨く");
+    CHECK_STR(w.base_reading, "みがく");
+
+    CHECK_EQ(look(k_text, "レンズ", &w), JR_OK); /* katakana: nothing to add */
+    CHECK_STR(w.surface, "レンズ");
+    CHECK_STR(w.reading, "");
+
+    CHECK_EQ(look(k_text, "灯台", &w), JR_OK);
+    CHECK(w.reading[0] != '\0');
 }
 
 int main(int argc, char **argv)
@@ -58,6 +85,12 @@ int main(int argc, char **argv)
     CHECK(!jr_near_kanji(k_text, n, (int)(strstr(k_text, "レンズ") - k_text) + 3));
     CHECK(!jr_near_kanji(k_text, n, (int)(strstr(k_text, "Hello") - k_text)));
     CHECK_EQ(look(k_text, "階段", &w), JR_NO_DIC);
+    static uint64_t s_mem[(2u * 1024u * 1024u) / 8u];
+    size_t size = jr_size(sizeof(s_mem));
+    CHECK(size > 0 && size <= sizeof(s_mem));
+    CHECK_EQ(jr_size(64u * 1024u), 0u); /* too little */
+    CHECK_EQ(jr_open(&s_jr, s_mem, size), JR_NO_DIC);
+    CHECK(s_jr == NULL);
 
     const char *dic = getenv("PDA_JA_DIC");
     if (!dic || !*dic) {
@@ -68,25 +101,14 @@ int main(int argc, char **argv)
     snprintf(path, sizeof(path), "%s/PDA/voices/ja-JP_dic.bin", dir);
     CHECK_EQ(symlink(dic, path), 0);
 
-    CHECK_EQ(look(k_text, "階段", &w), JR_OK);
-    CHECK_STR(w.surface, "階段");
-    CHECK_STR(w.reading, "かいだん");
-    CHECK_STR(w.base, "");
-    CHECK_EQ(w.len, (int)strlen("階段"));
-    CHECK_EQ(w.at, (int)(strstr(k_text, "階段") - k_text));
-
-    CHECK_EQ(look(k_text, "磨い", &w), JR_OK); /* a verb's form: its dictionary form too */
-    CHECK_STR(w.surface, "磨い");
-    CHECK_STR(w.reading, "みがい");
-    CHECK_STR(w.base, "磨く");
-    CHECK_STR(w.base_reading, "みがく");
-
-    CHECK_EQ(look(k_text, "レンズ", &w), JR_OK); /* katakana: nothing to add */
-    CHECK_STR(w.surface, "レンズ");
-    CHECK_STR(w.reading, "");
-
-    CHECK_EQ(look(k_text, "灯台", &w), JR_OK);
-    CHECK(w.reading[0] != '\0');
+    words(k_text);                                /* opened for each */
+    CHECK_EQ(jr_open(&s_jr, s_mem, size), JR_OK); /* kept open: the same answers */
+    CHECK(s_jr != NULL);
+    words(k_text);
+    words(k_text);
+    CHECK_EQ(look(k_text, "Hello", &w), JR_NONE);
+    jr_close(s_jr);
+    s_jr = NULL;
 
     unlink(path);
     TEST_MAIN_END();

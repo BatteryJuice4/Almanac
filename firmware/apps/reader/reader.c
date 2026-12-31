@@ -170,6 +170,8 @@ typedef struct {
     char said[SPEECH_PART + 8]; /* a part as read from the book */
     uint32_t hl_at;    /* the word heard: its place in the book */
     uint16_t hl_len;   /* and length (0: none) */
+    jr_t *jr;          /* the Japanese dictionary kept open (keep_dic) */
+    size_t jr_mark;    /* the app heap before it */
 } rd_t;
 
 static rd_t *s;
@@ -526,12 +528,15 @@ static void speak_stop(void)
     }
 }
 
+static void drop_dic(void);
+
 static void speak_start(void)
 {
     const char *voice = readtext_voice();
     int err = voice ? SPEECH_OK : SPEECH_NO_VOICE;
     if (voice && (!speech_is_open() || speech_is_aside())) {
         show_busy("Loading voice...");
+        drop_dic(); /* its memory for the voice (keep_dic) */
         err = speech_open(voice);
         ui_form_draw(&s_read_form);
     }
@@ -705,22 +710,56 @@ static int page_byte_at(int x, int y)
     return -1;
 }
 
+/* The Japanese dictionary, kept open from the first reading asked for until the book closes,
+ * Read Aloud starts or Reader stops: the next readings read the card less (os/jreading.h). It is
+ * the app heap's last lasting block, so drop_dic can give it back: never kept while a voice is
+ * in the app's memory (speech_close releases to a mark taken before it). */
+static jr_t *keep_dic(void)
+{
+    if (s->jr || (speech_is_open() && !speech_is_aside())) {
+        return s->jr;
+    }
+    size_t mark = os_app_heap_mark();
+    size_t size = jr_size(os_app_heap_free());
+    void *mem = size ? os_app_alloc_raw(size) : NULL;
+    if (!mem || jr_open(&s->jr, mem, size) != JR_OK) {
+        s->jr = NULL;
+        os_app_heap_release(mark);
+        return NULL;
+    }
+    s->jr_mark = mark;
+    return s->jr;
+}
+
+static void drop_dic(void)
+{
+    if (s && s->jr) {
+        jr_close(s->jr);
+        s->jr = NULL;
+        os_app_heap_release(s->jr_mark);
+    }
+}
+
 /* A Japanese word's reading, and its dictionary form if it differs (Japanese read aloud's
  * dictionary: os/jreading.h). */
 static void show_reading(int at)
 {
+    jr_t *dic = keep_dic(); /* (before the mark: it outlasts this) */
+    size_t mark = os_app_heap_mark();
     jr_word_t *w = os_app_alloc_raw(sizeof(*w));
     if (!w) {
         return;
     }
-    int r = jr_lookup(s->buf, s->buf_n, at, w);
+    int r = jr_lookup(dic, s->buf, s->buf_n, at, w);
     if (r == JR_NO_DIC) {
+        os_app_heap_release(mark);
         ui_alert(UI_ALERT_INFO, tr("Word Reading"),
                  tr("To see readings, add the Japanese voice to the SD card. On a computer, use Almanac Desktop: File > Voices on Card."),
                  tr("OK"));
         return;
     }
     if (r != JR_OK) {
+        os_app_heap_release(mark);
         ui_alert(UI_ALERT_INFO, tr("Word Reading"), tr("No reading found for this word."), tr("OK"));
         return;
     }
@@ -736,6 +775,7 @@ static void show_reading(int at)
         snprintf(msg + n, sizeof(msg) - (size_t)n, tr("Dictionary form: %s"), form);
     }
     set_heard(w->at + s->buf_at, w->len); /* the word shown selected while the reading shows */
+    os_app_heap_release(mark);            /* (msg has it all) */
     ui_alert(UI_ALERT_INFO, tr("Word Reading"), msg, tr("OK"));
     set_heard(0, 0);
 }
@@ -1070,6 +1110,7 @@ static void close_book(void)
 {
     speak_stop();
     speech_close(); /* the voice's memory back, before the list's */
+    drop_dic();
     save_state();
     show_list();
 }
@@ -1123,6 +1164,7 @@ static void reader_stop(void)
         save_state();
     }
     speech_close();
+    drop_dic();
     s = NULL;
     s_read_rec[SPEAK_ITEM].label = "Read Aloud";
 }

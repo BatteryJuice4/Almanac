@@ -24,7 +24,7 @@
 
 #define JM_TEXT_MAX 400 /* longest sentence, in bytes (UTF-8) */
 #define JM_PAGE     2048
-#define JM_PAGES    96 /* 192 KB of cache */
+#define JM_PAGES    96 /* 192 KB of cache (jm_open; jm_open_cache: any number) */
 
 typedef struct jm jm_t;
 
@@ -34,6 +34,12 @@ enum { JM_OK = 0, JM_NO_FILE = -1, JM_BAD_FILE = -2, JM_TOO_LONG = -3, JM_FULL =
 size_t jm_need(void);
 /* Opens the dictionary at path in mem (jm_need() bytes, 8-aligned): JM_OK or an error. */
 int jm_open(jm_t **out, void *mem, const char *path);
+/* The same with a cache of `pages` pages of JM_PAGE bytes (rounded down to 4, at least 4) in
+ * jm_need_cache(pages) bytes: a bigger cache, kept open over many sentences, reads the card
+ * less (Reader's readings, os/jreading.h). jm_pages_for: the most pages that fit in size. */
+size_t jm_need_cache(uint32_t pages);
+uint32_t jm_pages_for(size_t size);
+int jm_open_cache(jm_t **out, void *mem, uint32_t pages, const char *path);
 void jm_close(jm_t *m);
 
 /* A sentence to cut (copied; at most JM_TEXT_MAX bytes: JM_TOO_LONG). */
