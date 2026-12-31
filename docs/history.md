@@ -1844,3 +1844,6 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    footprint for both kinds of keys is not possible (no switch is pressed both ways); the front keys became the
    TS-1088-AR02016, a basic part (user, 2026-12-31; `place.py --add` also swaps changed footprints in place).
    Checks in `hardware/rev1/TESTING.md`.
+84. **Voices for other languages: research** (2026-12-31, second plan item 5): `docs/voices.md`. Japanese usable
+   (Open JTalk + hts_engine); Polish and Brazilian Portuguese possible with RHVoice without MAGE; Ukrainian,
+   Greek and European Portuguese not yet. Nothing built.

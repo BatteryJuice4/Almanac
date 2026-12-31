@@ -5162,3 +5162,9 @@ part, 3.9 x 3.0 x 2.0 mm) in place of the PTS810 (extended, $0.58): about $4 a b
 extended-part fee for that kind. The switch is 0.5 mm lower, so the test case's front buttons are
 0.5 mm longer (`mech.py` SWITCH_H). Rev 0 keeps the PTS810 (hand-fitted, layout approved). The
 side keys stay the B3U-3000P (no basic side-pressed switch).
+Item 5 (2026-12-31): research into voices for Japanese, Portuguese, Polish, Ukrainian and Greek,
+in `docs/voices.md`. Usable now: Japanese (Open JTalk + hts_engine, BSD; a CC BY 3.0 voice).
+Possible after checks: Polish (Natan, CC0) and Brazilian Portuguese (Letícia, CC BY-SA) with
+RHVoice built without its GPL-3 MAGE part. Not usable now: Ukrainian (unclear licences), Greek and
+European Portuguese (nothing found; our own HTS voice from CSS10 is the way open). Nothing built:
+which to build is the user's choice.
