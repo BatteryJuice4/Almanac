@@ -1906,3 +1906,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    sentence touches more pages than it held: half of them the connection costs); with 768 KB a new sentence reads
    about half as many, one seen before a tenth. Show Reading no longer leaves its result in the app heap.
    `docs/reader.md`. Untested on hardware.
+96. **Reader words with keys alone** (2026-12-31, plan item 6; `docs/reader.md`): Options ▸ Preferences... (also
+   Settings ▸ App Settings ▸ Reader, and the settings search) has "Select words with the arrow keys", **off by default**
+   (the user: so stray presses don't distract). On, Left and Right step a selection through the page's words (Japanese:
+   runs of kanji, hiragana or katakana), OK or Return opens the hold menu (Show Reading... on a Japanese word), Back puts
+   it away; past the first or last word the arrows reach the controls. Test `tests/ui/readerkeys.txt` (phone); refs
+   changed: appsettings_list (Reader listed), readaloud_options (Preferences... in the menu).

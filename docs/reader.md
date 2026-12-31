@@ -34,7 +34,14 @@ until the book closes, Read Aloud starts (the voice needs the memory) or Reader 
 PC, a new sentence then reads 77-170 pages of 2 KB from the card instead of 165-240, and one looked at
 before 15-60 instead of about 170 (`os/jreading.h` `jr_open`); without it the message says how to add it (Almanac Desktop's File ▸
 Voices on Card). Not above the text as furigana: the smallest Japanese font is 10 dots against the
-text's 12, so readings would not fit between the lines. Not with keys alone yet (no hold there).
+text's 12, so readings would not fit between the lines.
+
+**With keys alone** (2026-12-31): Options ▸ Preferences... (also Settings ▸ App Settings ▸ Reader) has
+"Select words with the arrow keys", off by default so stray presses select nothing. On, Left and Right step a
+selection through the page's words (in Japanese a run of kanji, hiragana or katakana), OK or a keyboard's Return
+opens the hold menu on it, Back puts it away. Past the first or last word the arrows go to the controls (on a
+phone until Back or another page). A PDA's buttons have no OK, so there it needs a keyboard.
+Test: `tests/ui/readerkeys.txt`.
 
 ## EPUB and HTML books (`reader_book.c`)
 

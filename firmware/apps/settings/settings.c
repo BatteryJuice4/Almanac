@@ -26,6 +26,7 @@
 #include "apps/mail/mailapp.h"
 #include "apps/notify/notify_app.h"
 #include "apps/parts/parts.h"
+#include "apps/reader/reader.h"
 #include "apps/security/security.h"
 #include "apps/settings/set_pages.h"
 #include "apps/sounds/sounds_app.h"
@@ -463,6 +464,7 @@ static const sub_t k_subs[] = {
     {"Mail Accounts", &mail_app, "email signature"},
     {"Welcome", &welcome_app, "first start tour introduction"},
     {"Weather Service", &weather_app, "forecast"},
+    {"Select words with the arrow keys", &reader_app, "reader books reading japanese word keys keypad cursor"},
     {"Weather Alerts", &weather_app, "warning storm"},
     {"Temperature Units", &weather_app, "celsius fahrenheit"},
 };

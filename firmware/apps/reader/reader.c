@@ -39,6 +39,7 @@
 #include "os/tr.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
+#include "ui/utf8.h"
 #include "pda.h"
 
 #define BOOK_DIR   "/sd/PDA/books"
@@ -57,7 +58,7 @@
 #define TEXT_X     4
 #define TEXT_W     (232 + ui_app_width() - UI_DESIGN_W)
 
-enum { CMD_MARK = 1, CMD_CLEAR_MARKS, CMD_START, CMD_SIZE, CMD_ABOUT, CMD_SPEAK, CMD_VOICE, CMD_SPEED };
+enum { CMD_MARK = 1, CMD_CLEAR_MARKS, CMD_START, CMD_SIZE, CMD_ABOUT, CMD_SPEAK, CMD_VOICE, CMD_SPEED, CMD_PREFS };
 
 /* ---- Forms (templates; copies on the app heap) ------------------------------------------ */
 
@@ -88,8 +89,9 @@ static const ui_widget_t s_list_w0[] = {
 static const ui_menu_item_t s_opt_items[] = {{CMD_SIZE, "Text Size", 'T'},
                                              {CMD_VOICE, "Reading Voice...", 0},
                                              {CMD_SPEED, "Reading Speed...", 0},
+                                             {CMD_PREFS, "Preferences...", 0},
                                              {CMD_ABOUT, "About Reader", 0}};
-static const ui_menu_t s_list_menus[] = {{"Options", s_opt_items, 4}};
+static const ui_menu_t s_list_menus[] = {{"Options", s_opt_items, 5}};
 static const ui_menubar_t s_list_menubar = {s_list_menus, 1};
 
 enum { ID_PAGE = 1, ID_DONE, ID_MARKS, ID_POS, ID_CHAPTERS };
@@ -117,7 +119,7 @@ static ui_menu_item_t s_read_rec[] = {{CMD_MARK, "Add Bookmark...", 'B'},
                                       {CMD_START, "Go to Start", 'G'},
                                       {CMD_SPEAK, "Read Aloud", 'R'}};
 #define SPEAK_ITEM 3
-static const ui_menu_t s_read_menus[] = {{"Book", s_read_rec, 4}, {"Options", s_opt_items, 4}};
+static const ui_menu_t s_read_menus[] = {{"Book", s_read_rec, 4}, {"Options", s_opt_items, 5}};
 static const ui_menubar_t s_read_menubar = {s_read_menus, 2};
 
 static ui_form_t s_list_form = {.title = "Reader",
@@ -172,6 +174,8 @@ typedef struct {
     uint16_t hl_len;   /* and length (0: none) */
     jr_t *jr;          /* the Japanese dictionary kept open (keep_dic) */
     size_t jr_mark;    /* the app heap before it */
+    int wk_at, wk_len; /* the word the keys are on (in buf; wk_len 0: none) */
+    bool wk_ctl;       /* a phone's keys went past the words to the controls (Back: the words) */
 } rd_t;
 
 static rd_t *s;
@@ -474,6 +478,11 @@ static void page_draw(ui_widget_t *w)
 
 static void show_page(uint32_t at)
 {
+    if (s->wk_len) { /* the keys' word stays with its page */
+        s->wk_len = 0;
+        s->hl_len = s->speaking ? s->hl_len : 0;
+    }
+    s->wk_ctl = false; /* a new page: the keys on its words */
     layout(at);
     set_pos_label();
     if (s_form == &s_read_form) {
@@ -529,6 +538,7 @@ static void speak_stop(void)
 }
 
 static void drop_dic(void);
+static void word_show(int at, int len);
 
 static void speak_start(void)
 {
@@ -537,6 +547,9 @@ static void speak_start(void)
     if (voice && (!speech_is_open() || speech_is_aside())) {
         show_busy("Loading voice...");
         drop_dic(); /* its memory for the voice (keep_dic) */
+        if (s->wk_len) {
+            word_show(0, 0); /* the words heard are shown instead */
+        }
         err = speech_open(voice);
         ui_form_draw(&s_read_form);
     }
@@ -782,11 +795,8 @@ static void show_reading(int at)
 
 /* The page held: Copy Text and Select Text... (ui_text_hold_menu) for the page, and on a
  * Japanese word its reading first. */
-static void page_hold(void)
+static void page_hold_at(int at)
 {
-    int x, y;
-    ui_form_hold_point(&x, &y);
-    int at = page_byte_at(x, y);
     if (s->nlines == 0) {
         return;
     }
@@ -803,6 +813,191 @@ static void page_hold(void)
         }
     }
     os_app_heap_release(mark);
+    if (s->wk_len) { /* the keys' word shown again (Show Reading's selection went) */
+        set_heard(s->buf_at + (uint32_t)s->wk_at, s->wk_len);
+    }
+}
+
+static void page_hold(void)
+{
+    int x, y;
+    ui_form_hold_point(&x, &y);
+    page_hold_at(page_byte_at(x, y));
+}
+
+/* ---- Words with the keys (2026-12-31) --------------------------------------------------
+ * Off unless Reader's preferences turn it on ("reader.word_keys"), so stray presses don't
+ * select anything: Left and Right then step through the page's words, shown selected, and OK
+ * (or a keyboard's Return) opens the menu a hold would: Show Reading on a Japanese word. Past
+ * the page's first or last word the arrow is the form's again (Done, Bookmarks): on a phone,
+ * whose keys always ring a control, until Back or another page brings them back. Japanese has
+ * no spaces: a run of kanji, of hiragana or of katakana counts as a word (Show Reading finds
+ * the dictionary's). */
+enum { WC_GAP, WC_WORD, WC_KANJI, WC_HIRA, WC_KATA };
+
+static int word_class(unsigned c)
+{
+    if ((c >= 0x4E00 && c <= 0x9FFF) || (c >= 0x3400 && c <= 0x4DBF) || c == 0x3005) {
+        return WC_KANJI; /* (々 too) */
+    }
+    if (c >= 0x3041 && c <= 0x309F) {
+        return WC_HIRA;
+    }
+    if ((c >= 0x30A0 && c <= 0x30FF) || (c >= 0x31F0 && c <= 0x31FF) || (c >= 0xFF66 && c <= 0xFF9D)) {
+        return WC_KATA;
+    }
+    if (c <= ' ' || c == 0xA0 || (c < 0x80 && strchr("!\"#$%&()*+,-./:;<=>?@[\\]^_`{|}~", (int)c)) ||
+        (c >= 0x3000 && c <= 0x303F) || (c >= 0xFF01 && c <= 0xFF0F) || (c >= 0x2010 && c <= 0x2027 && c != 0x2019)) {
+        return WC_GAP; /* spaces, punctuation, dashes, quotes (’ stays in "don’t") */
+    }
+    return WC_WORD;
+}
+
+static int class_at(int i, int *len)
+{
+    unsigned c = utf8_decode(s->buf + i, s->buf_n - i, len);
+    if (*len <= 0) {
+        *len = 1;
+    }
+    return word_class(c);
+}
+
+/* The page's first word at or after i. */
+static bool word_after(int i, int *at, int *len)
+{
+    int end = s->lines[s->nlines - 1].next, n;
+    while (i < end && class_at(i, &n) == WC_GAP) {
+        i += n;
+    }
+    if (i >= end) {
+        return false;
+    }
+    int k = class_at(i, &n), j = i + n, m;
+    while (j < end && class_at(j, &m) == k) {
+        j += m;
+    }
+    *at = i;
+    *len = j - i;
+    return true;
+}
+
+/* The page's last word ending at or before i. */
+static bool word_before(int i, int *at, int *len)
+{
+    int start = s->lines[0].start, n;
+    while (i > start && class_at(utf8_prev(s->buf, i), &n) == WC_GAP) {
+        i = utf8_prev(s->buf, i);
+    }
+    if (i <= start) {
+        return false;
+    }
+    int a = utf8_prev(s->buf, i), k = class_at(a, &n);
+    while (a > start && class_at(utf8_prev(s->buf, a), &n) == k) {
+        a = utf8_prev(s->buf, a);
+    }
+    *at = a;
+    *len = i - a;
+    return true;
+}
+
+static void word_show(int at, int len)
+{
+    s->wk_at = at;
+    s->wk_len = len;
+    set_heard(len ? s->buf_at + (uint32_t)at : 0, len);
+}
+
+/* A key for the words; false: not theirs. */
+static bool word_key(const evt_t *e)
+{
+    if (!cfg_get_bool("reader.word_keys", false) || s->speaking || s->nlines == 0) {
+        return false;
+    }
+    bool on = s->wk_len > 0;
+    if (on && ((e->type == EVT_KEY_DOWN && e->key.code == KEY_OK) || (e->type == EVT_CHAR && e->key.code == '\n'))) {
+        page_hold_at(s->wk_at);
+        return true;
+    }
+    if (on && e->type == EVT_KEY_DOWN && e->key.code == KEY_BACK) {
+        word_show(0, 0);
+        return true;
+    }
+    bool phone = hal_keypad() == HAL_KEYPAD_PHONE;
+    if (phone && s->wk_ctl) { /* on the controls */
+        if (e->type == EVT_KEY_DOWN && e->key.code == KEY_BACK) {
+            s->wk_ctl = false;
+            return true;
+        }
+        return false;
+    }
+    if (e->type != EVT_KEY_DOWN || (e->key.code != KEY_LEFT && e->key.code != KEY_RIGHT)) {
+        return false;
+    }
+    if (!phone && !on && s_read_form.kring && s_read_form.kfocus && s_read_form.kfocus != ID_PAGE) {
+        return false; /* a keyboard's Tab put the keys on a control */
+    }
+    bool right = e->key.code == KEY_RIGHT;
+    int at = 0, len = 0;
+    bool found = on ? (right ? word_after(s->wk_at + s->wk_len, &at, &len) : word_before(s->wk_at, &at, &len))
+                    : (right ? word_after(s->lines[0].start, &at, &len)
+                             : word_before(s->lines[s->nlines - 1].next, &at, &len));
+    if (!found) {
+        if (on) {
+            word_show(0, 0);
+        }
+        s->wk_ctl = phone;
+        return false; /* past the page: the form's controls */
+    }
+    word_show(at, len);
+    return true;
+}
+
+/* Settings ▸ App Settings ▸ Reader, and Options ▸ Preferences. */
+static bool reader_prefs(void)
+{
+    enum { P_WORDS = 1, P_HINT, P_OK, P_CANCEL };
+    static ui_widget_t w[] = {
+        {P_WORDS, UI_CHECK, 0, {6, 24, 230, 16}, "Select words with the arrow keys", NULL, 0, NULL, UI_A_WIDE},
+        {P_HINT, UI_LABEL, 0, {24, 42, 212, 60}, "Left and Right move between the words on the page. OK opens a menu for the word, with its reading if it's Japanese.",
+         &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+        {P_OK, UI_BUTTON, 0, {6, 220, 40, 16}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+        {P_CANCEL, UI_BUTTON, 0, {52, 220, 50, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    };
+    static ui_form_t f = {.title = "Reader Preferences", .widgets = w, .count = 4};
+    w[0].flags = cfg_get_bool("reader.word_keys", false) ? UI_F_ON : 0;
+    f.track = -1;
+    f.focus = 0;
+    ui_form_draw(&f);
+    bool changed = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&f);
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_CTL_SELECT && e.ctl.id == P_OK) {
+            bool on = (w[0].flags & UI_F_ON) != 0;
+            changed = on != cfg_get_bool("reader.word_keys", false);
+            if (changed) {
+                cfg_set_bool("reader.word_keys", on);
+                cfg_save();
+            }
+            break;
+        }
+        if ((e.type == EVT_CTL_SELECT && e.ctl.id == P_CANCEL) ||
+            (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+    }
+    ui_form_closed(&f);
+    evt_post_simple(EVT_REDRAW);
+    if (s && s->wk_len && !cfg_get_bool("reader.word_keys", false)) {
+        word_show(0, 0);
+    }
+    return changed;
 }
 
 /* ---- Bookmarks ------------------------------------------------------------------------- */
@@ -1192,6 +1387,9 @@ static void reader_handle(const evt_t *e)
         speak_event(e);
         return;
     }
+    if (s_form == &s_read_form && word_key(e)) {
+        return;
+    }
     /* On a phone Up and Down turn the pages, whatever control the keys are on. */
     bool turn = hal_keypad() == HAL_KEYPAD_PHONE && s_form == &s_read_form &&
                 e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN);
@@ -1230,6 +1428,9 @@ static void reader_handle(const evt_t *e)
             break;
         case CMD_SPEED:
             choose_speed();
+            break;
+        case CMD_PREFS:
+            reader_prefs();
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Reader",
@@ -1279,6 +1480,7 @@ const os_app_t reader_app = {
     .open_file = reader_open_file,
     .handle = reader_handle,
     .stop = reader_stop,
+    .settings = reader_prefs,
     .draw_icon = icon_reader,
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_READING,

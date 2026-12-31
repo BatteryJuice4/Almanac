@@ -1,0 +1,47 @@
+# themes: both
+# device: phone
+# Reader with keys alone (2026-12-31): Preferences ▸ "Select words with the arrow keys" (off by default,
+# so stray presses select nothing). Left and Right then step through the page's words (a run of
+# kanji, hiragana or katakana in Japanese), OK opens the menu a held pen would, with Show
+# Reading... on a Japanese word, and Back puts the word away.
+reboot
+wait 100
+copydir tests/ui/books_ja /sd/PDA/books
+usb connect
+usb eject
+wait 100
+app reader
+wait 200
+key soft1                       # Options
+wait 100
+key down
+key down
+key down
+key ok                          # Preferences...
+wait 200
+key ok                          # the box ticked
+wait 100
+check readerkeys_prefs_$THEME
+key soft1                       # OK
+wait 200
+key ok                          # the book
+wait 300
+key right                       # its first word: the heading
+key right
+key right
+key right                       # 毎晩夕暮 (kanji)
+wait 100
+check readerkeys_word_$THEME
+key ok
+wait 200
+check readerkeys_menu_$THEME     # Copy Text, Select Text..., Show Reading...
+key down
+key down
+key ok                          # Show Reading...
+wait 300
+check readerkeys_nodic_$THEME    # no dictionary on this card: how to add it
+key soft1                       # OK
+wait 100
+key back                        # the word put away
+wait 100
+check readerkeys_none_$THEME

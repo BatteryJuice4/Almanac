@@ -286,6 +286,7 @@ const help_page_t help_pages[] = {
      "- Tap the lower part of the page for the next page, or the upper part for the previous one. The up and down buttons do the same.\n"
      "- Each book opens where you left off.\n"
      "- Hold the pen on the page to copy its text. On a Japanese word, **Show Reading...** shows how it's read, in hiragana, and its dictionary form. This uses the Japanese voice's dictionary, so add that voice first.\n"
+     "- With a keyboard or keys alone: turn on **Options ▸ Preferences... ▸ Select words with the arrow keys**, then Left and Right choose a word and Return opens its menu.\n"
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
      "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
      "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Voices on Card).\n"
@@ -609,7 +610,8 @@ const help_page_t help_pages[] = {
      "- **Add Bookmark...** marks your place. Books with chapters list them.\n"
      "- **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.\n"
      "- Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Voices on Card).\n"
-     "- Settings > Display > Large text makes the text bigger.\n"},
+     "- Settings > Display > Large text makes the text bigger.\n"
+     "- To choose a word with the keys, turn on **Options > Preferences... > Select words with the arrow keys**. Then Left and Right move between the words on the page, and OK opens a menu for the word: copy it, or on a Japanese word **Show Reading...** to see how it's read. Back puts the word away. It's off at first, so a stray press selects nothing.\n"},
     {"en-keys", "notify",
      "What you missed: alarms, messages, mail and updates from other apps.\n"
      "\n"

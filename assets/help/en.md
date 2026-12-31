@@ -282,6 +282,7 @@ Books from PDA/books on the SD card: text, Markdown, EPUB and HTML.
 - Tap the lower part of the page for the next page, or the upper part for the previous one. The up and down buttons do the same.
 - Each book opens where you left off.
 - Hold the pen on the page to copy its text. On a Japanese word, **Show Reading...** shows how it's read, in hiragana, and its dictionary form. This uses the Japanese voice's dictionary, so add that voice first.
+- With a keyboard or keys alone: turn on **Options ▸ Preferences... ▸ Select words with the arrow keys**, then Left and Right choose a word and Return opens its menu.
 - **Add Bookmark...** marks your place. Books with chapters list them.
 - **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.
 - Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Voices on Card).
