@@ -217,7 +217,7 @@ int HTS_ModelSet_get_window_left_width(HTS_ModelSet * ms, size_t stream_index, s
 int HTS_ModelSet_get_window_right_width(HTS_ModelSet * ms, size_t stream_index, size_t window_index);
 
 /* HTS_ModelSet_get_window_coefficient: get coefficient of dynamic window */
-double HTS_ModelSet_get_window_coefficient(HTS_ModelSet * ms, size_t stream_index, size_t window_index, size_t coefficient_index);
+double HTS_ModelSet_get_window_coefficient(HTS_ModelSet * ms, size_t stream_index, size_t window_index, int coefficient_index); /* Almanac: int (was size_t) */
 
 /* HTS_ModelSet_get_window_max_width: get max width of dynamic window */
 size_t HTS_ModelSet_get_window_max_width(HTS_ModelSet * ms, size_t stream_index);

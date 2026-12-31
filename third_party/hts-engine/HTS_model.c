@@ -1586,7 +1586,7 @@ int HTS_ModelSet_get_window_right_width(HTS_ModelSet * ms, size_t stream_index, 
 }
 
 /* HTS_ModelSet_get_window_coefficient: get coefficient of dynamic window */
-double HTS_ModelSet_get_window_coefficient(HTS_ModelSet * ms, size_t stream_index, size_t window_index, size_t coefficient_index)
+double HTS_ModelSet_get_window_coefficient(HTS_ModelSet * ms, size_t stream_index, size_t window_index, int coefficient_index) /* Almanac: int, as the index is negative (was size_t) */
 {
    return ms->window[stream_index].coefficient[window_index][coefficient_index];
 }

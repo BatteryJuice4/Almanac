@@ -28,5 +28,10 @@ Japanese read aloud from the NIT ATR503 M001 voice (2026-12-31).
 5. `HTS_pstream.c`, `HTS_hidden.h`, under `HTS_ALMANAC`: `HTS_PStreamSet_create` only sets up, and
    `HTS_PStreamSet_almanac_mlpg_step` solves one dimension of one stream per call, in the original
    order (the same numbers), so `speech_ja.c` spreads a run's parameters over several short steps.
+6. `HTS_model.c`, `HTS_hidden.h`: `HTS_ModelSet_get_window_coefficient` takes the coefficient's
+   index as `int`, as `HTS_SStreamSet_get_window_coefficient` does: it is negative (the window's
+   left side), and as `size_t` it reached the array only by the pointer wrapping round (undefined
+   behaviour; found by `tests/fuzz/fuzz_ja.c`, 2026-12-31). The same in `HTS_pstream.c`'s
+   `HTS_PStream_calc_wuw_and_wum`: `j - shift` with `j` a `size_t`, now `(int) j - shift`.
 
 Nothing else differs from the source.

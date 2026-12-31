@@ -1871,3 +1871,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    and Japanese sound made there, the OS's loop only queuing text, playing and following the words, under two
    locks; headless scripts and the unit tests keep it in the loop. Stack 20 KB (16 KB measured for Japanese),
    FreeRTOS's heap 112 → 132 KB, about 35 KB of SRAM left. Untested on hardware.
+89. **Fuzz tests for Japanese read aloud** (2026-12-31, plan item 3): `tests/fuzz/fuzz_ja.c` and `tools/fuzz.sh
+   SECONDS ja` (`tools/mkfuzzseeds_ja.py`; `FUZZ_BUILD=DIR` builds elsewhere): damaged dictionary files always; with
+   `PDA_JA_DIC`, text through the dictionary and the whole voice, and damaged voice files. It found undefined
+   behaviour in hts_engine (a negative window index held in a `size_t`, two places; fixed, its README's change 6).

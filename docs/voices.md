@@ -99,6 +99,10 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
   long its steps really are, the card's
   speed for the dictionary's pages, and how it sounds through the speaker. Japanese text the dictionary lacks
   (new names, English words) is read as MeCab would, often letter by letter.
+- **Fuzz tests** (`tests/fuzz/fuzz_ja.c`, `tools/fuzz.sh SECONDS ja`, seeds from `tools/mkfuzzseeds_ja.py`):
+  damaged dictionary files; with `PDA_JA_DIC` set, any text through the dictionary, any text said (to 2 s of
+  sound), and damaged voice files. The first runs found two places where hts_engine indexed with a negative
+  `size_t` (its README's change 6).
 
 ## Made on the other core (2026-12-31)
 

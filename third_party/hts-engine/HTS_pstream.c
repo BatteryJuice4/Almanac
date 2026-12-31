@@ -95,8 +95,8 @@ static void HTS_PStream_calc_wuw_and_wum(HTS_PStream * pst, size_t m)
                wu = pst->win_coefficient[i][-shift] * pst->sm.ivar[t + shift][i * pst->vector_length + m];
                pst->sm.wum[t] += wu * pst->sm.mean[t + shift][i * pst->vector_length + m];
                for (j = 0; (j < pst->width) && (t + j < pst->length); j++)
-                  if (((int) j <= pst->win_r_width[i] + shift) && (pst->win_coefficient[i][j - shift] != 0.0))
-                     pst->sm.wuw[t][j] += wu * pst->win_coefficient[i][j - shift];
+                  if (((int) j <= pst->win_r_width[i] + shift) && (pst->win_coefficient[i][(int) j - shift] != 0.0))
+                     pst->sm.wuw[t][j] += wu * pst->win_coefficient[i][(int) j - shift]; /* Almanac: (int) j */
             }
    }
 }
