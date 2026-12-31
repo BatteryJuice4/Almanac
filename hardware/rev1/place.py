@@ -349,8 +349,9 @@ class Board:
         return False
 
 
-def footprints(board, root, skip=()):
-    """Every footprint of the schematic's netlist not in skip, with its fields and pad nets, added to board.
+def footprints(board, root, skip=(), only=None):
+    """Every footprint of the schematic's netlist not in skip (and in only, if given), with its fields and pad
+    nets, added to board.
     Returns ref -> (footprint, sheet number)."""
     nets = {str(k): v for k, v in board.GetNetsByName().items() if str(k)}      # the board's own, when adding
 
@@ -369,7 +370,7 @@ def footprints(board, root, skip=()):
     comps = {}
     for c in root.iter("comp"):
         ref, fpid = c.get("ref"), c.findtext("footprint")
-        if ref in skip:
+        if ref in skip or (only is not None and ref not in only):
             continue
         props = {p.get("name") for p in c.iter("property")}
         if not fpid or "exclude_from_board" in props:
@@ -399,11 +400,27 @@ def footprints(board, root, skip=()):
 
 def add_new():
     """--add: put the schematic's new parts on the board as it stands (hand changes kept): each at its FIXED place,
-    or listed to place by hand."""
+    or listed to place by hand. A part whose footprint changed in the schematic gets the new one in the old one's
+    place (side, rotation and lock kept)."""
     root = netlist()
     board = pcbnew.LoadBoard(PCB)
-    have = {fp.GetReference() for fp in board.GetFootprints()}
-    comps = footprints(board, root, skip=have)
+    have = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    want = {c.get("ref"): c.findtext("footprint") for c in root.iter("comp")}
+    changed = [r for r, fp in have.items() if want.get(r) and fp.GetFPIDAsString() != want[r]]
+    for ref in changed:
+        old = have.pop(ref)
+        pos, rot, flipped, locked = old.GetPosition(), old.GetOrientationDegrees(), old.IsFlipped(), old.IsLocked()
+        board.Remove(old)
+        fp = footprints(board, root, only={ref})[ref][0]
+        fp.SetPosition(pos)
+        if flipped:
+            fp.Flip(pos, pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        fp.SetOrientationDegrees(rot); fp.SetLocked(locked)
+        if fp.GetPadCount() <= 6 and not ref.startswith(("J", "SW", "U", "BZ", "RV")):
+            t = fp.Reference()
+            t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
+        print(f"{ref}: {old.GetFPIDAsString()} -> {want[ref]}")
+    comps = footprints(board, root, skip=set(have) | set(changed))
     for ref, (fp, _) in sorted(comps.items()):
         if ref in FIXED:
             x, y, rot, side = FIXED[ref]
@@ -417,7 +434,7 @@ def add_new():
             print(f"{ref}: added at the origin: place it by hand")
     board.BuildConnectivity()
     pcbnew.SaveBoard(PCB, board)
-    print(f"{PCB}: {len(comps)} parts added")
+    print(f"{PCB}: {len(comps)} parts added, {len(changed)} footprints changed")
 
 
 def main():

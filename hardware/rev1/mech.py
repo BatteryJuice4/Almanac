@@ -33,11 +33,13 @@ GASKET_T = 0.3     # foam between the touch layer and the case's front wall
 VIEW = dict(cx=40.0, cy=57.4, w=68.4, h=90.8)              # viewing area (fig. 8-1)
 ACTIVE = dict(cx=40.0, cy=57.4, w=67.2, h=89.6)
 
-# Front buttons (Rev 0's places, PTS810 switches 2.5 mm tall): four app keys and a d-pad over SW7/9/10/11.
+# Front buttons (Rev 0's places): four app keys and a d-pad over SW7/9/10/11. Switches: XKB TS-1088-AR02016, a JLCPCB
+# basic part (user, 2026-12-31; Rev 0 keeps the 2.5 mm PTS810), 3.9 x 3.0 mm, 2.0 mm tall.
 APP_KEYS = [(9.0, 110.0, "Date Book"), (21.0, 110.0, "Address"), (59.0, 110.0, "To Do"), (71.0, 110.0, "Memos")]
 APP_KEY_D = 9.2
 DPAD = dict(cx=40.0, cy=116.0, d=18.4, switches=[(40.0, 109.5), (40.0, 122.5), (32.0, 116.0), (48.0, 116.0)])
-SWITCH_H = 2.5                                                   # PTS810 above the board
+SWITCH_H = 2.0                                                   # TS-1088-AR02016 above the board
+SWITCH_WL = (3.9, 3.0)                                           # its body
 # The d-pad's top (user, 2026-12-28): round, a cross groove across it (a 1.5 mm rim left) and a dip in the middle
 DPAD_TOP = dict(rim=1.5, groove_w=4.0, groove_depth=0.5, dip_d=6.0, dip_depth=0.8)
 

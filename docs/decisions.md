@@ -5154,3 +5154,11 @@ which would cut the voice off; a tap skips it, 15 s at most). All in the screen 
 on or off, and only while the screen is on: a voice takes a second to open and its memory, and
 a closed flip phone's side key held is still the flashlight.
 
+Item 4 (2026-12-31): Rev 1's bring-up row (TP20-TP30, one line on the back by the right edge) and
+a panel of two boards (`hardware/rev1/panel.py`, KiKit) are built. One footprint for both kinds of
+keys is not possible: no switch is pressed both from the top and from the side.
+**Rev 1's front keys: XKB TS-1088-AR02016** (user, 2026-12-31; LCSC C720477, a JLCPCB basic
+part, 3.9 x 3.0 x 2.0 mm) in place of the PTS810 (extended, $0.58): about $4 a board less and no
+extended-part fee for that kind. The switch is 0.5 mm lower, so the test case's front buttons are
+0.5 mm longer (`mech.py` SWITCH_H). Rev 0 keeps the PTS810 (hand-fitted, layout approved). The
+side keys stay the B3U-3000P (no basic side-pressed switch).

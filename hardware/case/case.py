@@ -384,7 +384,8 @@ def stand_ins():
         cart -= Pos(X(xs), Y(M.DETENT["y"]), 3.0) * Rot(0, 0, 45) * Box(2.4, 2.4, 6.4, align=(Align.CENTER,) * 3)
     s["cartridge"] = cart
     for i, (kx, ky, _) in enumerate(M.APP_KEYS):
-        s[f"switch{i + 1}"] = bbox_board(kx - 2.1, ky - 1.6, kx + 2.1, ky + 1.6, ZF, ZF + M.SWITCH_H)
+        sw, sl = M.SWITCH_WL[0] / 2, M.SWITCH_WL[1] / 2
+        s[f"switch{i + 1}"] = bbox_board(kx - sw, ky - sl, kx + sw, ky + sl, ZF, ZF + M.SWITCH_H)
     return s
 
 

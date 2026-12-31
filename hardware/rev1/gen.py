@@ -570,9 +570,9 @@ def block6(path, page):
     for i, (sw, net, side) in enumerate(KEYS):
         x, y = 55.88 + 50.8 * (i % 6), 63.5 + 30.48 * (i // 6)
         s.symbol("Switch:SW_Push", sw, net[4:].replace("_", " ").lower(), (x, y),
-                 footprint="Button_Switch_SMD:SW_SPST_B3U-3000P" if side else "Button_Switch_SMD:SW_SPST_PTS810",
+                 footprint="Button_Switch_SMD:SW_SPST_B3U-3000P" if side else "Button_Switch_SMD:SW_SPST_TS-1088-xR020",
                  props={"MPN": "B3U-3000P", "LCSC": "C963349", "Note": "right side, pressed from the edge"} if side
-                 else {"MPN": "PTS810 SJM 250 SMTR LFS", "LCSC": "C116501"},
+                 else {"MPN": "TS-1088-AR02016", "LCSC": "C720477"},
                  ref_at=(x, y - 3.81), val_at=(x, y + 3.81))
         s.term("Switch:SW_Push", (x, y), "1", "glabel", net, length=5.08)
         s.term("Switch:SW_Push", (x, y), "2", "gnd", length=2.54)
@@ -589,7 +589,7 @@ def block6(path, page):
            "while awake. Asleep, a press pulls WAKE_INT low through the key's diode (about 0.4 V at 70 uA), which\n"
            "wakes the processor even with its key pins' pulls off; the NFC chip's wake (sheet 8) shares the line.\n"
            "No pull-ups on the keys: nothing draws until a key is pressed. Power and volume on the right edge\n"
-           "(B3U-3000P), the four app keys and the 4-way pad below the screen (PTS810), as Rev 0 and the concept.",
+           "(B3U-3000P), the four app keys and the 4-way pad below the screen (TS-1088, 2.0 mm: a basic part), as Rev 0's places.",
            (25.4, 254.0))
     return s
 

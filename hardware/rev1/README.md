@@ -65,10 +65,10 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   holes and fiducials on the rails, 3 mm mouse-bite tabs at places clear of everything at an edge. 168 x 146 mm.
   Picture: `img/rev1-panel.png`. Run it on the routed board before the fab outputs.
 - **One footprint for side and front keys: not possible.** No part is pressed both from the top and from the
-  side; the side keys need the right-angle B3U-3000P, the front keys a top-pressed switch. Both are JLCPCB extended
-  parts. What would save instead: the front keys on the **TS-1088-AR02016** (C720477, a basic part, 4 x 3 mm,
-  2.0 mm tall, $0.05 against the PTS810's $0.58): no extended-part fee for that kind and about $4 less a board, but
-  the switch is 0.5 mm lower, so the case's front buttons grow 0.5 mm (`mech.py` SWITCH_H). **Waiting for the user.**
+  side; the side keys keep the right-angle B3U-3000P (no basic part does it). Instead (user, 2026-12-31) **the front
+  keys are the TS-1088-AR02016** (C720477, a JLCPCB basic part, 3.9 x 3.0 mm, 2.0 mm tall, $0.05 against the
+  PTS810's $0.58): no extended-part fee for that kind and about $4 less a board. The switch is 0.5 mm lower, so the
+  test case's front buttons are 0.5 mm longer (`mech.py` SWITCH_H). Rev 0 keeps the PTS810.
 
 ### Rev 0 only
 - The Pico Plus 2 W, its power option A and its 26-pin plan; the module's USB port; `routing-notes.md`.

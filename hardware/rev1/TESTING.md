@@ -64,5 +64,8 @@ come as a panel of two (`panel.py`). Both were drawn without a jig or a panel in
 3. **The panel.** The boards snap out at the mouse bites without bending the parts at the edges (the wheel in the
    gap, the USB-C and jack over the bottom rail's gap). Sand the tabs' nubs flush: the board must still drop into
    the test case with no rubbing at the tab places (top x 28, 70; bottom x 25, 56, 69; sides y 12, 95, 114).
+4. **The front keys** (TS-1088-AR02016 since 2026-12-31, 2.0 mm, in place of the 2.5 mm PTS810): each printed
+   button clicks its switch with a light press, has no dead travel before the click, and doesn't hold the switch
+   down at rest. If it does either, change the button's stem length in `case.py` (it follows `mech.py` SWITCH_H).
 
 Results: none yet.

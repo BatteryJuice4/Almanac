@@ -1841,5 +1841,6 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    TP20-TP30 on sheet 2 (GND, 3V3, VSYS, VBAT, VBUS, 5V_LCD, SDA, SCL, DEBUG_TX/RX, GND) in one line on the
    back for a pogo-pin jig, DEBUG_TX/RX new pins of the processor's stand-in; `place.py --add` puts new parts on
    the board without redoing it; `panel.py` (KiKit) panels two boards with tabs clear of the edge parts. One
-   footprint for both kinds of keys is not possible (no switch is pressed both ways); a basic part for the front
-   keys is proposed instead. Checks in `hardware/rev1/TESTING.md`.
+   footprint for both kinds of keys is not possible (no switch is pressed both ways); the front keys became the
+   TS-1088-AR02016, a basic part (user, 2026-12-31; `place.py --add` also swaps changed footprints in place).
+   Checks in `hardware/rev1/TESTING.md`.
