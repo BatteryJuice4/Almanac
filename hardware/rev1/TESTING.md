@@ -49,3 +49,20 @@ won't hold, a stiffer latch or lighter pins; contact noisy, more compression (st
 The plan B from 2026-12-28 stays possible: the coil on the cell with a plug.
 
 Results: none yet.
+
+## The bring-up row and the panel
+
+**Why:** the bring-up row (TP20-TP30, user 2026-12-30) is for a pogo-pin jig on the bare board, and the boards
+come as a panel of two (`panel.py`). Both were drawn without a jig or a panel in hand.
+
+1. **The row.** Eleven pads at 2.54 mm on the back by the right edge (x 74.5, y 96-121.4): GND, 3V3, VSYS, VBAT,
+   VBUS, 5V_LCD, SDA, SCL, DBG_TX, DBG_RX, GND. With a meter, each pad reads its net (to the part named in
+   sheet 2), and the two GNDs read 0 Ω to the USB-C shell. A strip of 2.54 mm pogo pins (or a header held at an
+   angle) touches all eleven at once.
+2. **The console on DBG_TX/RX.** A 3.3 V USB-serial adapter on DBG_TX/DBG_RX/GND shows the boot log (the pins are
+   the processor's console UART, chosen with the chip).
+3. **The panel.** The boards snap out at the mouse bites without bending the parts at the edges (the wheel in the
+   gap, the USB-C and jack over the bottom rail's gap). Sand the tabs' nubs flush: the board must still drop into
+   the test case with no rubbing at the tab places (top x 28, 70; bottom x 25, 56, 69; sides y 12, 95, 114).
+
+Results: none yet.

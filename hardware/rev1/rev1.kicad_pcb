@@ -45875,6 +45875,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "031a2872-bb05-4d8c-ba83-c1446ba28d08")
+		(at 174.5 198.54)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP21"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "901fa869-d408-4055-8798-e273d3d14149")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "34dca09c-58b0-4d52-b4dd-b67f7eb189aa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "efaeb6e4-2ef1-46ae-8c08-7582a8500b92")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "d10853fe-f4eb-48e1-878c-7b17906f1aba")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 2"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "35d7ceb5-19f9-4e97-b982-241d619ce366")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/648dd473-77b2-5b84-9b1a-46785735adc4")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "b08fccef-f9ed-4722-a3b1-a1ce41e042be")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "386521ad-c86e-422b-bdce-629ebd475745")
+		)
+		(fp_text user "3V3"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "8e4622a1-b158-4b5b-84ef-128a521128ed")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "9cc99a10-28f2-450c-8e3b-11e597837a88")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "+3V3")
+			(uuid "2fedf3cc-93db-4822-9d9c-b8840f621444")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Diode_SMD:D_SOD-523"
 		(layer "B.Cu")
 		(uuid "037e7854-6bb7-4cf7-92bc-8bc0d5d36633")
@@ -48904,6 +49035,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "1bbebf49-87c8-4e6c-9223-92985859eaa5")
+		(at 174.5 196)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP20"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "9294c856-aae8-4c4d-980e-2035645b02f9")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "GND"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "19d05cce-fd44-487b-9a78-3bde057d2ce6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1fde7277-afa5-47bf-bd72-6f29eb0c98b7")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "01eb70e9-705e-487f-a6e1-694bfb5a28a8")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 1"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "d6725302-2bfe-4ac0-ab57-75026d595673")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/594cef06-e6e6-5c84-bd8f-41b6d7a241e2")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "0961ff24-0b29-4a0f-aeb5-0a9ee030f62c")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "fa24ea6e-1f4e-451f-ace0-459246a1e269")
+		)
+		(fp_text user "GND"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "efbb3d06-f4ef-4de1-a001-e57387163b78")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "515d7b4a-2fe4-40ed-9e06-2e69035516ee")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "GND")
+			(uuid "1c37a91a-b03e-4182-b43e-505b788ee113")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-5"
 		(layer "B.Cu")
 		(uuid "2313f7fc-95f2-4c62-bb67-f94156e79068")
@@ -50376,6 +50638,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "3b56e341-c08e-42a7-bb62-0d0edc79ebd8")
+		(at 174.5 208.7)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP25"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "51c18631-f2d7-4bab-8151-15af6c7c53a6")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "+5V_LCD"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "449b3a78-5255-453e-b26b-a04eff7d1f03")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1f71d4f1-1555-4bf5-8f87-9c294fe75200")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "33b56320-f976-455d-a8f3-d245a904edc6")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 6"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "a444f81c-6dd6-4c51-9198-285d91ac6b3d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/460542b4-2a0c-5af4-93df-bef411e898e4")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "109e8342-82eb-4279-a7b7-ba24f496daa3")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "b175181f-b514-4cb9-a136-a5b1bb7b1be0")
+		)
+		(fp_text user "5V_LCD"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "1c493ac9-344d-41cc-b3d2-a6f9c3222e8f")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "e232b143-e067-4211-a468-503854488ffe")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "+5V_LCD")
+			(uuid "6086155d-2c22-4df5-a7a7-e1c8fb6f40c3")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Button_Switch_SMD:SW_SPST_B3U-3000P"
 		(locked yes)
 		(layer "B.Cu")
@@ -51522,6 +51915,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "48cf6b2f-c19c-4872-bf85-190991f9066f")
+		(at 174.5 201.079999)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP22"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "ecd9b014-a2a3-4081-9022-0e26feece9ac")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "VSYS"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "387ede23-38ed-4612-9e2e-c779293a746f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "50eea1cd-e8ad-4820-8203-5c82890737bc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1c6e99c9-c5d3-4c09-ab83-5f891e384f8e")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 3"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "ce6008e9-5d3c-4042-b1ca-87030e4710e1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/2690d60f-2d9d-5048-bd56-c8873ecab374")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "f4d00763-e33c-46ff-9c4d-321165333b7d")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "9d82d560-f723-470c-80bf-d50d2e2098f9")
+		)
+		(fp_text user "VSYS"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "fb1f0db0-6381-44a1-a1fe-999525d4064c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "6bfacd7f-eba7-4878-b9e1-97d4019eb44b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "VSYS")
+			(uuid "e59c4f5f-e192-4b83-9a92-e02df136f96a")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "B.Cu")
 		(uuid "494d2356-9343-4221-87b6-e849517bdac9")
@@ -51699,6 +52223,137 @@
 				(xyz 0 0 0)
 			)
 		)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "4955e8eb-76f8-452f-8a3d-4a10d0e369a5")
+		(at 174.5 221.4)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP30"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "d200e126-997f-4ce2-9e28-9f1b425da14a")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "GND"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "8bff3fba-13f1-4d21-bdf4-d2a129c5f145")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "ca2a3793-7b49-4e8c-a47a-bca490642237")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a9b15ca6-dee3-4441-820c-e86e1bfb8af6")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 11"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "b16c2b0d-c706-439b-87e4-737306edd93b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/3503c9d3-bead-5719-b1de-91de2e3fcc36")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "1c01efb8-9a01-4641-99bd-4514028d5cc7")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "09324910-273d-49bc-a287-2ffee577fc69")
+		)
+		(fp_text user "GND"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "4d220c44-3593-49a7-aee3-8e8559be841c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "3490b084-dd65-4968-a33d-2929f6d6fa69")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "GND")
+			(uuid "0ae52130-af87-44ab-ae26-efba0750eabe")
+		)
+		(embedded_fonts no)
 	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "B.Cu")
@@ -56959,6 +57614,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "85d0c36c-ed98-40a6-9332-05d68bc86e3c")
+		(at 174.5 218.86)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP29"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "41e57277-ab42-4530-9e0d-d546f4577dc0")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "DEBUG_RX"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "12ff4fa7-b195-4ffa-8dc0-fecda8900208")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "bbbd0599-33f9-48c2-9b1b-073967dea4af")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b57d5654-84e5-4711-9276-42ad3b658fdc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 10"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "2bf26f45-a543-41e9-a8ae-fa498e0af6fa")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/2618aeca-adf0-55bd-88e8-f35c7389fc03")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "6358e243-1f54-418c-8077-ed99c232b960")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "fa615bce-db64-4fc7-a683-4f57bc980a87")
+		)
+		(fp_text user "DBG_RX"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "9b09c511-25c3-4c09-846f-8b525cb88834")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "c4fad8a3-2e16-4ab1-ba5c-ad3c21fa519f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "DEBUG_RX")
+			(uuid "2feba402-a34f-4319-b630-f4c329a20a9d")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "B.Cu")
 		(uuid "85d53d5e-800d-457b-a76c-3f8c04ebed65")
@@ -59704,6 +60490,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "a4903509-5841-4a3d-bf30-cfed5617d357")
+		(at 174.5 216.32)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP28"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "dcd46a36-f645-4838-8044-6a83530ebd05")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "DEBUG_TX"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "d470f0ea-e271-4e4e-b0c0-b4672561c5e6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "0cb4c675-d4b3-4862-b3ea-a951aeae4e39")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "9d91739b-6ffb-4a6d-89f3-32a2eddb4bb2")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 9"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "253f5698-eea7-47ab-b17f-f412caacf5be")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/1526b5f0-cf45-5343-920b-947a951a9e59")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "2b7adf1c-6a07-46f1-a664-3089a7ee4f0d")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "b6208aa6-9c73-4fda-b940-b5b9b1c98e1a")
+		)
+		(fp_text user "DBG_TX"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "b593b719-06a8-45a5-a9da-4d867b83ec35")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "6778fa18-2a0b-4008-a3bc-18092d078ddb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "DEBUG_TX")
+			(uuid "71c46731-5942-4a01-8fd3-4d45bd7350f3")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
 		(layer "B.Cu")
 		(uuid "a4c61344-8e06-4c28-8f07-076213e42e99")
@@ -60270,6 +61187,137 @@
 			(layers "B.Cu" "B.Mask")
 			(net "+5V_LCD")
 			(uuid "e1b4b2b0-1120-47b9-ad6e-dd83fa48a41a")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "aa0b965e-a25e-4c40-b675-c29f3f64acd8")
+		(at 174.5 206.16)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP24"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "1eade948-a614-4991-8e15-8cc714f25e99")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "VBUS"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "3b1b35e7-d3ed-4dc9-89e0-d1f75b73bba8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "17d3ee86-894a-41d1-a964-2560e3512fc1")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "c8bdf541-bd77-47b5-83e9-0cfe9649d32c")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 5"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "eb18f8d6-f844-423c-ac5f-050b6c4e3108")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/20fd8735-984e-569c-841a-1ab45cbdf470")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "59db22df-ad4a-486d-9fb1-ea31032148b3")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "edfa78c1-b412-4811-bcdd-c754fa8f715c")
+		)
+		(fp_text user "VBUS"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "322fb350-3e66-4144-b88b-a2d0187d4b73")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "5ee6f621-b502-436a-a861-a31b6a140da6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "VBUS")
+			(uuid "2ac5e6e2-02df-403f-a566-2c664f58cb3f")
 		)
 		(embedded_fonts no)
 	)
@@ -61101,6 +62149,137 @@
 		)
 		(embedded_fonts no)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "b2cb4114-87b4-4dc9-8eb4-dc9342acda26")
+		(at 174.5 211.24)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP26"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "6257ea06-ed92-4e33-a92b-0b7caf66f4e0")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "I2C_SDA"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "8ae0c0a4-388e-4464-9daa-ed35414a7038")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "618982ee-19ae-401d-b694-81cdc3b1bd32")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "72a1710c-2ae5-4746-b4a8-2bca92751b62")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 7"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "ddc5028a-3b60-4717-aa01-0ab3d54e2a1e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/12919472-bf0a-50b0-91e2-18aeac3e30ad")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "4b4fe309-8b19-44a1-bbda-6b3a6523ac9d")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "18ff06d6-ef20-43a8-90df-0a90fe2b2950")
+		)
+		(fp_text user "SDA"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "819206c1-8667-4a51-aeac-e0cbb01ca7f9")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "ae2bf6d1-f28f-4e78-bb3c-589b9d478bb9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "I2C_SDA")
+			(uuid "5911d4d9-6379-480a-9fae-13430e2d48cf")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "B.Cu")
 		(uuid "b31da431-1f17-4131-a1ac-66bd8cefbb41")
@@ -61694,6 +62873,137 @@
 			)
 		)
 	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "bc488c42-0f31-4c79-ac32-737d48086a7a")
+		(at 174.5 203.62)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP23"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "5e35c3c3-9622-407d-aa53-61ac216b3536")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "VBAT"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "60e14421-4e1c-4f9b-b291-b29451020ecc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "79de6151-9db8-4f25-a7c4-4ea01e047914")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "97921deb-b0ca-4a45-810d-62c258659f96")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 4"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "cb90770a-ef10-46bc-860c-58c3c2b2787b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/fd8ece36-992f-57c0-ba72-fc357323152b")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "eeb1ea2f-4ec6-44e8-a936-d1f0c84b6fe8")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "74913f96-44ab-48f0-a4bc-f83deea0538f")
+		)
+		(fp_text user "VBAT"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "d70c2cf8-f6de-4898-a988-dbac6a1a7c03")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "3c0d3d78-6c9a-438a-86af-99be00bd1ce3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "VBAT")
+			(uuid "b76c450f-4d37-466f-a1a1-d898496289dd")
+		)
+		(embedded_fonts no)
+	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "B.Cu")
 		(uuid "be2b05d7-872d-4a24-97cf-9c4bba9c433e")
@@ -61975,6 +63285,137 @@
 			(layers "B.Cu" "B.Mask")
 			(net "/14 Radio/RADIO_3V3")
 			(uuid "8927a9b2-398c-4933-ab64-8a88438b76e8")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(locked yes)
+		(layer "B.Cu")
+		(uuid "be87a175-ae35-4a1e-b3cf-d9ff0e807b32")
+		(at 174.5 213.78)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP27"
+			(at 0 1.648 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "c9fca9e3-79ff-4871-bdf0-42e97ac386e9")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "I2C_SCL"
+			(at 0 -1.75 180)
+			(layer "B.Fab")
+			(uuid "3eb328c6-af4a-4953-a056-02275725dca5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "40dfc656-81c4-4432-9529-02e823bf723c")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "51696974-b4ec-4a26-97d8-cdebe525a035")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Note" "bring-up row, pad 8"
+			(at 0 0 180)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "e0657b3b-f8b8-4068-aeb6-b5d353149ce5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/b9641fa9-c683-5ad2-90bf-d4267e505c38/e72bf7ab-3ef7-57de-a6f0-ae1c1511eb58")
+		(sheetname "/02 Power and USB-C/")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 0 -0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "c08fc939-4334-4b26-be4a-8f129bb7ab2c")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "2e845877-2a2a-4b4e-b937-0ae7685e33cf")
+		)
+		(fp_text user "SCL"
+			(at -1.4 0 0)
+			(layer "B.SilkS")
+			(uuid "42a2d6d1-079b-4ebd-8af9-2af5bdeb0fa0")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.15)
+				)
+				(justify left mirror)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 1.65 180)
+			(layer "B.Fab")
+			(uuid "0606c2c4-b105-4378-b117-47f0585bf321")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "B.Cu" "B.Mask")
+			(net "I2C_SCL")
+			(uuid "0cd45db2-a6dc-4cd1-9be1-f3a5842b8068")
 		)
 		(embedded_fonts no)
 	)

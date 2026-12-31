@@ -203,6 +203,12 @@ def block1(path, page, signals):
 # ---------------------------------------------------------------------------------------------------
 # Block 2: power. Rev 0's, with USB-C on the board and no output expander: every enable comes from the processor.
 
+# The bring-up row's pads in order (net, how its pin ends): pad 1 first
+TEST_ROW = [("GND", "gnd"), ("+3V3", "3v3"), ("VSYS", "glabel"), ("VBAT", "glabel"), ("VBUS", "glabel"),
+            ("+5V_LCD", "glabel"), ("I2C_SDA", "glabel"), ("I2C_SCL", "glabel"), ("DEBUG_TX", "glabel"),
+            ("DEBUG_RX", "glabel"), ("GND", "gnd")]
+
+
 def block2(path, page):
     s = Sheet("02_power", PROJECT, path, title="Rev 1: power and USB-C", page=page)
     s.date, s.rev = DATE, "0.1"
@@ -365,6 +371,19 @@ def block2(path, page):
         s.glabel(net, (x, 63.5), 270)
         s.symbol("Connector:TestPoint", ref, net, (x, 63.5), footprint=FP_TP, in_bom=False,
                  ref_at=(x + 2.54, 60.96), val_at=(x + 2.54, 58.42), hide_val=True)
+    # --- The bring-up row (user, 2026-12-30): eleven pads at 2.54 mm on the back in one line, for a pogo-pin jig
+    # (hardware/rev1/README.md): ground at both ends, the rails, the shared I2C bus and the processor's console UART.
+    for i, (net, kind) in enumerate(TEST_ROW):
+        x, y = 309.88 + 10.16 * (i % 6), 101.6 + 25.4 * (i // 6)
+        s.symbol("Connector:TestPoint", f"TP{20 + i}", net, (x, y), footprint=FP_TP, in_bom=False,
+                 props={"Note": f"bring-up row, pad {i + 1}"}, ref_at=(x + 2.54, y - 5.08), val_at=(x + 2.54, y - 2.54))
+        if kind == "glabel":
+            s.term("Connector:TestPoint", (x, y), "1", "glabel", net, length=5.08)
+        else:
+            s.term("Connector:TestPoint", (x, y), "1", kind, length=5.08)
+    s.text("Bring-up row TP20-TP30 (back, one line, 2.54 mm): GND, 3V3, VSYS, VBAT, VBUS, 5V_LCD, SDA, SCL,\n"
+           "DEBUG_TX, DEBUG_RX, GND. DEBUG_TX/RX: the processor's console UART (its pins come with the chip).",
+           (304.8, 147.32))
     s.text("Power path: USB-C VBUS or Qi 5 V -> D1/D2 -> BQ25185 IN; SYS = VSYS -> TPS63802 -> +3V3 (every part, and\n"
            "the processor block). USB D+/D- go to the processor (USB_DP / USB_DM; its series resistors, if the chip\n"
            "needs them, are in its block). Enables, charge status and VBUS_DET are the processor's own pins on Rev 1\n"

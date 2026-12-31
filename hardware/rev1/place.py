@@ -96,6 +96,26 @@ FIXED = {
     "J8": (60.0, 91.5, 0, "B"),
     "D100": (M.USB["cx"], 117.0, 0, "B"),                            # USB ESD, by the connector
 }
+# The bring-up row (gen.py TEST_ROW, TP20-TP30; user, 2026-12-30): one line of 11 pads at 2.54 mm on the back by
+# the right edge, below the antenna's keep-out and beside the right speaker, pad 1 (GND) at the top, for a pogo-pin
+# jig on the bare board
+TEST_ROW_AT = (74.5, 96.0)
+FIXED.update({f"TP{20 + i}": (TEST_ROW_AT[0], TEST_ROW_AT[1] + 2.54 * i, 0, "B") for i in range(11)})
+
+
+def row_label(fp):
+    """A bring-up row pad: its net's name on the silkscreen beside it, in place of its reference."""
+    if fp.GetReference() not in FIXED or not fp.GetReference().startswith("TP"):
+        return
+    x, y = at_mm(fp.GetPosition())
+    fp.Reference().SetVisible(False)
+    name = fp.GetValue().lstrip("+").replace("I2C_", "").replace("DEBUG_", "DBG_")
+    t = pcbnew.PCB_TEXT(fp)                                    # the footprint's own text: the value stays the net's
+    t.SetText(name); t.SetLayer(pcbnew.B_SilkS); t.SetMirrored(True)
+    t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
+    t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)              # mirrored on the back: reads leftwards from the pad
+    t.SetPosition(pt(x - 1.4, y))
+    fp.Add(t)
 
 FIDUCIALS = [(2.0, 9.0, "F"), (77.5, 8.5, "F"), (2.0, 118.0, "F"),
              (2.0, 14.0, "B"), (78.0, 106.0, "B"), (30.0, 127.5, "B")]
@@ -329,31 +349,28 @@ class Board:
         return False
 
 
-def main():
-    if os.path.exists(PCB) and "--force" not in sys.argv:
-        sys.exit("rev1.kicad_pcb exists: it is the source now (use --force to start again)")
-    root = netlist()
-    board = pcbnew.NewBoard(PCB)
-    board.SetCopperLayerCount(4)
-    ds = board.GetDesignSettings()
-    ds.SetBoardThickness(mm(1.6))
-    outline(board)
+def footprints(board, root, skip=()):
+    """Every footprint of the schematic's netlist not in skip, with its fields and pad nets, added to board.
+    Returns ref -> (footprint, sheet number)."""
+    nets = {str(k): v for k, v in board.GetNetsByName().items() if str(k)}      # the board's own, when adding
 
     def escaped(name):                                         # as the schematic spells a pin's own net
         if name.startswith("unconnected-("):
             return "unconnected-(" + name[13:-1].replace("/", "{slash}") + ")"
         return name
-    nets = {}
     for n in root.iter("net"):
         name = escaped(n.get("name"))
         n.set("name", name)
-        ni = pcbnew.NETINFO_ITEM(board, name); board.Add(ni); nets[name] = ni
+        if name not in nets:
+            ni = pcbnew.NETINFO_ITEM(board, name); board.Add(ni); nets[name] = ni
         for node in n.iter("node"):
             nets.setdefault(("pin", node.get("ref"), node.get("pin")), name)
 
     comps = {}
     for c in root.iter("comp"):
         ref, fpid = c.get("ref"), c.findtext("footprint")
+        if ref in skip:
+            continue
         props = {p.get("name") for p in c.iter("property")}
         if not fpid or "exclude_from_board" in props:
             print(f"{ref}: not on the board")
@@ -377,6 +394,44 @@ def main():
             fp.SetExcludedFromBOM(True)
         board.Add(fp)
         comps[ref] = (fp, sp.get("names").strip("/")[:2])
+    return comps
+
+
+def add_new():
+    """--add: put the schematic's new parts on the board as it stands (hand changes kept): each at its FIXED place,
+    or listed to place by hand."""
+    root = netlist()
+    board = pcbnew.LoadBoard(PCB)
+    have = {fp.GetReference() for fp in board.GetFootprints()}
+    comps = footprints(board, root, skip=have)
+    for ref, (fp, _) in sorted(comps.items()):
+        if ref in FIXED:
+            x, y, rot, side = FIXED[ref]
+            put(fp, x, y, rot, side)
+            fp.SetLocked(True)
+            t = fp.Reference()                                 # small parts' labels as main() makes them
+            t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
+            row_label(fp)
+            print(f"{ref}: placed at {x:.2f}, {y:.2f} ({side})")
+        else:
+            print(f"{ref}: added at the origin: place it by hand")
+    board.BuildConnectivity()
+    pcbnew.SaveBoard(PCB, board)
+    print(f"{PCB}: {len(comps)} parts added")
+
+
+def main():
+    if "--add" in sys.argv:
+        return add_new()
+    if os.path.exists(PCB) and "--force" not in sys.argv:
+        sys.exit("rev1.kicad_pcb exists: it is the source now (use --force to start again, --add for new parts)")
+    root = netlist()
+    board = pcbnew.NewBoard(PCB)
+    board.SetCopperLayerCount(4)
+    ds = board.GetDesignSettings()
+    ds.SetBoardThickness(mm(1.6))
+    outline(board)
+    comps = footprints(board, root)
 
     for i, (x, y) in enumerate(M.HOLES):
         fp = load("MountingHole:MountingHole_2.2mm_M2")
@@ -464,6 +519,7 @@ def main():
         if fp.GetPadCount() <= 6 and not fp.GetReference().startswith(("J", "SW", "U", "BZ", "RV")):
             t = fp.Reference()
             t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
+        row_label(fp)
 
     board.BuildConnectivity()
     pcbnew.SaveBoard(PCB, board)

@@ -55,10 +55,20 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
 - **Front light: QBLP617-IW**, four in series on the TPS61160, 22 Ω sense.
 - **16 MB PSRAM** (in the processor block).
 
-### Worth suggesting (not decided; ask at the schematic)
-- **A test-point row** for bring-up (3V3, VSYS, BAT, 5V, I2C, UART) on the back.
-- **Panelize two boards** or add rails so JLCPCB's fixture and handling fees fall.
-- **One footprint for both side-key and front-key switches** if one part fits both, to cut a kind.
+### Suggested, then decided (user, 2026-12-30)
+- **The bring-up row** (done 2026-12-31): TP20-TP30 on sheet 2, eleven pads at 2.54 mm in one line on the back by
+  the right edge (x 74.5, y 96-121.4), for a pogo-pin jig: GND, 3V3, VSYS, VBAT, VBUS, 5V_LCD, I2C SDA and SCL,
+  DEBUG_TX / DEBUG_RX (two new pins of the processor's stand-in: its console UART), GND. The net names on the
+  silkscreen beside them. On the board with `place.py --add` (adds the schematic's new parts, hand changes kept).
+- **Two boards on a panel** (done 2026-12-31): `panel.py`, with KiKit (install line at its top). Side by side 8 mm
+  apart, 5 mm rails top and bottom 3 mm off the boards (the parts that hang over those edges fit the gap), tooling
+  holes and fiducials on the rails, 3 mm mouse-bite tabs at places clear of everything at an edge. 168 x 146 mm.
+  Picture: `img/rev1-panel.png`. Run it on the routed board before the fab outputs.
+- **One footprint for side and front keys: not possible.** No part is pressed both from the top and from the
+  side; the side keys need the right-angle B3U-3000P, the front keys a top-pressed switch. Both are JLCPCB extended
+  parts. What would save instead: the front keys on the **TS-1088-AR02016** (C720477, a basic part, 4 x 3 mm,
+  2.0 mm tall, $0.05 against the PTS810's $0.58): no extended-part fee for that kind and about $4 less a board, but
+  the switch is 0.5 mm lower, so the case's front buttons grow 0.5 mm (`mech.py` SWITCH_H). **Waiting for the user.**
 
 ### Rev 0 only
 - The Pico Plus 2 W, its power option A and its 26-pin plan; the module's USB port; `routing-notes.md`.
