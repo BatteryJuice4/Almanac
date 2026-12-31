@@ -52,15 +52,19 @@ typedef double hts_real;
 #else
 #define HEAP (4u * 1024u * 1024u + 512u * 1024u)
 #endif
-#define TEXT_MAX   600
-#define PIECE_MAX  (JM_TEXT_MAX - 16) /* a piece's bytes once text2mecab widens ASCII (x3) */
-#define FPERIOD    (SJA_RATE / 200)   /* 5 ms frames */
-#define BREATH     20   /* morae said without a pause, at most, where a particle allows */
-#define RUN_LABELS 28   /* sounds (labels) made into parameters at once: ~2 s */
-#define ALPHA      0.42 /* the frequency warping for 16 kHz (the voice's 48 kHz: 0.55) */
-#define ALIGN8(n)  (((n) + 7u) & ~(size_t)7u)
+#define TEXT_MAX      600
+#define PIECE_MAX     (JM_TEXT_MAX - 16) /* a piece's bytes once text2mecab widens ASCII (x3) */
+#define FPERIOD       (SJA_RATE / 200)   /* 5 ms frames */
+#define BREATH        20  /* morae said without a pause, at most, where a particle allows */
+#define LONG_FRAMES   30  /* frames a sound takes on average, past which they are nonsense... */
+#define NORMAL_FRAMES 17  /* ... and brought back to this (measured: 17 in ordinary speech) */
+#define PARAM_DIMS    4   /* parameter dimensions solved a step (67 in all: ~0.3 ms each on a PC) */
+#define RUN_FRAMES    700 /* and at most this many frames (3.5 s, ~1 MB of work in float) */
+#define RUN_LABELS    28  /* sounds (labels) made into parameters at once: ~2 s */
+#define ALPHA         0.42 /* the frequency warping for 16 kHz (the voice's 48 kHz: 0.55) */
+#define ALIGN8(n)     (((n) + 7u) & ~(size_t)7u)
 
-enum { IDLE, CUT, WORDS, SOUNDS, FRAMES };
+enum { IDLE, CUT, WORDS, SOUNDS, PARAMS, FRAMES };
 
 typedef struct {
     jm_t *jm;
@@ -83,6 +87,7 @@ typedef struct {
     HTS_Vocoder voc;
     bool voc_on;
     int lab_from, lab_n, runs; /* the labels still to say; runs made beyond the first */
+    size_t p_stream, p_dim;    /* PARAMS: the next stream and dimension to solve */
     size_t frames, frame, msd_frame;
     hts_real raw[FPERIOD];
     int16_t fbuf[FPERIOD];
@@ -472,14 +477,81 @@ static bool run(void)
     HTS_Engine_refresh(&s->engine);
     HTS_Engine_set_speed(&s->engine, s->speed / 100.0);
     if (HTS_Engine_generate_state_sequence_from_strings(&s->engine, lab + from, (size_t)n) !=
-            TRUE ||
-        HTS_Engine_generate_parameter_sequence(&s->engine) != TRUE) {
+        TRUE) {
+        return false;
+    }
+    /* Sounds far too long (a breath group the voice never learned, such as a 20-digit number,
+     * where no breath can go): made again faster, to normal lengths, so a run's work stays
+     * within its memory whatever the text. */
+    size_t frames = HTS_SStreamSet_get_total_frame(&s->engine.sss);
+    if (frames > (size_t)n * LONG_FRAMES) {
+        double k = (double)frames / ((double)n * NORMAL_FRAMES);
+        LOG_W(TAG, "sounds too long (%lu frames for %d): %.1f times faster", (unsigned long)frames,
+              n, k);
+        HTS_Engine_refresh(&s->engine);
+        HTS_Engine_set_speed(&s->engine, s->speed / 100.0 * k);
+        if (HTS_Engine_generate_state_sequence_from_strings(&s->engine, lab + from, (size_t)n) !=
+            TRUE) {
+            return false;
+        }
+    }
+    /* Still more frames than a run's memory holds: fewer sounds, cut where the frames fit */
+    frames = HTS_SStreamSet_get_total_frame(&s->engine.sss);
+    if (frames > RUN_FRAMES && n > 1) {
+        size_t nstate = HTS_Engine_get_nstate(&s->engine), sum = 0;
+        int fit = 1, cut = 0;
+        for (int i = 0; i < n; i++) {
+            size_t f = 0;
+            for (size_t k = 0; k < nstate; k++) {
+                f += HTS_Engine_get_state_duration(&s->engine, (size_t)i * nstate + k);
+            }
+            if (sum + f > RUN_FRAMES) {
+                break;
+            }
+            sum += f;
+            fit = i + 1;
+            if (i + 1 < n && (label_is_pause(lab[from + i + 1]) ||
+                              (label_a2(lab[from + i + 1]) == 1 && label_a2(lab[from + i]) != 1))) {
+                cut = i + 1; /* the next run would start at a pause or an accent phrase */
+            }
+        }
+        int m = cut >= fit / 2 && cut > 0 ? cut : fit;
+        s->lab_from -= n - m; /* the rest in the next run */
+        n = m;
+        HTS_Engine_refresh(&s->engine); /* (its speed stays as set above) */
+        if (HTS_Engine_generate_state_sequence_from_strings(&s->engine, lab + from, (size_t)n) !=
+            TRUE) {
+            return false;
+        }
+    }
+    /* the parameters' set-up; PARAMS solves them a dimension at a time (params_step) */
+    if (HTS_Engine_generate_parameter_sequence(&s->engine) != TRUE) {
         return false;
     }
     HTS_PStreamSet *pss = &s->engine.pss;
     if (HTS_PStreamSet_get_nstream(pss) < 2 || HTS_PStreamSet_get_vector_length(pss, 1) != 1) {
         return false;
     }
+    s->p_stream = s->p_dim = 0;
+    s->phase = PARAMS;
+    return true;
+}
+
+/* Some of a run's parameters; true once they are all made and its frames can start. */
+static bool params_step(void)
+{
+    for (int i = 0; i < PARAM_DIMS; i++) {
+        if (HTS_PStreamSet_almanac_mlpg_step(&s->engine.pss, &s->p_stream, &s->p_dim) == TRUE) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The run's parameters are made: its frames start. */
+static void run_ready(void)
+{
+    HTS_PStreamSet *pss = &s->engine.pss;
     s->frames = HTS_PStreamSet_get_total_frame(pss);
     s->frame = s->msd_frame = 0;
     if (!s->voc_on) { /* one vocoder for the piece: its runs join without a seam in its filter */
@@ -488,7 +560,7 @@ static bool run(void)
                                SJA_RATE, FPERIOD);
         s->voc_on = true;
     }
-    return true;
+    s->phase = FRAMES;
 }
 
 /* A word's field k (0: its surface) into out; false if it has none. */
@@ -655,14 +727,24 @@ int sja_step(int16_t *out, int cap, int *got)
             s->phase = IDLE;
             return -1;
         });
-        if (ok) {
-            s->phase = FRAMES;
-            if (s->piece_fn) {
-                s->piece_fn(s->piece_at, s->piece_len);
-            }
-        } else {
+        if (!ok) {
             end_piece();
             s->phase = CUT;
+        }
+        return 1;
+    }
+    case PARAMS: {
+        bool done = false;
+        GUARD(done = params_step(), {
+            s->broken = true;
+            s->phase = IDLE;
+            return -1;
+        });
+        if (done) {
+            run_ready();
+            if (s->runs == 0 && s->piece_fn) { /* the piece's sound starts now */
+                s->piece_fn(s->piece_at, s->piece_len);
+            }
         }
         return 1;
     }

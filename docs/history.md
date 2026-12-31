@@ -1856,3 +1856,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `speech-ja` line. Tests `test_jmorph` (MeCab's words for 28 sentences) and `test_speech_ja` (Open JTalk's own
    samples; float within 0.1 %; runs, breaths, running out of memory), both run with `PDA_JA_DIC`; `voices`.
    Float on the device (`PDA_HTS_FLOAT`). About 3.2 MB while open, 80 KB of flash. Untested on hardware.
+86. **Japanese read aloud, hardened** (2026-12-31, continued): any text fits the memory (a run held to 700
+   frames, and nonsense sound lengths, as of a 20-digit number, made again faster); a run's parameters a few
+   dimensions per step (`HTS_PStreamSet_almanac_mlpg_step`, the same numbers), the longest step 38 → 8 ms in the
+   simulator; `test_speech_ja` says odd text (emoji, broken UTF-8, other scripts, random bytes) and passes under
+   AddressSanitizer and UBSan in float, and measures the longest step. Untested on hardware.

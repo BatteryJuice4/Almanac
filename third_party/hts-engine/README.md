@@ -25,4 +25,8 @@ Japanese read aloud from the NIT ATR503 M001 voice (2026-12-31).
    `sizeof(double)` for an array of pointers; now `sizeof(double *)` (the same where both are
    8 bytes, too small for a float build on a 64-bit PC).
 
+5. `HTS_pstream.c`, `HTS_hidden.h`, under `HTS_ALMANAC`: `HTS_PStreamSet_create` only sets up, and
+   `HTS_PStreamSet_almanac_mlpg_step` solves one dimension of one stream per call, in the original
+   order (the same numbers), so `speech_ja.c` spreads a run's parameters over several short steps.
+
 Nothing else differs from the source.

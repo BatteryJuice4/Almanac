@@ -367,6 +367,11 @@ void HTS_PStreamSet_initialize(HTS_PStreamSet * pss);
 /* HTS_PStreamSet_create: parameter generation using GV weight */
 HTS_Boolean HTS_PStreamSet_create(HTS_PStreamSet * pss, HTS_SStreamSet * sss, double *msd_threshold, double *gv_weight);
 
+#ifdef HTS_ALMANAC
+/* Almanac: the parameters a dimension at a time (HTS_PStreamSet_create only sets up) */
+HTS_Boolean HTS_PStreamSet_almanac_mlpg_step(HTS_PStreamSet * pss, size_t * stream, size_t * dim);
+#endif
+
 /* HTS_PStreamSet_get_nstream: get number of stream */
 size_t HTS_PStreamSet_get_nstream(HTS_PStreamSet * pss);
 

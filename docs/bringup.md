@@ -46,8 +46,8 @@ same test (its clock does not move during the work, so its times are 0).
 **Japanese** (2026-12-31, `docs/voices.md`): when `ja-JP` is on the card and is not the user's voice, a second
 line, `speech-ja`, runs the same test on it (`speechbench ja-JP` in the simulator), and adds the most of its own
 memory it used ("KB at most": the voice and a run's work). Japanese is the heavy one: its open reads the 1.2 MB
-voice a section at a time and the dictionary's pages as words are looked up, and each run's parameters are one
-long step. To note on the board: the percentage, whether it opens on the 8 MB board (it needs about 3.2 MB, the app
+voice a section at a time and the dictionary's pages as words are looked up, and each run's parameters are made
+a few dimensions per step (about 8 ms in the simulator, so about 45 ms here is the guess). To note on the board: the percentage, whether it opens on the 8 MB board (it needs about 3.2 MB, the app
 heap and both lent areas), and how it sounds.
 
 ## What it writes

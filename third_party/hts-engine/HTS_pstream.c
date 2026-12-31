@@ -424,11 +424,42 @@ HTS_Boolean HTS_PStreamSet_create(HTS_PStreamSet * pss, HTS_SStreamSet * sss, do
          }
       }
       /* parameter generation */
+#ifndef HTS_ALMANAC             /* Almanac: done a dimension at a time, HTS_PStreamSet_almanac_mlpg_step */
       HTS_PStream_mlpg(pst);
+#endif
    }
 
    return TRUE;
 }
+
+#ifdef HTS_ALMANAC
+/* Almanac: HTS_PStream_mlpg one dimension of one stream at a time, in the same order, so the
+ * device's screen is never held up for the whole of a run's parameters. *stream and *dim start at
+ * 0; TRUE once every stream's every dimension is done. */
+HTS_Boolean HTS_PStreamSet_almanac_mlpg_step(HTS_PStreamSet * pss, size_t * stream, size_t * dim)
+{
+   HTS_PStream *pst;
+   size_t m;
+
+   while (*stream < pss->nstream) {
+      pst = &pss->pstream[*stream];
+      if (pst->length == 0 || *dim >= pst->vector_length) {
+         (*stream)++;
+         *dim = 0;
+         continue;
+      }
+      m = (*dim)++;
+      HTS_PStream_calc_wuw_and_wum(pst, m);
+      HTS_PStream_ldl_factorization(pst);       /* LDL factorization */
+      HTS_PStream_forward_substitution(pst);    /* forward substitution   */
+      HTS_PStream_backward_substitution(pst, m);        /* backward substitution  */
+      if (pst->gv_length > 0)
+         HTS_PStream_gv_parmgen(pst, m);
+      return FALSE;
+   }
+   return TRUE;
+}
+#endif
 
 /* HTS_PStreamSet_get_nstream: get number of stream */
 size_t HTS_PStreamSet_get_nstream(HTS_PStreamSet * pss)

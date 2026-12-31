@@ -10,6 +10,7 @@
  * ja-JP_dic.bin, the voice is beside it. Without them the test says so and passes.
  * PDA_JA_WAV=folder also writes each sentence's sound there as a WAV file, to listen to. */
 #include <stdint.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,18 +64,46 @@ static void write_wav(const char *dir, int k, const int16_t *x, int n)
 }
 
 /* Says text; returns its sample count (into s_snd). */
-static int say(const char *text)
+static double s_max_step_ms; /* the longest step since it was zeroed (host time) */
+static double s_total_ms;
+
+static double now_ms(void)
 {
-    sja_say(text, (int)strlen(text), on_piece);
-    int n = 0, got, r, steps = 0;
-    while ((r = sja_step(s_snd + n, MAX_SAMPLES - n < 128 ? MAX_SAMPLES - n : 128, &got)) == 1 &&
-           steps < 2000000) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
+}
+
+/* Says len bytes of text; returns its sample count (into s_snd). */
+static int say_n(const char *text, int len)
+{
+    sja_say(text, len, on_piece);
+    int n = 0, got = 0, r, steps = 0;
+    for (;;) {
+        double t0 = now_ms();
+        r = sja_step(s_snd + n, MAX_SAMPLES - n < 128 ? MAX_SAMPLES - n : 128, &got);
+        double dt = now_ms() - t0;
+        s_total_ms += dt;
+        if (dt > s_max_step_ms) {
+            s_max_step_ms = dt;
+        }
+        if (r != 1 || ++steps >= 2000000) {
+            break;
+        }
         n += got;
-        steps++;
+        if (n >= MAX_SAMPLES) { /* longer than the buffer (letters read one by one): enough */
+            sja_reset();
+            return n;
+        }
     }
     n += got;
     CHECK_EQ(r, 0);
     return n;
+}
+
+static int say(const char *text)
+{
+    return say_n(text, (int)strlen(text));
 }
 
 int main(int argc, char **argv)
@@ -177,6 +206,52 @@ int main(int argc, char **argv)
     CHECK(sja_runs() >= 2);
     CHECK_EQ(s_pieces, 1);
     CHECK(sja_peak() <= before + 256 * 1024);
+
+    /* the longest step, against the sound made: the screen waits for a step */
+    s_max_step_ms = s_total_ms = 0;
+    n = say("本日は晴天なり、東京の街は朝から多くの人で賑わっております。");
+    printf("test_speech_ja: %d ms of sound made in %.1f ms here; the longest step %.2f ms\n",
+           n / (SJA_RATE / 1000), s_total_ms, s_max_step_ms);
+
+    /* text from anywhere: odd characters, broken UTF-8, long runs, random bytes; said or
+     * skipped, never a crash (run under AddressSanitizer too) */
+    static const char *const k_odd[] = {
+        "今日は😀です。🇯🇵",
+        "\xff\xfe\x80abc\xc3",
+        "日本\xe8",
+        "\xe3\x81",
+        "。。。、、！？",
+        "\t\r\x01\x7f",
+        "안녕하세요 Привет Γειά σου مرحبا",
+        "１２３４５６７８９０１２３４５６７８９０円、3.14159、-42、1,000,000",
+        "ｱｲｳｴｵ ｶﾞｷﾞ ﾊﾟﾋﾟ",
+        "https://example.com/a?b=c&d=e#f mail@example.jp",
+        "〒100-0001 東京都千代田区千代田1-1",
+        "ヴァヴィヴェヴォ ㇰㇱㇲ ゐゑ 々〆〇",
+    };
+    for (size_t i = 0; i < sizeof(k_odd) / sizeof(k_odd[0]); i++) {
+        say(k_odd[i]);
+    }
+    static char big[700];
+    memset(big, 'a', sizeof(big) - 1); /* longer than a part: cut */
+    say(big);
+    for (size_t i = 0; i + 3 <= sizeof(big) - 1; i += 3) {
+        memcpy(big + i, "あ", 3); /* 233 kana, no punctuation */
+    }
+    big[699] = '\0';
+    say(big);
+    uint32_t seed = 12345;
+    for (int round = 0; round < 40; round++) {
+        int len = 1 + (int)(seed % 600);
+        for (int i = 0; i < len; i++) {
+            seed = seed * 1103515245u + 12345u;
+            uint8_t c = (uint8_t)(seed >> 16);
+            /* mostly Japanese-looking lead bytes, some ASCII and junk */
+            big[i] = (char)(round % 2 ? c : i % 3 ? 0x80 | (c & 0x3F) : 0xE0 | (c & 0x0F));
+        }
+        say_n(big, len);
+    }
+    printf("test_speech_ja: odd text said or skipped without trouble\n");
 
     /* a part of several pieces: each piece told */
     s_pieces = 0;

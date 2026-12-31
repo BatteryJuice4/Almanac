@@ -69,13 +69,21 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
      groups, and past them its sound lengths go wild (Open JTalk itself makes 78 s of a 15 s sentence
      without punctuation).
   4. Open JTalk's NJD steps and labels, then hts_engine's states and parameters in **runs** of about 28
-     sounds (2 s), cut at a pause or where an accent phrase starts, so a run's work stays bounded.
-  5. hts_engine's vocoder a frame (5 ms) at a time into speech.c's ring, at 16 kHz (frequency warping 0.42
+     sounds (2 s), cut at a pause or where an accent phrase starts, so a run's work stays bounded. A run is
+     also held to 700 frames (3.5 s, cut shorter where its sounds' own lengths fit), and one whose sounds
+     average over 150 ms (nonsense lengths: a 20-digit number, where no breath can go) is made again faster,
+     to normal lengths. So any text fits the memory.
+  5. The parameters themselves (the costly part) a few dimensions per step (67 in all), not in one go: the
+     longest step is about 8 ms in the simulator's debug build (38 ms before; about 45 ms on the RP2350 by
+     `os/bench.c`'s factor of 5.5), the whole about 8 % of real time (about 45 % on the RP2350: it keeps up).
+  6. hts_engine's vocoder a frame (5 ms) at a time into speech.c's ring, at 16 kHz (frequency warping 0.42
      for 16 kHz; the voice is 48 kHz).
 - **Same sound as Open JTalk**: in double precision (the simulator) a sentence said in one run gives Open
   JTalk 1.11's own samples exactly (`tests/unit/test_speech_ja.c` against `tests/data/ja/sound_ref.txt`); in
   float (the device, `PDA_HTS_FLOAT`: the RP2350 has no double unit) the same length and loudness within 0.1 %.
-  Both tests need `PDA_JA_DIC` naming a `ja-JP_dic.bin` and skip without it.
+  Both tests need `PDA_JA_DIC` naming a `ja-JP_dic.bin` and skip without it. The test also says odd text
+  (emoji, broken UTF-8, other scripts, half-width kana, long runs, random bytes): it passes under AddressSanitizer
+  and UBSan in the float build.
 - **Memory** (measured in float): the voice 1.45 MB once read (read from the card a section at a time, never
   whole), the dictionary's cache and lattice 340 KB, a run's work up to 1.34 MB: about 3.2 MB with speech.c's
   state. Only the 340 KB must lie together; the rest comes in small pieces from up to three regions, so on the
@@ -86,8 +94,8 @@ Each engine added is another to fit in memory beside SVOX; hts_engine (1) is sma
 - **Words**: Japanese has no spaces, so a piece stands for the word in `SPEECH_EV_WORD` (the clause being said
   is highlighted, not each word).
 - **Flash** about 80 KB of code; 160 bytes of SRAM.
-- **To check on the board** (the bring-up's `speech-ja` line, `docs/bringup.md`): whether it keeps up
-  (the first step of a run, its parameters, is one long step: tens of ms on the RP2350 is a guess), the card's
+- **To check on the board** (the bring-up's `speech-ja` line, `docs/bringup.md`): whether it keeps up and how
+  long its steps really are, the card's
   speed for the dictionary's pages, and how it sounds through the speaker. Japanese text the dictionary lacks
   (new names, English words) is read as MeCab would, often letter by letter.
 
