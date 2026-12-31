@@ -1890,3 +1890,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    (recursion grouped and counted once; `--path`, `--top`); the console's `stacks` gives what each task really used
    (`port_task_stacks`, HAL_VERSION 9). It found the bring-up's voice test overflowing the console's stack when the
    OS was not running: it now runs on a task of its own. `docs/memory-audit.md` "Stacks". Untested on hardware.
+93. **Wake budgets** (2026-12-31, plan item 3; `docs/power.md`): `tests/power/*.txt` (a day left alone, Mail every
+   30 minutes, with no Wi-Fi, with its server down) run by `tools/wakebudget.py` in ctest (`power.*`): the device's
+   starts and wakes counted from the simulator's power log against each script's budget, failing above it with what
+   woke it. Today's figures pass; nothing woke it more than it should.

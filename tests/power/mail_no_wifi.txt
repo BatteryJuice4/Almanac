@@ -1,0 +1,10 @@
+# budget: starts 50 wakes 70
+# Wake budget: Mail checking every 30 minutes, but the Wi-Fi network is gone all day (away from
+# home): each check still waits for its time, rather than trying again every few minutes.
+settime 2026-12-08T10:00
+wifi join HomeNet secret123
+mail fake on
+mail account Work
+wait 300
+wifi away
+wait 86400000

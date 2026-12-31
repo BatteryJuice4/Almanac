@@ -300,6 +300,13 @@ if(Python3_FOUND)
     # The system's texts in other languages, assets/lang/strings.tsv (tools/trconv.py).
     add_test(NAME assets.languages_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/trconv.py --check)
+    # Wake budgets (tools/wakebudget.py): how often each scripted day wakes the device
+    file(GLOB power_scripts ${PDA_ROOT}/tests/power/*.txt)
+    foreach(script ${power_scripts})
+        get_filename_component(name ${script} NAME_WE)
+        add_test(NAME power.${name}
+                 COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/wakebudget.py --sim $<TARGET_FILE:pda-sim> ${script})
+    endforeach()
     # The tests' kanji dictionary is made from its source (tools/mkkanji.py).
     add_test(NAME tools.mkkanji COMMAND sh -c "${Python3_EXECUTABLE} ${PDA_ROOT}/tools/mkkanji.py ${PDA_ROOT}/tests/unit/kanji-src mkkanji.tmp && cmp mkkanji.tmp ${PDA_ROOT}/tests/unit/ja.kanji")
     # Every device's folder, and what the parts say they need (tools/device.py).

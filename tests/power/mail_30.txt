@@ -1,0 +1,10 @@
+# budget: starts 50 wakes 20
+# Wake budget: Mail checking every 30 minutes (its default) on home Wi-Fi, a day with the device
+# off: one start for each check (the backup's falls in with one of them), each a short wake with
+# the screen off (os/bgwake.c).
+settime 2026-12-08T10:00
+wifi join HomeNet secret123
+mail fake on
+mail account Work
+wait 300
+wait 86400000

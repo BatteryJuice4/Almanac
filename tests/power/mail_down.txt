@@ -1,0 +1,10 @@
+# budget: starts 50 wakes 20
+# Wake budget: Mail checking every 30 minutes, the mail server refusing every connection all day:
+# a failed check waits for the next one, rather than trying again every few minutes.
+settime 2026-12-08T10:00
+wifi join HomeNet secret123
+mail fake on
+mail account Work
+wait 300
+mail down on
+wait 86400000

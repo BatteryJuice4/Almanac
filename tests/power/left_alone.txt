@@ -1,0 +1,6 @@
+# budget: starts 2 wakes 12
+# Wake budget (tools/wakebudget.py): the device left alone for a day after turning on. It turns
+# itself off after a couple of minutes and then wakes only for the nightly backup at 3:00.
+settime 2026-12-08T10:00
+wait 1000
+wait 86400000

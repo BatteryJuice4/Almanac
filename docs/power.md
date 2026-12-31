@@ -72,6 +72,18 @@ Test: `tests/ui/bgwake.txt`.
 ~0.2 mAh; every 30 minutes that is ~9 mAh/day, more than the ~7 mAh/day of sleep at
 0.3 mA. Mail and weather due near each other share one wake.
 
+## Wake budgets (2026-12-31)
+
+Every wake costs current, so how often the device wakes is tested before the board can measure it:
+`tests/power/*.txt` are scripted days in the simulator (left alone; Mail every 30 minutes; Mail with the
+Wi-Fi gone; Mail with its server down), and `tools/wakebudget.py` runs each with `--power-log` and counts
+**starts** (turning on from off: alarms, background jobs) and **wakes** (idle waits ended while on) against
+the budget in the script's first line (`# budget: starts 50 wakes 20`). Over it fails, listing what woke the
+device. They run in ctest (`power.*`). Figures 2026-12-31, a day each: left alone 1 start (the backup) and 5
+wakes; Mail every 30 minutes 48 starts, 5 wakes; with no Wi-Fi or the server down still 48 starts (a failed
+check waits for the next, it does not try every few minutes). A new background job or timer gets a script
+here.
+
 ## Still to do on the board
 
 - Check the four slots' levels and pulls while off (`docs/power-log.md`).
