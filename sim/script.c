@@ -1794,16 +1794,17 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
-    if (strcmp(cmd, "speechbench") == 0 && argc == 1) {
-        /* speechbench: the bring-up's speech test (os/speech.c speech_bench) on the card's
-         * voice: fails unless it opens and makes the sentence's sound */
+    if (strcmp(cmd, "speechbench") == 0 && argc <= 2) {
+        /* speechbench [TAG]: the bring-up's speech test (os/speech.c speech_bench) on the card's
+         * voice (the user's, or TAG's: ja-JP): fails unless it opens and makes the sentence's sound */
         speech_bench_t b;
-        int err = speech_bench(NULL, &b);
+        int err = speech_bench(argc == 2 ? argv[1] : NULL, &b);
         if (err != SPEECH_OK) {
             fail("speechbench: %s", err == SPEECH_BUSY ? "a voice is open" : speech_err_text(err));
         } else {
-            LOG_I(TAG, "speechbench: %s opened in %u ms (%u KB of the app heap), %u ms of sound in %u ms",
-                  b.tag, (unsigned)b.open_ms, (unsigned)b.app_kb, (unsigned)b.sound_ms, (unsigned)b.make_ms);
+            LOG_I(TAG, "speechbench: %s opened in %u ms (%u KB of the app heap%s, %u KB at most), %u ms of sound in %u ms",
+                  b.tag, (unsigned)b.open_ms, (unsigned)b.app_kb, b.lent ? ", memory lent" : "",
+                  (unsigned)b.peak_kb, (unsigned)b.sound_ms, (unsigned)b.make_ms);
         }
         return SCRIPT_CONTINUE;
     }

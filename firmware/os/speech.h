@@ -33,7 +33,7 @@
 #include "os/evt.h"
 
 #define SPEECH_DIR    "/sd/PDA/voices"
-#define SPEECH_VOICES 6  /* the languages Pico has */
+#define SPEECH_VOICES 7  /* Pico's six languages, and Japanese (os/speech_ja.c) */
 #define SPEECH_PART   480 /* longest part, in bytes */
 
 enum { SPEECH_EV_NOW = 1, SPEECH_EV_DONE, SPEECH_EV_STOPPED, SPEECH_EV_WORD,
@@ -112,6 +112,7 @@ typedef struct {
     uint32_t sound_ms; /* the sound's length: make_ms / sound_ms under 1 keeps up */
     uint32_t app_kb;   /* the voice's files and engine in the app's memory (0: all lent) */
     bool lent;         /* the Lua arena or index cache lent to it */
+    uint32_t peak_kb;  /* Japanese: the most of its memory used (the voice and a run's work) */
 } speech_bench_t;
 int speech_bench(const char *tag, speech_bench_t *out);
 

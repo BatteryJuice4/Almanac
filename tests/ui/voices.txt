@@ -1,8 +1,9 @@
 # themes: both
-# Settings > Voices (apps/settings/set_voices.c): the six languages, which are on the card and
+# Settings > Voices (apps/settings/set_voices.c): the seven languages, which are on the card and
 # how big the others are; the reading voice and speed; deleting a voice, and downloading one
 # (the pinned address answered by the simulator's pretend web server with the US English
-# files from assets/voices, checked against their SHA-256), and a damaged download refused.
+# files from assets/voices, checked against their SHA-256), a damaged download refused, and
+# Japanese, which is copied from a computer.
 part builtin speaker
 reboot
 wait 100
@@ -32,3 +33,8 @@ tap 100 87                      # German: download it?
 tap 30 221                      # Download: the file is not German's
 wait 3000
 check voices_damaged_$THEME
+tap 30 221                      # OK
+wait 100
+tap 100 151                     # Japanese: too big to download here, copied from a computer
+wait 300
+check voices_ja_$THEME

@@ -1847,3 +1847,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 84. **Voices for other languages: research** (2026-12-31, second plan item 5): `docs/voices.md`. Japanese usable
    (Open JTalk + hts_engine); Polish and Brazilian Portuguese possible with RHVoice without MAGE; Ukrainian,
    Greek and European Portuguese not yet. Nothing built.
+85. **Japanese read aloud** (2026-12-31, the user's choice after item 84; `docs/voices.md` "Japanese"):
+   `os/speech_ja.c` (Open JTalk 1.11's text processing and hts_engine 1.10, vendored BSD in `third_party/open-jtalk`
+   and `third_party/hts-engine` with marked changes), `os/jmorph.c` (MeCab's analysis of the same dictionary, read
+   from the card a page at a time), the seventh voice `ja-JP` in `os/speech.c` (memory in up to three regions:
+   the app's and what Lua and the index cache lend), `tools/getvoices.py ja-JP` (the packed dictionary and the
+   NIT M001 voice, CC BY 3.0), Settings ▸ Voices' Japanese row (copied from a computer), the bring-up's
+   `speech-ja` line. Tests `test_jmorph` (MeCab's words for 28 sentences) and `test_speech_ja` (Open JTalk's own
+   samples; float within 0.1 %; runs, breaths, running out of memory), both run with `PDA_JA_DIC`; `voices`.
+   Float on the device (`PDA_HTS_FLOAT`). About 3.2 MB while open, 80 KB of flash. Untested on hardware.

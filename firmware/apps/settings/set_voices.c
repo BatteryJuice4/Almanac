@@ -1,6 +1,8 @@
 /*
  * set_voices — Settings ▸ Voices: the voices that read aloud (os/speech.h). Each of SVOX Pico's
- * six languages can be downloaded to the card's PDA/voices or deleted; the reading voice and
+ * six languages can be downloaded to the card's PDA/voices or deleted; Japanese (os/speech_ja.c,
+ * 104 MB with its dictionary) is copied there from a computer (tools/getvoices.py makes it) and
+ * can be deleted here. The reading voice and
  * speed are chosen here (the settings "reader.voice" and "speech.speed", which Reader, Bible
  * and every app reading aloud use), and Listen plays a sample.
  *
@@ -19,6 +21,7 @@
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/speech.h"
+#include "os/speech_ja.h"
 #include "os/store.h"
 #include "os/tr.h"
 #include "pda.h"
@@ -71,7 +74,14 @@ static const voice_dl_t k_dl[SPEECH_VOICES] = {
      {"9b243c3470660293691d0d4e000901d7c5d0fa71976b33986e92e93a860ade33",
       "c48be4dc1f5a3c77a3dc4c8a457949b69bc433d674fac4fac91d49c01770e7e4"},
      252044 + 628268},
+    /* Japanese: not downloaded here (no sha): copied from a computer */
+    {SJA_TAG, {SJA_DIC, SJA_VOICE}, {NULL, NULL}, 107143520 + 1169264},
 };
+
+static bool can_download(int i)
+{
+    return k_dl[i].sha[0] != NULL;
+}
 
 /* A sentence in each language, for Listen. */
 static const char *sample(const char *tag)
@@ -86,6 +96,8 @@ static const char *sample(const char *tag)
         return "Voici ma voix quand je vous lis un texte.";
     case 'i':
         return "Ecco come suono quando ti leggo ad alta voce.";
+    case 'j':
+        return "これが、私が読み上げるときの声です。";
     }
     return "";
 }
@@ -123,10 +135,10 @@ static ui_widget_t s_w[] = {
      "Voices read books and Bibles aloud. Tap a language to download or delete its voice.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     {V_LIST, UI_LIST, 0, {6, 46, 228, SPEECH_VOICES * 16 + 2}, NULL, NULL, 0, &s_list, UI_A_WIDE},
-    {V_VOICE_L, UI_LABEL, UI_F_RIGHT, {4, 154, 96, 16}, "Reading voice:", &ui_font_bold, 0, NULL},
-    {V_VOICE, UI_POPUP, 0, {104, 154, 130, 16}, "", NULL, 0, &s_voice_list},
-    {V_SPEED_L, UI_LABEL, UI_F_RIGHT, {4, 178, 96, 16}, "Speed:", &ui_font_bold, 0, NULL},
-    {V_SPEED, UI_POPUP, 0, {104, 178, 130, 16}, "", NULL, 0, &s_speed_list},
+    {V_VOICE_L, UI_LABEL, UI_F_RIGHT, {4, 166, 96, 16}, "Reading voice:", &ui_font_bold, 0, NULL},
+    {V_VOICE, UI_POPUP, 0, {104, 166, 130, 16}, "", NULL, 0, &s_voice_list},
+    {V_SPEED_L, UI_LABEL, UI_F_RIGHT, {4, 190, 96, 16}, "Speed:", &ui_font_bold, 0, NULL},
+    {V_SPEED, UI_POPUP, 0, {104, 190, 130, 16}, "", NULL, 0, &s_speed_list},
     {V_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {V_LISTEN, UI_BUTTON, 0, {56, 218, 54, 16}, "Listen", NULL, 0, NULL, UI_A_BOTTOM},
     {V_SPEAK, UI_BUTTON, 0, {136, 218, 98, 16}, "Speak Aloud...", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
@@ -149,6 +161,8 @@ static void voices_show(void)
             }
             s_voice_items[nv] = speech_voice_name(k_dl[i].tag);
             s_voice_tags[nv++] = k_dl[i].tag;
+        } else if (!can_download(i)) {
+            snprintf(s_rows[i], sizeof(s_rows[i]), tr("%s - copy from a computer"), name);
         } else {
             unsigned tenths = (unsigned)((k_dl[i].bytes + 52428) / 104858); /* MB, a decimal */
             snprintf(s_rows[i], sizeof(s_rows[i]), tr("%s - %u.%u MB to download"), name,
@@ -273,8 +287,10 @@ static void download(int i)
 
 static void delete_voice(int i)
 {
-    char msg[120];
-    snprintf(msg, sizeof(msg), tr("Delete the %s voice? You can download it again."),
+    char msg[160];
+    snprintf(msg, sizeof(msg),
+             can_download(i) ? tr("Delete the %s voice? You can download it again.")
+                             : tr("Delete the %s voice? To add it again, copy it from a computer."),
              tr(speech_voice_name(k_dl[i].tag)));
     if (ui_alert(UI_ALERT_CONFIRM, "Voices", msg, "Delete|Cancel") != 0) {
         return;
@@ -329,6 +345,11 @@ static void voices_handle(const evt_t *e)
         int i = e->ctl.value;
         if (installed(i)) {
             delete_voice(i);
+        } else if (!can_download(i)) {
+            ui_alert(UI_ALERT_INFO, "Voices",
+                     "This voice is too big to download here. To add it, copy it from a computer to "
+                     "PDA/voices on the SD card.",
+                     "OK");
         } else {
             char msg[120];
             unsigned tenths = (unsigned)((k_dl[i].bytes + 52428) / 104858);

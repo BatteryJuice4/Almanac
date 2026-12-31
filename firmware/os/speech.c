@@ -6,8 +6,13 @@
  * of the output. speech_tick() makes sound a little at a time (a few ms a call, so the
  * screen stays quick) until the ring is full; the output's room news take it from the ring,
  * three output frames for each sample (straight lines between them), both channels alike.
+ *
+ * Japanese (2026-12-31) is made by os/speech_ja.c (Open JTalk and hts_engine), also at 16 kHz:
+ * the same queue, ring and output; its memory comes in up to three regions (open_ja), and a
+ * part's words are told a piece (a clause) at a time rather than word by word.
  */
 #include "os/speech.h"
+#include "os/speech_ja.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -54,6 +59,8 @@ typedef struct {
 } part_t;
 
 typedef struct {
+    bool ja;        /* Japanese: os/speech_ja.c, not Pico */
+    bool ja_broken; /* ... which ran out of memory: closed at the end of the tick */
     pico_System sys;
     pico_Resource ta, sg;
     pico_Engine eng;
@@ -110,11 +117,14 @@ static bool s_aside_saying; /* speech_aside_say is queuing: not an app's speech_
 
 static const struct {
     const char *tag, *sg, *name;
+    const char *ta; /* NULL: Pico's "<tag>_ta.bin" */
 } k_voices[SPEECH_VOICES] = {
-    {"en-US", "en-US_lh0_sg.bin", "English (US)"}, {"en-GB", "en-GB_kh0_sg.bin", "English (UK)"},
-    {"de-DE", "de-DE_gl0_sg.bin", "German"},       {"es-ES", "es-ES_zl0_sg.bin", "Spanish"},
-    {"fr-FR", "fr-FR_nk0_sg.bin", "French"},       {"it-IT", "it-IT_cm0_sg.bin", "Italian"},
+    {"en-US", "en-US_lh0_sg.bin", "English (US)", NULL}, {"en-GB", "en-GB_kh0_sg.bin", "English (UK)", NULL},
+    {"de-DE", "de-DE_gl0_sg.bin", "German", NULL},       {"es-ES", "es-ES_zl0_sg.bin", "Spanish", NULL},
+    {"fr-FR", "fr-FR_nk0_sg.bin", "French", NULL},       {"it-IT", "it-IT_cm0_sg.bin", "Italian", NULL},
+    {SJA_TAG, SJA_VOICE, "Japanese", SJA_DIC}, /* the voice and the dictionary */
 };
+#define JA_VOICE (SPEECH_VOICES - 1)
 
 static int voice_index(const char *tag)
 {
@@ -128,7 +138,11 @@ static int voice_index(const char *tag)
 
 static void voice_paths(int i, char *ta, char *sg)
 {
-    snprintf(ta, HAL_FS_PATH_MAX, SPEECH_DIR "/%s_ta.bin", k_voices[i].tag);
+    if (k_voices[i].ta) {
+        snprintf(ta, HAL_FS_PATH_MAX, SPEECH_DIR "/%s", k_voices[i].ta);
+    } else {
+        snprintf(ta, HAL_FS_PATH_MAX, SPEECH_DIR "/%s_ta.bin", k_voices[i].tag);
+    }
     snprintf(sg, HAL_FS_PATH_MAX, SPEECH_DIR "/%s", k_voices[i].sg);
 }
 
@@ -229,11 +243,15 @@ void speech_close(void)
         return;
     }
     out_stop();
-    picodata_mark_hook = NULL;
-    if (s->sys) {
-        pico_terminate(&s->sys); /* engine, resources and all */
+    if (s->ja) {
+        sja_close();
+    } else {
+        picodata_mark_hook = NULL;
+        if (s->sys) {
+            pico_terminate(&s->sys); /* engine, resources and all */
+        }
+        speech_pal_close_all(); /* but not the files it left open (speech_pal.c) */
     }
-    speech_pal_close_all(); /* but not the files it left open (speech_pal.c) */
     if (s->lent_lua) {
         lua_rt_unlend();
     }
@@ -317,6 +335,117 @@ typedef struct {
 pico_Status pico_initialize_priv(void *memory, const pico_Uint32 size, pico_Int16 enableMemProt,
                                  pico_System *system);
 
+static void on_ja_piece(int at, int len);
+
+/* Japanese: the state (speech_t) and speech_ja.c's base together in one region, the rest of its
+ * memory in up to two more, in small pieces. As Pico's voices: all in the app's memory if it
+ * has room (the 16 MB board), else what the Lua arena and the index cache lend, and the app's
+ * memory for the rest (the 8 MB board, about 3.2 MB in all). aside: lent memory first. */
+static int open_ja(void *(*alloc_fn)(size_t), void (*free_fn)(void *), bool aside)
+{
+    char dic[HAL_FS_PATH_MAX], voice[HAL_FS_PATH_MAX];
+    voice_paths(JA_VOICE, dic, voice);
+    if (!voice_size(JA_VOICE)) {
+        return SPEECH_NO_VOICE;
+    }
+    size_t head = ALIGN16(sizeof(speech_t)), base = head + ALIGN16(sja_base());
+    size_t need = head + sja_need();
+    size_t mark = os_app_heap_mark();
+    uint8_t *b = NULL;
+    size_t bsize = 0;
+    lend_t lent[2] = {{NULL, 0}, {NULL, 0}};
+    bool lent_lua = false, lent_idx = false;
+    if (!aside) {
+        b = alloc_fn ? alloc_fn(need) : os_app_heap_free() >= need + 16 ? os_app_alloc_raw(need) : NULL;
+        bsize = b ? need : 0;
+    }
+    if (!b) {
+        size_t sz = 0;
+        void *a = lua_rt_lend(&sz);
+        if (a) {
+            lent[0] = (lend_t){a, sz & ~(size_t)7u};
+            lent_lua = true;
+        }
+        a = dbx_lend(&sz);
+        if (a) {
+            lent[1] = (lend_t){a, sz & ~(size_t)7u};
+            lent_idx = true;
+        }
+        size_t have = lent[0].left + lent[1].left;
+        bool base_fits = lent[0].left >= base || lent[1].left >= base;
+        size_t mine = have >= need && base_fits ? 0 : need > have ? need - have : 0;
+        if (!base_fits && mine < base) {
+            mine = base; /* the base must lie together: in the app's memory then */
+        }
+        if (mine) {
+            b = alloc_fn ? alloc_fn(mine) : os_app_heap_free() >= mine + 16 ? os_app_alloc_raw(mine) : NULL;
+            bsize = b ? mine : 0;
+        }
+        if (mine && !b) {
+            if (lent_lua) {
+                lua_rt_unlend();
+            }
+            if (lent_idx) {
+                dbx_unlend();
+            }
+            if (!alloc_fn) {
+                os_app_heap_release(mark);
+            }
+            LOG_W(TAG, "Japanese needs %lu KB of the app's memory", (unsigned long)(mine / 1024));
+            return SPEECH_NO_MEMORY;
+        }
+    }
+    /* the regions; the smallest that holds the base goes first */
+    sja_mem_t reg[3];
+    int nr = 0, first = -1;
+    if (b) {
+        reg[nr++] = (sja_mem_t){b, bsize};
+    }
+    for (int j = 0; j < 2; j++) {
+        if (lent[j].at && lent[j].left) {
+            reg[nr++] = (sja_mem_t){lent[j].at, lent[j].left};
+        }
+    }
+    for (int i = 0; i < nr; i++) {
+        if (reg[i].size >= base && (first < 0 || reg[i].size < reg[first].size)) {
+            first = i;
+        }
+    }
+    if (first > 0) {
+        sja_mem_t t = reg[0];
+        reg[0] = reg[first];
+        reg[first] = t;
+    }
+    speech_t *st = (speech_t *)reg[0].at;
+    reg[0].at = (uint8_t *)reg[0].at + head;
+    reg[0].size -= head;
+    memset(st, 0, sizeof(*st));
+    s = st;
+    s->ja = true;
+    s->mark = mark;
+    s->block = b;
+    s->blk_size[0] = bsize;
+    s->free_fn = alloc_fn ? free_fn : NULL;
+    s->lent_lua = lent_lua;
+    s->lent_idx = lent_idx;
+    s->synth = -1;
+    s->now = -1;
+    s->speed = cfg_get_int("speech.speed", 100);
+    snprintf(s->tag, sizeof(s->tag), "%s", SJA_TAG);
+    uint64_t t0 = hal_time_ms();
+    int err = first < 0 ? SPEECH_NO_MEMORY : sja_open(reg, nr, dic, voice);
+    if (err != SPEECH_OK) {
+        LOG_W(TAG, "Japanese: %d", err);
+        s->ja = false; /* nothing of speech_ja's to close */
+        speech_close();
+        return err;
+    }
+    LOG_I(TAG, "%s open in %lu ms (%lu KB of the app's memory%s%s)", SJA_TAG,
+          (unsigned long)(hal_time_ms() - t0), (unsigned long)(bsize / 1024),
+          lent_lua ? ", the Lua arena's" : "", lent_idx ? ", the index cache's" : "");
+    return SPEECH_OK;
+}
+
 /* Places the voice's four blocks (the text analysis, the sound, the engine, and its own state
  * with Pico's pool) and opens it. aside: the screen reader's, which leaves the app's memory
  * alone where it can: everything goes into lent memory first. Otherwise all goes into the
@@ -326,6 +455,9 @@ static int open_voice(const char *tag, void *(*alloc_fn)(size_t), void (*free_fn
 {
     speech_close();
     int v = voice_index(tag);
+    if (v == JA_VOICE) {
+        return open_ja(alloc_fn, free_fn, aside);
+    }
     uint32_t ta_size = 0, sg_size = 0;
     if (v < 0 || !voice_sizes(v, &ta_size, &sg_size)) {
         return SPEECH_NO_VOICE;
@@ -596,6 +728,26 @@ bool speech_say(const char *text, int len, uint32_t tag)
             len--; /* not inside a character */
         }
     }
+    if (s->ja) { /* Japanese: the text as it is */
+        int at0 = text_room(len);
+        if (at0 < 0) {
+            return false;
+        }
+        for (int i = 0; i < len; i++) {
+            s->text[at0 + i] = text[i] ? text[i] : ' ';
+        }
+        part_t *p = &s->part[s->nparts++];
+        memset(p, 0, sizeof(*p));
+        p->at = (uint16_t)at0;
+        p->len = (uint16_t)len;
+        p->tag = tag;
+        if (s->synth < 0) {
+            s->synth = s->nparts - 1;
+            s->fed = 0;
+            s->flushed = false;
+        }
+        return true;
+    }
     char head[32], mk[24];
     int hn = snprintf(head, sizeof(head), "<speed level='%d'>", s->speed);
     static const char tail[] = "</speed>";
@@ -730,7 +882,11 @@ static void stop_sound(void)
         return;
     }
     out_stop();
-    pico_resetEngine(s->eng, PICO_RESET_SOFT);
+    if (s->ja) {
+        sja_reset();
+    } else {
+        pico_resetEngine(s->eng, PICO_RESET_SOFT);
+    }
     s->nparts = 0;
     s->synth = -1;
     s->used = s->made; /* the ring's sound is dropped */
@@ -763,6 +919,49 @@ static void on_mark(const char *name)
     s->mq[k].len = (uint16_t)len;
 }
 
+/* speech_ja's news: a piece of the part (its place in it) is about to be heard, from the
+ * sample made next. Japanese has no spaces between words: the piece stands for the word. */
+static void on_ja_piece(int at, int len)
+{
+    if (!s || s->synth < 0 || s->mq_n >= MARKS) {
+        return;
+    }
+    int k = (s->mq_head + s->mq_n++) % MARKS;
+    s->mq[k].sample = s->made;
+    s->mq[k].tag = s->part[s->synth].tag;
+    s->mq[k].at = (uint16_t)at;
+    s->mq[k].len = (uint16_t)len;
+}
+
+/* The part's next part of Japanese; false when the voice broke (out of memory). */
+static bool synthesize_ja(part_t *p)
+{
+    if (!s->flushed) { /* (flushed: given to speech_ja) */
+        sja_set_speed(s->speed);
+        sja_say(s->text + p->at, p->len, on_ja_piece);
+        s->flushed = true;
+    }
+    int16_t buf[128];
+    int cap = ring_free(), got = 0;
+    cap = cap > (int)(sizeof(buf) / sizeof(buf[0])) ? (int)(sizeof(buf) / sizeof(buf[0])) : cap;
+    int r = sja_step(buf, cap, &got);
+    for (int i = 0; i < got; i++) {
+        s->ring[s->made++ % RING] = buf[i];
+    }
+    if (r < 0) {
+        s->ja_broken = true;
+        s->synth = -1;
+        return false;
+    }
+    if (r == 0) { /* the part is all made */
+        int next = s->synth + 1;
+        s->synth = next < s->nparts ? next : -1;
+        s->fed = 0;
+        s->flushed = false;
+    }
+    return true;
+}
+
 /* Some of Pico's steps; false when there is nothing to make or no room for it. */
 static bool synthesize(void)
 {
@@ -773,6 +972,9 @@ static bool synthesize(void)
     if (!p->made) {
         p->made = true;
         p->start = s->made;
+    }
+    if (s->ja) {
+        return synthesize_ja(p);
     }
     if (s->fed < p->len) {
         pico_Int16 took = 0;
@@ -922,6 +1124,13 @@ void speech_tick(void)
     uint64_t t0 = hal_time_ms();
     for (int i = 0; i < STEPS && hal_time_ms() - t0 < BUDGET_MS && synthesize(); i++) {
     }
+    if (s->ja_broken) { /* out of memory while making Japanese: the voice is let go */
+        LOG_W(TAG, "Japanese ran out of memory: closed");
+        out_stop();
+        post(SPEECH_EV_STOPPED, 0);
+        speech_close();
+        return;
+    }
     pump();
 }
 
@@ -976,9 +1185,23 @@ int speech_bench(const char *tag, speech_bench_t *out)
         "The keeper climbed the long stair every evening at dusk, trimmed the wick and polished "
         "the great lens, so that ships far out on the dark water would see the light and know "
         "where the rocks were.";
+    static const char k_text_ja[] =
+        "灯台守は毎晩夕暮れに長い階段を上り、芯を整えて大きなレンズを磨いた。"
+        "そうすれば、暗い海のずっと沖にいる船にも光が見え、岩の場所が分かるからだ。";
     uint64_t t1 = hal_time_ms();
     uint32_t samples = 0;
     size_t at = 0, len = sizeof(k_text); /* the NUL ends the sentence */
+    if (s->ja) {
+        sja_say(k_text_ja, (int)sizeof(k_text_ja) - 1, NULL);
+        int16_t buf[128];
+        int got = 0, r;
+        while ((r = sja_step(buf, 128, &got)) == 1) {
+            samples += (uint32_t)got;
+        }
+        samples += (uint32_t)got;
+        out->peak_kb = (uint32_t)(sja_peak() / 1024);
+        at = len; /* not Pico's */
+    }
     while (at < len) {
         pico_Int16 took = 0;
         if (pico_putTextUtf8(s->eng, (const pico_Char *)k_text + at, (pico_Int16)(len - at), &took) !=

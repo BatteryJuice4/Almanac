@@ -5168,3 +5168,10 @@ Possible after checks: Polish (Natan, CC0) and Brazilian Portuguese (Letícia, C
 RHVoice built without its GPL-3 MAGE part. Not usable now: Ukrainian (unclear licences), Greek and
 European Portuguese (nothing found; our own HTS voice from CSS10 is the way open). Nothing built:
 which to build is the user's choice.
+**Japanese read aloud built** (user, 2026-12-31: "build Japanese first"; Polish and Portuguese only
+noted, `docs/voices.md` "Decided"). Choices made while building, recorded in `docs/voices.md`:
+our own MeCab reader (`os/jmorph.c`, the dictionary stays on the card, 107 MB) rather than MeCab
+itself; one packed dictionary file (the HAL keeps at most 8 files open); 16 kHz like Pico, float on
+the device; a long piece made in runs of about 2 s and a breath added after a particle past 20
+morae (the voice makes nonsense lengths of long breath groups, as Open JTalk itself does); the
+dictionary is made on a computer, not downloaded on the device (Settings says so).

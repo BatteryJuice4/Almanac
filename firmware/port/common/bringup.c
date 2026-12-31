@@ -20,6 +20,7 @@
 #include "os/os.h"
 #include "os/portcheck.h"
 #include "os/speech.h"
+#include "os/speech_ja.h"
 #include "pda.h"
 #include "port.h"
 
@@ -269,36 +270,53 @@ static int s_bench_err;
 
 static void bench_job(void *arg)
 {
-    (void)arg;
-    s_bench_err = speech_bench(NULL, &s_bench);
+    s_bench_err = speech_bench((const char *)arg, &s_bench);
 }
 
-static void test_speech(void)
+/* One voice's bench (NULL: the user's) as a line named name. */
+static void bench_voice(const char *tag, const char *name)
 {
-    if (os_job_post(bench_job, NULL)) {
+    if (os_job_post(bench_job, (void *)tag)) {
         for (unsigned t = 0; !os_job_done() && t < 120000; t += 50) {
             port_sleep_ms(50);
         }
         if (!os_job_done()) {
-            test_line(PORTCHECK_FAILED, "speech", "the OS did not run it in 2 minutes");
+            test_line(PORTCHECK_FAILED, name, "the OS did not run it in 2 minutes");
             return;
         }
     } else {
-        bench_job(NULL); /* the OS is not running: here */
+        bench_job((void *)tag); /* the OS is not running: here */
     }
     if (s_bench_err == SPEECH_NO_VOICE) {
-        test_line(PORTCHECK_ABSENT, "speech", "no voice in PDA/voices on the card");
+        test_line(PORTCHECK_ABSENT, name, "no voice in PDA/voices on the card");
     } else if (s_bench_err == SPEECH_BUSY) {
-        test_line(PORTCHECK_ABSENT, "speech", "a voice is in use: stop reading aloud and run it again");
+        test_line(PORTCHECK_ABSENT, name, "a voice is in use: stop reading aloud and run it again");
     } else if (s_bench_err != SPEECH_OK) {
-        test_line(PORTCHECK_FAILED, "speech", "%s: %s", s_bench.tag, speech_err_text(s_bench_err));
+        test_line(PORTCHECK_FAILED, name, "%s: %s", s_bench.tag, speech_err_text(s_bench_err));
     } else {
         unsigned pct = s_bench.sound_ms ? (unsigned)(100u * s_bench.make_ms / s_bench.sound_ms) : 0;
-        test_line(pct <= 100 ? PORTCHECK_OK : PORTCHECK_FAILED, "speech",
-                  "%s opened in %u ms (%u KB of the app heap%s); %u ms of sound made in %u ms (%u %%%s)",
+        char peak[40] = "";
+        if (s_bench.peak_kb) {
+            snprintf(peak, sizeof(peak), ", %u KB at most", (unsigned)s_bench.peak_kb);
+        }
+        test_line(pct <= 100 ? PORTCHECK_OK : PORTCHECK_FAILED, name,
+                  "%s opened in %u ms (%u KB of the app heap%s%s); %u ms of sound made in %u ms (%u %%%s)",
                   s_bench.tag, (unsigned)s_bench.open_ms, (unsigned)s_bench.app_kb,
-                  s_bench.lent ? ", memory lent" : "", (unsigned)s_bench.sound_ms,
+                  s_bench.lent ? ", memory lent" : "", peak, (unsigned)s_bench.sound_ms,
                   (unsigned)s_bench.make_ms, pct, pct <= 100 ? "" : ": slower than it plays");
+    }
+}
+
+static void test_speech(void)
+{
+    bench_voice(NULL, "speech");
+    /* Japanese (os/speech_ja.c), the heaviest, when it is on the card and was not the first */
+    const char *have[SPEECH_VOICES];
+    int n = speech_voices(have, SPEECH_VOICES);
+    for (int i = 0; i < n; i++) {
+        if (!strcmp(have[i], SJA_TAG) && strcmp(s_bench.tag, SJA_TAG)) {
+            bench_voice(SJA_TAG, "speech-ja");
+        }
     }
 }
 

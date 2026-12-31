@@ -25,6 +25,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Japanese read aloud computes in float on the device (os/speech_ja_alloc.h)
+set(PDA_HTS_FLOAT ON CACHE BOOL "hts_engine in float (Japanese read aloud)")
 include(${CMAKE_CURRENT_LIST_DIR}/shared.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/parts.cmake)
 include(${PDA_PORT_DIR}/parts.cmake OPTIONAL)

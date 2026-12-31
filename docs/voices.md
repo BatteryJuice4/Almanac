@@ -42,6 +42,55 @@ hts_engine API (BSD) synthesizes any HTS voice, so one engine could serve severa
 
 Each engine added is another to fit in memory beside SVOX; hts_engine (1) is small, RHVoice (2) larger.
 
+## Decided (user, 2026-12-31)
+- **Japanese is built first** (Open JTalk + hts_engine): built 2026-12-31, see "Japanese" below.
+- **Polish and Brazilian Portuguese: later.** To work out then: (1) does RHVoice build and speak without MAGE
+  (its GPL-3 part), and how big is it then; (2) the licences of RHVoice's Polish and Portuguese *language data*
+  (the text rules, separate from the voices; issue #885 lists Polish's as GPL notices only), or ask the
+  maintainers; (3) whether hts_engine, once in for Japanese, could serve these voices instead of a second engine
+  (RHVoice's voice files are its own format, so probably not without converting them).
+
+## Japanese (built 2026-12-31)
+
+`firmware/os/speech_ja.c`, the seventh voice (`ja-JP`) in `os/speech.c`: everything that reads aloud
+(Reader, Bible, Speak Aloud, the screen reader, card apps' `pda_speech_*`) gets it. **Untested on hardware.**
+
+- **Files** in the card's `PDA/voices`, made on a computer by `tools/getvoices.py DIR ja-JP` (not on the device:
+  two archives from SourceForge, 104 MB once packed): `ja-JP_dic.bin` (the dictionary packed as "AJDC": MeCab's
+  `sys.dic`, `unk.dic`, `matrix.bin` and `char.bin`, each at a 4 KB boundary), `ja-JP_m001.htsvoice` and
+  `ja-JP_COPYING.txt`. Settings ▸ Voices lists Japanese and says to copy it from a computer; it can be deleted
+  there.
+- **The steps**, a piece (a clause, cut at 、。！？ and line ends) at a time, on the main loop like Pico:
+  1. Open JTalk's `text2mecab` (full-width letters and digits).
+  2. `os/jmorph.c` in MeCab's place: the same lattice and costs, read from the card through a cache of
+     96 pages of 2 KB, a character per step. Its words are MeCab's to the letter (`tests/unit/test_jmorph.c`,
+     28 sentences).
+  3. A breath (、) after a particle once a breath group passes 20 morae: the voice was trained on short
+     groups, and past them its sound lengths go wild (Open JTalk itself makes 78 s of a 15 s sentence
+     without punctuation).
+  4. Open JTalk's NJD steps and labels, then hts_engine's states and parameters in **runs** of about 28
+     sounds (2 s), cut at a pause or where an accent phrase starts, so a run's work stays bounded.
+  5. hts_engine's vocoder a frame (5 ms) at a time into speech.c's ring, at 16 kHz (frequency warping 0.42
+     for 16 kHz; the voice is 48 kHz).
+- **Same sound as Open JTalk**: in double precision (the simulator) a sentence said in one run gives Open
+  JTalk 1.11's own samples exactly (`tests/unit/test_speech_ja.c` against `tests/data/ja/sound_ref.txt`); in
+  float (the device, `PDA_HTS_FLOAT`: the RP2350 has no double unit) the same length and loudness within 0.1 %.
+  Both tests need `PDA_JA_DIC` naming a `ja-JP_dic.bin` and skip without it.
+- **Memory** (measured in float): the voice 1.45 MB once read (read from the card a section at a time, never
+  whole), the dictionary's cache and lattice 340 KB, a run's work up to 1.34 MB: about 3.2 MB with speech.c's
+  state. Only the 340 KB must lie together; the rest comes in small pieces from up to three regions, so on the
+  8 MB board it fits in the app's memory plus what the Lua arena and the index cache lend (3.5 MB in all, when
+  no Lua app runs and the app uses little of its heap). The 16 MB board has room in the app's memory alone.
+  Running out inside the libraries (neither checks malloc) jumps back out and closes the voice rather than
+  crashing.
+- **Words**: Japanese has no spaces, so a piece stands for the word in `SPEECH_EV_WORD` (the clause being said
+  is highlighted, not each word).
+- **Flash** about 80 KB of code; 160 bytes of SRAM.
+- **To check on the board** (the bring-up's `speech-ja` line, `docs/bringup.md`): whether it keeps up
+  (the first step of a run, its parameters, is one long step: tens of ms on the RP2350 is a guess), the card's
+  speed for the dictionary's pages, and how it sounds through the speaker. Japanese text the dictionary lacks
+  (new names, English words) is read as MeCab would, often letter by letter.
+
 ## Sources
 - RHVoice licence page: https://github.com/RHVoice/RHVoice/blob/master/doc/en/License.md
 - RHVoice issue #885 (voice and language data licences): https://github.com/RHVoice/RHVoice/issues/885

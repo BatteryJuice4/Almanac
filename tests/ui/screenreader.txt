@@ -29,7 +29,7 @@ said Bold text, not checked
 app setvoices
 wait 300
 said Voices                     # a screen's title as it opens
-tap 140 161                     # Reading voice: its drop-down list opens on the choice
+tap 140 173                     # Reading voice: its drop-down list opens on the choice
 wait 300
 said Automatic
 key down                        # the first key goes to the choice, the next moves on

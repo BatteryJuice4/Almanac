@@ -1,0 +1,8 @@
+# Open JTalk 1.11 (open_jtalk -s 16000 -p 80 -a 0.42, NIT ATR503 M001 1.05, its dictionary 1.11):
+# samples, sum of their sizes, FNV-1a 64 hash of the 16-bit samples, the sentence
+35200 49591539 256522d9c62ee85c 今日は良い天気ですね。
+56080 94659382 5aee6242d6a32e8b 東京都に3時45分に着きます
+34080 57710908 b7b1b34dce8f57b7 吾輩は猫である。
+83680 162261290 288c1d2ea8c20049 私はAlmanacという小さなPDAを使っています。
+36160 42014235 53f68d439812dbe0 読み上げのテストです
+70240 137483751 8d8e8394275fc6dc ウィキペディアは誰でも編集できるフリー百科事典です
