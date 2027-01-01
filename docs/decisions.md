@@ -5175,3 +5175,21 @@ itself; one packed dictionary file (the HAL keeps at most 8 files open); 16 kHz 
 the device; a long piece made in runs of about 2 s and a breath added after a particle past 20
 morae (the voice makes nonsense lengths of long breath groups, as Open JTalk itself does); the
 dictionary is made on a computer, not downloaded on the device (Settings says so).
+
+## 2026-12-31: A microphone on Rev 1 and the final device (user)
+
+The user: calls shouldn't depend on a cellular module's own microphone, which wouldn't line up with the mouth.
+Asked and answered:
+- **How:** the TLV320AIC3110 in place of the TLV320DAC3101 (same QFN-32 and pins except 4 and 13-15; a mono ADC, so a
+  headset's microphone records too), plus a **digital MEMS microphone straight to the processor** (chosen: TDK T3902,
+  PDM, LCSC C3171752, about $1.56; the Linkeeper parts at $0.26-0.46 have no datasheet to read). Not chosen: keeping
+  the DAC3101 with only the MEMS microphone (no headset mic); an analog microphone on the codec (its inputs are
+  taken by the radio and the headset).
+- **No earpiece:** calls are on the speakers, a wired headset or Bluetooth.
+- **One microphone, on the bottom edge** (not two for noise reduction): on the board's front beside the USB-C, a duct
+  to a pinhole; 3.5 mm from the right grille, so speakerphone needs an echo canceller in software.
+- **Call audio over the slot as PCM** on pins 25-28 (not analog lines), the module always the clock's master
+  (`docs/expansion.md`). Rev 0 unchanged.
+Cost: the AIC3110 about $0.80 more than the DAC3101, the microphone $1.56, the buffer, ESD and passives about $0.40:
+about $2.80 a board. Still to do: the driver's recording side, the PDM decoder, the PCM bridge and the echo
+canceller (with the chip), the ID EEPROM flag for a module with PCM (with the cellular module's hardware).

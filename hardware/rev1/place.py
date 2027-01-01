@@ -95,6 +95,7 @@ FIXED = {
     "J4": (72.0, 30.0, 270, "B"),
     "J8": (60.0, 91.5, 0, "B"),
     "D100": (M.USB["cx"], 117.0, 0, "B"),                            # USB ESD, by the connector
+    "U104": (M.MIC["cx"], M.MIC["cy"], 0, "F"),                      # the microphone (2026-12-31), port to the back
 }
 # The bring-up row (gen.py TEST_ROW, TP20-TP30; user, 2026-12-30): one line of 11 pads at 2.54 mm on the back by
 # the right edge, below the antenna's keep-out and beside the right speaker, pad 1 (GND) at the top, for a pogo-pin
@@ -430,8 +431,32 @@ def add_new():
             t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
             row_label(fp)
             print(f"{ref}: placed at {x:.2f}, {y:.2f} ({side})")
-        else:
-            print(f"{ref}: added at the origin: place it by hand")
+    # the rest near the parts they join, in their sheet's region, clear of everything on the board
+    rest = {r: v for r, v in comps.items() if r not in FIXED}
+    if rest:
+        bd = Board()
+        for fp in board.GetFootprints():
+            if fp.GetReference() not in rest:
+                side = "B" if fp.IsFlipped() else "F"
+                bd.claim(bbox(fp, side), side, fp)
+        members = {n.get("name"): [x.get("ref") for x in n.iter("node")] for n in root.iter("net")
+                   if len(list(n.iter("node"))) <= 10}
+        where = {fp.GetReference(): at_mm(fp.GetPosition()) for fp in board.GetFootprints()
+                 if fp.GetReference() not in rest}
+        for ref, (fp, sheet) in sorted(rest.items()):
+            region, side = REGIONS[sheet]
+            near = [where[m] for ms in members.values() if ref in ms for m in ms if m in where and m != ref]
+            ax, ay = (sum(p[0] for p in near) / len(near), sum(p[1] for p in near) / len(near)) if near else \
+                ((region[0] + region[2]) / 2, (region[1] + region[3]) / 2)
+            if bd.place_near(fp, round(ax * 2) / 2, round(ay * 2) / 2, region, side, sheet):
+                where[ref] = at_mm(fp.GetPosition())
+                t = fp.Reference()
+                if fp.GetPadCount() <= 6 and not ref.startswith(("J", "SW", "U")):
+                    t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
+                row_label(fp)
+                print(f"{ref}: placed near its parts at {where[ref][0]:.2f}, {where[ref][1]:.2f} ({side})")
+            else:
+                print(f"{ref}: no room: added at the origin, place it by hand")
     board.BuildConnectivity()
     pcbnew.SaveBoard(PCB, board)
     print(f"{PCB}: {len(comps)} parts added, {len(changed)} footprints changed")

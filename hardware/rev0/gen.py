@@ -1419,7 +1419,8 @@ def block10(path, page, buzzer=True):
 # ---------------------------------------------------------------------------------------------------
 # Block 11: the module connector
 
-def block11(path, page):
+def block11(path, page, pcm=False):
+    """pcm: Rev 1's call audio on slot pins 25-28 (docs/expansion.md, user 2026-12-31); Rev 0 leaves them reserved."""
     s = Sheet("11_modules", PROJECT, path, title="Rev 0: the module connector", page=page)
     s.date, s.rev = DATE, "0.1"
     s.comments = ["Block 11 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
@@ -1528,6 +1529,8 @@ def block11(path, page):
             "15": "X_TX", "16": "X_RX", "17": None, "18": "X_CS", "19": "GND", "20": "GND", "21": "X_SCK",
             "22": "X_MOSI", "23": "X_MISO", "24": "GND",
             **{str(n): None for n in range(25, 39)}, "39": "GND", "40": "GND"}
+    if pcm:
+        pins.update({"25": "X_PCM_CLK", "26": "X_PCM_SYNC", "27": "X_PCM_IN", "28": "X_PCM_OUT"})
     for num, net in pins.items():
         if net is None:
             s.term(J, j9, num, "nc")  # 17 EXP_GPIO (not wired on Rev 0); 25-38 reserved
@@ -1562,10 +1565,39 @@ def block11(path, page):
         s.term("Device:D_TVS", at, "1", "glabel", net, rot=270)
         s.term("Device:D_TVS", at, "2", "gnd", rot=270)
 
+    if pcm:
+        # Call audio (Rev 1, user 2026-12-31): PCM on pins 25-28, the module always the clock's master (a modem's
+        # PCM usually is). U105, a third 74LVC125A on EXP_3V3 like U17/U18: three gates bring CLK, SYNC and the
+        # module's data in, one sends ours out; with the module off every line is high-Z (Ioff). Pull-downs on the
+        # module's side keep the inputs still while a module without PCM (pins unconnected) is in.
+        u104 = (355.6, 63.5)
+        s.symbol(B, "U105", "74LVC125A", u104, props={"MPN": "74LVC125APW", "Note": "call audio (PCM)"},
+                 ref_at=(u104[0] - 2.54, u104[1] - 20.32), val_at=(u104[0] + 5.08, u104[1] - 20.32))
+        for oe in ("1", "4", "10", "13"):
+            s.term(B, u104, oe, "gnd", length=5.08)
+        for a, y, src, dst in (("2", "3", "X_PCM_CLK", "PCM_CLK"), ("5", "6", "X_PCM_SYNC", "PCM_SYNC"),
+                               ("9", "8", "X_PCM_IN", "PCM_IN"), ("12", "11", "PCM_OUT", "X_PCM_OUT")):
+            s.term(B, u104, a, "glabel", src, length=10.16, shape="input")
+            s.term(B, u104, y, "glabel", dst, length=7.62, shape="output")
+        s.term(B, u104, "14", "glabel", "EXP_3V3")
+        s.term(B, u104, "7", "gnd")
+        C("C144", "100nF", (383.54, 40.64), VX, G, "at U105's VCC", lcsc="C1525")
+        for i, (ref, net) in enumerate((("R107", "X_PCM_CLK"), ("R108", "X_PCM_SYNC"), ("R109", "X_PCM_IN"))):
+            R(ref, "100k", (345.44 + 12.7 * i, 106.68), glab(net), G, "still while a module without PCM is in",
+              lcsc="C25741")
+        at = (363.22, 160.02)
+        s.symbol(S4, "D105", "SRV05-4", at, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "SRV05-4"},
+                 ref_at=(at[0], at[1] - 10.16), val_at=(at[0], at[1] + 10.16))
+        for num, net in zip(("1", "3", "4", "6"), ("X_PCM_CLK", "X_PCM_SYNC", "X_PCM_IN", "X_PCM_OUT")):
+            s.term(S4, at, num, "glabel", net, length=5.08)
+        s.term(S4, at, "5", "glabel", "EXP_3V3")
+        s.term(S4, at, "2", "gnd")
+
     s.text("Power: EXP_3V3 is off (discharged) unless a module is in and its app needs it; then the buffers and the\n"
            "I2C switches isolate the module's lines (CLAUDE.md §3 rule 5): an unpowered module takes nothing from the\n"
            "PDA's buses, and the card can use spi0 with the module off. VBAT is the battery's, unswitched (docs/expansion.md).\n"
-           "EXP_GPIO (pin 17) is not wired on Rev 0; 25-38 are reserved.", (25.4, 241.3))
+           "EXP_GPIO (pin 17) is not wired on Rev 0; " + ("29-38 are reserved." if pcm else "25-38 are reserved."),
+           (25.4, 241.3))
     return s
 
 

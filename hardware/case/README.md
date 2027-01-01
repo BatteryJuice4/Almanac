@@ -29,6 +29,10 @@ Rules for every model (user, 2026-12-28; `docs/decisions.md`):
 jack, socket and a flush cartridge; `--check` reports any overlap between the case and them (clean now).
 Pictures: `render/` (three.js, as the concept renders).
 
+The microphone (2026-12-31): a 1.0 mm pinhole in the bottom face 7.5 mm right of the USB-C's centre, fed by a short
+duct under the board's back from the hole under the microphone (`mech.py` MIC); put foam on the duct's walls so it
+seals against the board. Not in the pictures yet.
+
 - **86 x 136 x 18.0 mm.** Two shells meet at the board's front face; a tongue on the back shell locates the front.
   Four M2 screws from the back (M2 x 14, pan head) into heat-set inserts (3.2 mm, 4 mm long) in the front shell; the
   board is clamped between the posts.

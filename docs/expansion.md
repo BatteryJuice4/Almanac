@@ -43,13 +43,24 @@ on the back at the top: the module's own board edge is the plug, its fingers on 
 | 19 | GND | 20 | GND |
 | 21 | SPI SCK | 22 | SPI MOSI |
 | 23 | SPI MISO | 24 | GND |
-| 25-38 | reserved: leave unconnected on modules | | |
+| 25 | PCM CLK (module → PDA) | 26 | PCM SYNC (module → PDA) |
+| 27 | PCM IN (module → PDA) | 28 | PCM OUT (PDA → module) |
+| 29-38 | reserved: leave unconnected on modules | | |
 | 39 | GND | 40 | GND |
 
 **On the module's edge:** the GND fingers (1, 2, 39, 40 at least) run longest, so they meet first; EXP_DET's (12)
 runs shortest, so the Almanac sees a module only when it is fully in. The edge needs gold fingers (hard gold,
 bevelled), and Samtec's recommended mating card layout (`hsec8-1xx-xx-x-ra-xx-xx-footprint.pdf` sheet 3, Fig. 5);
-the 14 reserved places leave room for later modules (audio, a second UART, USB) without a new connector.
+the 10 reserved places leave room for later modules (a second UART, USB) without a new connector.
+
+**Call audio, pins 25-28 (user, 2026-12-31):** a module with a voice path (the cellular module's modem) sends and
+takes its audio as PCM, so the Almanac's own microphone and speakers carry the call. The module is always the
+clock's master (CLK, usually 2.048 MHz or 256 × the rate, and SYNC, a short frame pulse at 8 or 16 kHz); IN is the
+module's voice to the Almanac, OUT the Almanac's microphone to the module; 16-bit mono, most significant bit first,
+at 3.3 V (the module shifts its modem's 1.8 V). On the Almanac they go through a 74LVC125A on EXP_3V3 like the
+other lines, so a module that is off takes nothing; a module without a voice path leaves them unconnected (100k
+pull-downs hold them). Rev 1 and later only: Rev 0's board leaves 25-38 unconnected (the slot board passes all 40
+through). A module says it has PCM in its ID EEPROM's flags: to add with the cellular module's hardware.
 
 ### The cartridge's size (from Samtec's drawings; user, 2026-12-25)
 

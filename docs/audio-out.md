@@ -68,6 +68,24 @@ with `pda_play` as before, and the sound goes where the user wants it.
 
 ## The codec (Rev 1)
 
+**Changed 2026-12-31 (user): the TLV320AIC3110 and a microphone.** Rev 1 and the final device record as well as
+play, so calls don't depend on a module's microphone (which wouldn't be near the mouth). TI's **TLV320AIC3110**
+(SLAS647C, LCSC C544363, about $2.57; none at LCSC on 2026-12-31, plenty at other sellers) is the DAC3101 with a
+mono ADC and a microphone amplifier, in the same QFN-32 with the same pins except four: 4 is DOUT (the recording,
+to the processor as `I2S_DOUT`), 13-15 are MIC1LP, MIC1RP, MIC1LM. The radio keeps 13/14 (MIC1LP reaches the left
+output mixer, MIC1RP the right: still stereo), and a **headset's microphone** (the jack's sleeve, already biased for
+headset detection) goes into MIC1LM through 1 µF. The **built-in microphone** is a TDK **T3902** PDM MEMS microphone
+(DS-000357, LCSC C3171752, about $1.56; bottom port, 64 dBA SNR) on the board's front at the bottom edge, beside the
+USB-C, wired to the processor (`MIC_CLK`, `MIC_DATA`: PIO on an RP2350B, the I2S peripheral's PDM input on an
+ESP32), powered from the codec's switched rail; a duct in the back shell leads to a pinhole in the bottom face
+(`hardware/rev1/mech.py` MIC). Why not into the codec: its three inputs are taken (radio left and right, the
+headset), and its own digital-microphone input shares DIN with the speakers. **No earpiece** (user): a call is on
+the speakers (speakerphone), a wired headset or Bluetooth, so the software needs an echo canceller for
+speakerphone; the microphone is 3.5 mm from the right grille. Call audio from a cellular module comes over the
+slot as PCM (`docs/expansion.md`, pins 25-28). Still to write: the driver's recording side (the ADC's registers,
+page 1 / registers 46-48 and page 0 / registers 81-86), the PDM decoder and the PCM bridge, once the chip is chosen.
+The playback registers are the DAC3101's, so `AOUT_DAC3101` still describes Rev 1's playback.
+
 **Changed 2026-12-25 (user): the TLV320DAC3101, with two speakers.** The speakers go on the bottom edge, one
 either side of the centred USB-C, where a hand doesn't cover them. **The part (2026-12-28):** Xinghuaxin
 2015BOXCF-2P1.25 (LCSC C49247025), 8 Ω 1 W in a 20 × 15 × 4.2 mm box, openings on a long side facing a duct to the

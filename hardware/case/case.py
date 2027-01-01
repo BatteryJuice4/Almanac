@@ -212,6 +212,15 @@ def back_shell():
     body -= Pos(ux, -0.1, u["z"]) * Rot(-90, 0, 0) * extrude(RectangleRounded(12.6, 6.8, 3.0), 1.1)
     j = M.JACK
     body -= teardrop_y(X(j["cx"]), j["z"], 6.0, -0.1, WALL + 0.2)
+    # the microphone (mech.py MIC, on the board's front, its hole through the board): a 1.6 mm wide duct under the
+    # board's back from the hole to a pinhole in the bottom wall; foam on its walls' tops seals it against the board
+    mc = M.MIC
+    mx, my = X(mc["cx"]), Y(mc["cy"])
+    mz0, mz1 = ZB - 2.0, ZB - 0.3
+    body += box(mx - 1.6, WALL - 0.1, mx - 0.8, my + 1.6, mz0, mz1) + box(mx + 0.8, WALL - 0.1, mx + 1.6, my + 1.6, mz0, mz1)
+    body += box(mx - 1.6, my + 0.8, mx + 1.6, my + 1.6, mz0, mz1) + box(mx - 1.6, WALL - 0.1, mx + 1.6, my + 1.6, mz0 - 0.8, mz0)
+    body -= Pos(mx, -0.1, (mz0 + mz1) / 2) * Rot(-90, 0, 0) * Cylinder(
+        mc["pinhole"] / 2, WALL + 0.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
     # ---- right side keys (bridged openings, short) and the left wheel slot
     for ky, klen, _ in M.SIDE_KEYS:

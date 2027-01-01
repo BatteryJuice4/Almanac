@@ -90,6 +90,14 @@ Every Rev 0 change since 2026-12-21 (`hardware/rev0/README.md`, `docs/history.md
   FMI from FM_ANT through 100 pF and AMI from a loopstick on J120 through 470 nF (AN383). Sheet 13 changed to
   AN383's headphone antenna: LMATCH 270 nH on the cable's ground, 2.5 kOhm beads on L, R and mic, ESD over 1 pF
   behind the beads, 0.6 pF on the antenna. ERC clean.
+- Sheets 13 and 11, a microphone (user, 2026-12-31): U101 is now the **TLV320AIC3110** (C544363, SLAS647C), the
+  DAC3101 with a mono ADC on the same footprint: pin 4 DOUT (I2S_DOUT to the processor), 13/14 MIC1LP/MIC1RP take the
+  radio as AIN1/AIN2 did, 15 MIC1LM takes the headset's mic through C145 (1 uF). **U104, a TDK T3902** PDM microphone
+  (C3171752, DS-000357; KiCad's Knowles LGA-5 land pattern is the same), on AOUT_3V3 with C146, SELECT low, MIC_CLK and
+  MIC_DATA to the processor; on the board's front at the bottom edge (`mech.py` MIC) over a 0.5 mm hole, a duct in the
+  back shell to a pinhole. No earpiece. Sheet 11 gets the call audio: slot pins 25-28 (PCM CLK, SYNC, IN from the
+  module, OUT to it) through **U105** (74LVC125A on EXP_3V3), R107-R109 pull-downs, D105 ESD (Rev 0's `block11(pcm=True)`;
+  Rev 0 itself unchanged). ERC clean.
 - Sheet 12, Qi (2026-12-28): BQ51013C (TI SLUSFU9A Figure 9-1) with the coil on J121 (TDK WR222230-26M8-G,
   27 uH, 22 mm round, 500 mA; stacked with the NFC loop), C1 47 + 39 nF C0G with a spare place, C2 1 nF; BOOT,
   COMM and CLAMP capacitors per section 9.2.1.2.4; ROS 20k and RFOD 200 Ohm with a second place each for the FOD

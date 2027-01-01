@@ -1912,3 +1912,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    runs of kanji, hiragana or katakana), OK or Return opens the hold menu (Show Reading... on a Japanese word), Back puts
    it away; past the first or last word the arrows reach the controls. Test `tests/ui/readerkeys.txt` (phone); refs
    changed: appsettings_list (Reader listed), readaloud_options (Preferences... in the menu).
+97. **A microphone on Rev 1** (2026-12-31, user; `docs/decisions.md`, `docs/audio-out.md`): sheet 13's codec is the
+   TLV320AIC3110 (records; the headset's mic into MIC1LM), a T3902 PDM microphone (U104) on the board's front at the
+   bottom edge to the processor, a duct and pinhole in the test case's back shell (`mech.py` MIC, `case.py`); sheet 11
+   carries a module's call audio as PCM on slot pins 25-28 through U105 (`docs/expansion.md`). ERC clean; the case's
+   check clean. Software still to write. Untested on hardware.

@@ -69,3 +69,26 @@ come as a panel of two (`panel.py`). Both were drawn without a jig or a panel in
    down at rest. If it does either, change the button's stem length in `case.py` (it follows `mech.py` SWITCH_H).
 
 Results: none yet.
+
+## The microphone and call audio
+
+**Why:** Rev 1 records (user, 2026-12-31): the TLV320AIC3110 in place of the DAC3101 (same footprint, pins 4 and
+13-15 changed), a T3902 PDM microphone on the front at the bottom edge with a duct to a pinhole, and the slot's PCM
+lines (pins 25-28) for a cellular module's calls. None of it has been tried, and the duct is printed.
+
+1. **The codec still plays.** The speakers, headphones and the radio sound as on the DAC3101 (same registers); the
+   radio in stereo through MIC1LP/MIC1RP.
+2. **The board's microphone.** Record 10 s of speech at arm's length and at 30 cm with the case closed; open the WAV
+   on a PC. The level should peak well above the noise (the T3902 is -26 dBFS at 94 dB SPL); a muffled or very quiet
+   recording means the duct leaks or the hole is off its port (check the foam round the hole, then the pinhole).
+3. **Echo.** Play a tone on the speakers while recording: note how loud it comes back (it is 3.5 mm from the right
+   grille). That is what speakerphone's echo canceller has to remove; if it clips, lower the speaker level during
+   calls or add foam between the duct and the speaker's box.
+4. **A headset's microphone.** A 4-pole headset: detection says "headset" (not "headphones"), and recording from
+   MIC1LM works; its button is seen (page 0 / register 46).
+5. **Sleep.** With the codec's rail off, MIC_CLK low: the microphone and its rail add nothing to the sleep current
+   (`docs/power-log.md`).
+6. **PCM.** With a cellular module (or a logic analyser and a signal generator standing in): CLK and SYNC from the
+   module reach the processor through U105, OUT leaves; with the module off none of the four lines carries current.
+
+Results: none yet.

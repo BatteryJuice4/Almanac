@@ -100,6 +100,12 @@ JACK = dict(cx=13.0 - CASE["margin"], d=5.0, w=6.0, l=14.5, h=5.0, z=Z_BOARD_BAC
 # by a tray, its openings into a short duct to the grille; grilles as the concept, 11-24 mm either side of the centre.
 SPEAKERS = [dict(cx=40.0 - 16.5, y0=108.5, w=20.0, l=15.0, t=4.2), dict(cx=40.0 + 16.5, y0=108.5, w=20.0, l=15.0, t=4.2)]
 GRILLE = dict(inner=11.0, outer=24.4, z=Z_BOARD_BACK - 0.2 - 4.2 / 2)   # the speakers' middle
+# The microphone (user 2026-12-31: one, on the bottom edge, no earpiece): U104, a T3902 (3.5 x 2.65, bottom port) on
+# the board's FRONT below the d-pad (10.6 mm from its centre, its cap 9.2), its port over a 0.5 mm hole through the
+# board. On the back, between the USB-C and the right speaker's box, a short duct in the back shell (foam against the
+# board round the hole) leads to a 1.0 mm pinhole in the case's bottom face at x = cx, 3.5 mm from the right grille:
+# speakerphone needs the software's echo canceller.
+MIC = dict(cx=47.5, cy=126.5, w=2.65, l=3.5, hole=0.5, pinhole=1.0)
 
 # FM/AM radio (Rev 1): the AM ferrite loopstick on J120, away from the noisy parts: below the battery door, left,
 # along x. Jiaxin SL4X30MW100T (AN383 Table 17, for portable radios): a 4 x 30 mm rod, about 6 across its winding.
@@ -133,6 +139,28 @@ def checks():
     print(f"  H4    Rev 0 {at['H4']}  Rev 1 {HOLES[3]}  moved (no module on Rev 1)")
     print(f"  J11   Rev 0 {at['J11']}  Rev 1 wheel at y {WHEEL['y']}: on the board, moved clear of the bay")
     print(f"  U14   Rev 0 {at['U14']}  Rev 1 receiver at x {IR_RX['cx']}: the SMD side-view part, inside the window")
+    bad += mic_check()
+    return bad
+
+
+def mic_check():
+    """The microphone's hole and duct clear of the USB-C, the right speaker and the board's edge; the part (on the
+    front) clear of the d-pad's cap."""
+    x0, x1 = MIC["cx"] - MIC["w"] / 2, MIC["cx"] + MIC["w"] / 2
+    y0, y1 = MIC["cy"] - MIC["l"] / 2, MIC["cy"] + MIC["l"] / 2
+    usb_x1 = USB["cx"] + USB["w"] / 2
+    spk = SPEAKERS[1]
+    spk_y1 = spk["y0"] + spk["l"]
+    gaps = {"USB-C": x0 - usb_x1, "right speaker (below its box)": y0 - spk_y1,
+            "board edge": BOARD["h"] - y1,
+            "d-pad's cap (front)": ((MIC["cx"] - DPAD["cx"]) ** 2 + (y0 - DPAD["cy"]) ** 2) ** 0.5 - DPAD["d"] / 2}
+    bad = 0
+    for what, g in gaps.items():
+        ok = g >= 0.5
+        bad += not ok
+        print(f"  MIC   {g:5.2f} mm from the {what}  {'ok' if ok else 'TOO CLOSE'}")
+    grille = MIC["cx"] - (40.0 + GRILLE["inner"])
+    print(f"  MIC   {abs(grille):5.2f} mm from the right grille's inner edge (echo: the software cancels it)")
     return bad
 
 

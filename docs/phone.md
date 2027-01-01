@@ -129,6 +129,9 @@ speakerphone are in the first version.
   the modem and sends its commands (`cell_at`). Offered only where `call_can()`: a device with the
   phone's keys and a cellular modem. The voice goes from the modem to the earpiece, speaker and
   microphone without passing through the processor, so **the schematic must wire the modem's audio to them**.
+  On the Almanac itself (Rev 1 and later, 2026-12-31) the modem is on the cellular module, so its voice comes over the
+  slot as PCM (`docs/expansion.md`, pins 25-28) and the processor passes it to the codec and from the board's
+  microphone; no earpiece: speakerphone, a wired headset or Bluetooth (`docs/audio-out.md`).
 - **`apps/calls`**: the list and dialling (`calls.c`; 0 held is +, 1 held calls voicemail) and the call's
   own screen (`call_screen.c`), which can be put away while the call goes on.
 - An app says what the Call key means on its screen with `call_set_here()` (Address, Messages, Calls).

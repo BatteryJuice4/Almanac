@@ -44,7 +44,15 @@ _SOURCING = {
     "R102": {"LCSC": "C25792"},  # 47k 0402, B
     "U5": {"LCSC": "C2072359", "MPN": "TPS610997YFFR"},  # E, the fixed 5.0 V boost (DSBGA-6 only)
     # Sheet 13, sound (looked up 2026-12-28)
-    "U101": {"LCSC": "C2651664", "MPN": "TLV320DAC3101IRHBR"},  # E, the stereo codec
+    # E, the codec that records too (user 2026-12-31: a microphone on Rev 1); the DAC3101 (C2651664) before it
+    "U101": {"LCSC": "C544363", "MPN": "TLV320AIC3110IRHBR"},
+    # E, TDK T3902 PDM microphone, bottom port (DS-000357); the Linkeeper ones at LCSC have no datasheet to read
+    "U104": {"LCSC": "C3171752", "MPN": "MMICT390200012"},
+    "C145": {"LCSC": "C52923"},  # 1 uF 0402, B: the headset mic into MIC1LM
+    "C146": {"LCSC": "C1525"},  # 100 nF 0402, B: at the microphone's VDD
+    "U105": {"LCSC": "C6059", "MPN": "74LVC125APW,118"},  # as Rev 0's U17/U18: no new kind (call audio)
+    ("R107", "R108", "R109"): {"LCSC": "C25741"},  # 100k, B
+    "D105": {"LCSC": "C85364", "MPN": "SRV05-4-P-T7"},  # P, as D100
     "U102": {"LCSC": "C2681320", "MPN": "TPS22917DBVR"},  # E, Rev 0's load switch: no new kind
     "U103": {"LCSC": "C882824", "MPN": "TLV73318PDBVR"},  # E, 1.8 V for DVDD
     "J101": {"LCSC": "C95562", "MPN": "PJ-320D-4A"},  # E, 3.5 mm 4-pole jack, SMD
@@ -714,30 +722,42 @@ def block12(path, page):
 # ---------------------------------------------------------------------------------------------------
 # Block 13: sound (new on Rev 1): the stereo codec, two speakers and the headphone jack (docs/audio-out.md)
 
-def tlv320dac3101():
-    """TI TLV320DAC3101IRHB, VQFN-32 (SLAS666B Table 3-1; pad 33 the thermal pad, to ground)."""
+def tlv320aic3110():
+    """TI TLV320AIC3110IRHB, VQFN-32 (SLAS647C Table 4-1; pad 33 the thermal pad, to ground). The DAC3101 with a
+    mono ADC: the same package and pins but 4 (DOUT), 13-15 (MIC1LP, MIC1RP, MIC1LM)."""
     return make_ic(
-        "TLV320DAC3101", "U", "Package_DFN_QFN:Texas_RHB0032E_VQFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm_ThermalVias",
-        "https://www.ti.com/lit/ds/symlink/tlv320dac3101.pdf",
-        "Stereo audio DAC, headphone driver with jack detection, stereo 1.29 W class-D speaker drivers; I2C 0x18, I2S",
+        "TLV320AIC3110", "U", "Package_DFN_QFN:Texas_RHB0032E_VQFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm_ThermalVias",
+        "https://www.ti.com/lit/ds/symlink/tlv320aic3110.pdf",
+        "Audio codec: stereo DAC, mono ADC with mic PGA and bias, headphone driver, headset detection, stereo 1.3 W "
+        "class-D speaker drivers; I2C 0x18, I2S",
         left=[("3", "DVDD", "power_in"), ("2", "IOVDD", "power_in"), None, ("31", "~{RESET}", "input"),
               ("32", "GPIO1", "bidirectional"), None, ("7", "BCLK", "bidirectional"), ("6", "WCLK", "bidirectional"),
               ("5", "DIN", "input"), ("8", "MCLK", "input"), None, ("9", "SDA", "bidirectional"),
-              ("10", "SCL", "input"), None, ("4", "NC", "no_connect"), ("15", "NC", "no_connect")],
+              ("10", "SCL", "input"), None, ("4", "DOUT", "output")],
         right=[("27", "HPL", "output"), ("30", "HPR", "output"), None, ("22", "SPLP", "output"),
                ("19", "SPLM", "output"), ("26", "SPRP", "output"), ("23", "SPRM", "output"), None,
-               ("12", "MICBIAS", "power_out"), ("11", "VOL/MICDET", "input"), None, ("13", "AIN1", "input"),
-               ("14", "AIN2", "input")],
+               ("12", "MICBIAS", "power_out"), ("11", "VOL/MICDET", "input"), None, ("13", "MIC1LP", "input"),
+               ("14", "MIC1RP", "input"), ("15", "MIC1LM", "input")],
         top=[("17", "AVDD", "power_in"), ("28", "HPVDD", "power_in"), ("21", "SPLVDD", "power_in"),
              ("24", "SPRVDD", "power_in")],
         bottom=[("1", "IOVSS", "power_in"), ("18", "DVSS", "power_in"), ("16", "AVSS", "power_in"),
                 ("29", "HPVSS", "power_in"), ("20", "SPLVSS", "power_in"), ("25", "SPRVSS", "power_in"),
                 ("33", "EP", "passive")],
-        width=30.48, keywords="audio codec DAC class-D headphone")
+        width=30.48, keywords="audio codec DAC ADC microphone class-D headphone")
+
+
+def t3902():
+    """TDK InvenSense T3902 (MMICT3902-00-012), bottom-port PDM microphone, LGA-5 3.5 x 2.65 (DS-000357 Table 9).
+    Its land pattern (Figure 14) is the same as Knowles' LGA-5 in KiCad's library: pads, ring and port hole."""
+    return make_ic(
+        "T3902", "U", "Sensor_Audio:Knowles_LGA-5_3.5x2.65mm", "https://invensense.tdk.com/products/digital/t3902/",
+        "PDM MEMS microphone, bottom port, 1.65-3.63 V, 64 dBA SNR; sleeps (12 uA) with its clock under 200 kHz",
+        left=[("4", "CLK", "input"), ("2", "SELECT", "input"), ("3", "GND", "power_in")],
+        right=[("1", "DATA", "tri_state")], top=[("5", "VDD", "power_in")], width=22.86, keywords="microphone PDM MEMS")
 
 
 def block13(path, page):
-    s = Sheet("13_sound", PROJECT, path, title="Rev 1: sound: codec, speakers and headphone jack", page=page)
+    s = Sheet("13_sound", PROJECT, path, title="Rev 1: sound: codec, speakers, microphone and headphone jack", page=page)
     s.date, s.rev = DATE, "0.1"
     s.comments = ["Block 13 (hardware/rev1/README.md, docs/audio-out.md): new on Rev 1", DRAFT]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
@@ -745,7 +765,8 @@ def block13(path, page):
                       ("Regulator_Linear", "TLV73318PDBV"), ("Connector_Audio", "AudioJack4"),
                       ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
         s.use(f"{lib}:{name}", stock(lib, name))
-    s.use("almanac:TLV320DAC3101", tlv320dac3101())
+    s.use("almanac:TLV320AIC3110", tlv320aic3110())
+    s.use("almanac:T3902", t3902())
     FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
     A3, A18 = lab("AOUT_3V3"), lab("AOUT_1V8")
     C = lambda ref, v, at, top, fp=FP_C0402, note="": two(  # noqa: E731
@@ -785,10 +806,10 @@ def block13(path, page):
     s.symbol("Connector:TestPoint", "TP100", "AOUT_1V8", (101.6, 139.7), footprint=FP_TP, in_bom=False,
              ref_at=(104.14, 137.16), val_at=(104.14, 134.62), hide_val=True)
 
-    # --- The codec (SLAS666B Figure 7-1).
-    X = "almanac:TLV320DAC3101"
+    # --- The codec (SLAS666B Figure 7-1; the AIC3110 since 2026-12-31: SLAS647C Figure 8-1, the same supplies).
+    X = "almanac:TLV320AIC3110"
     u = (205.74, 114.3)
-    s.symbol(X, "U101", "TLV320DAC3101", u, props={"Note": "I2C address 0x18"},
+    s.symbol(X, "U101", "TLV320AIC3110", u, props={"Note": "I2C address 0x18"},
              ref_at=(u[0] - 12.7, u[1] - 30.48), val_at=(u[0] + 2.54, u[1] - 30.48))
     s.term(X, u, "17", "label", "AOUT_3V3", length=7.62)
     s.term(X, u, "28", "label", "AOUT_3V3", length=22.86)
@@ -800,15 +821,14 @@ def block13(path, page):
     s.term(X, u, "32", "glabel", "AOUT_INT", length=7.62, shape="output")
     for n, net in (("7", "I2S_BCLK"), ("6", "I2S_WCLK"), ("5", "I2S_DIN")):
         s.term(X, u, n, "glabel", net, length=7.62, shape="input")
+    s.term(X, u, "4", "glabel", "I2S_DOUT", length=7.62, shape="output")
     s.term(X, u, "8", "gnd", length=5.08)
     s.term(X, u, "9", "glabel", "I2C_SDA", length=7.62)
     s.term(X, u, "10", "glabel", "I2C_SCL", length=7.62, shape="input")
-    for n in ("4", "15"):
-        s.term(X, u, n, "nc")
     for n in ("1", "18", "16", "29", "20", "25", "33"):
         s.term(X, u, n, "gnd", length=5.08)
     for n, net in (("27", "HPL"), ("30", "HPR"), ("22", "SPLP"), ("19", "SPLM"), ("26", "SPRP"), ("23", "SPRM"),
-                   ("12", "MICBIAS"), ("11", "MIC"), ("13", "AIN1"), ("14", "AIN2")):
+                   ("12", "MICBIAS"), ("11", "MIC"), ("13", "MIC1LP"), ("14", "MIC1RP"), ("15", "MIC1LM")):
         s.term(X, u, n, "label", net, length=7.62)
     two(s, "Device:R", "R103", "100k", (152.4, 81.28), glab("AOUT_RST", "input"), G, FP_R0402,
         {"Note": "holds the codec in reset while DVDD comes up (section 6.3.2) and while the processor starts"})
@@ -865,17 +885,41 @@ def block13(path, page):
             {"Note": "ESD behind the bead (8 pF, AN383): bidirectional, the coupled audio swings both ways"}, rot=90)
 
     # --- The radio's audio (Si4735 LOUT/ROUT, the next sheet) into the output mixer through 1 uF.
-    two(s, "Device:C", "C118", "1uF", (271.78, 193.04), lab("AIN1"), glab("RADIO_L", "input"), FP_C0402,
+    # MIC1LP reaches the left output mixer, MIC1RP the right (SLAS647C Table 4-1), so the radio stays stereo.
+    two(s, "Device:C", "C118", "1uF", (271.78, 193.04), lab("MIC1LP"), glab("RADIO_L", "input"), FP_C0402,
         {"Note": "coupling, the radio's left"})
-    two(s, "Device:C", "C119", "1uF", (284.48, 193.04), lab("AIN2"), glab("RADIO_R", "input"), FP_C0402,
+    two(s, "Device:C", "C119", "1uF", (284.48, 193.04), lab("MIC1RP"), glab("RADIO_R", "input"), FP_C0402,
         {"Note": "coupling, the radio's right"})
+    # A headset's microphone into the recorder: the sleeve contact (biased through R104, watched on MICDET) through
+    # 1 uF to MIC1LM, the mic PGA's single-ended input (Figure 7-33, the layout example's 1 uF).
+    two(s, "Device:C", "C145", "1uF", (309.88, 193.04), lab("MIC1LM"), lab("MIC"), FP_C0402,
+        {"Note": "coupling, the headset's microphone"})
+
+    # --- The built-in microphone (user 2026-12-31: one, on the bottom edge; no earpiece). A PDM MEMS microphone
+    # straight to the processor (PIO on the RP2350B, the I2S peripheral's PDM input on an ESP32): the codec's only
+    # spare input is the headset's, and its own digital-mic input would take DIN from the speakers. On AOUT_3V3,
+    # so it is off with the codec; SELECT low: data valid on CLK's rising edge (DS-000357 Figure 1). The board has
+    # a 0.5-1 mm hole under its port; the case ducts it to a pinhole in the bottom edge (mech.py MIC).
+    M = "almanac:T3902"
+    um = (170.18, 203.2)
+    s.symbol(M, "U104", "T3902", um, props={"Note": "bottom edge, right of the USB-C (rev1/mech.py MIC); the footprint's 0.5 mm "
+                                                    "hole through the board under its port"},
+             ref_at=(um[0] - 2.54, um[1] - 10.16), val_at=(um[0] + 5.08, um[1] - 10.16))
+    s.term(M, um, "5", "label", "AOUT_3V3", length=5.08)
+    s.term(M, um, "3", "gnd", length=12.7)
+    s.term(M, um, "2", "gnd", length=5.08)
+    s.term(M, um, "4", "glabel", "MIC_CLK", length=7.62, shape="input")
+    s.term(M, um, "1", "glabel", "MIC_DATA", length=7.62, shape="output")
+    C("C146", "100nF", (195.58, 218.44), A3, note="at the microphone's VDD (DS-000357: X7R, at pin 5)")
 
     s.text("Power (section 6.3.1): SPLVDD/SPRVDD (VSYS) and IOVDD (+3V3) are always there; AOUT_EN brings AVDD, HPVDD\n"
            "and, through the LDO, DVDD, with AOUT_RST held low until DVDD is up. Off (AOUT_EN low) the codec draws\n"
            "only leakage from VSYS (to measure). VSYS below AVDD (a nearly flat battery under 3.3 V) only raises that\n"
            "leakage (Table 4.3 note 1). Detection needs AVDD: the rail stays on while the device is awake.\n"
-           "No MCLK: the PLL runs from BCLK (docs/audio-out.md). Layout: thermal pad to ground with vias (section 9),\n"
-           "speaker traces short and paired; the 100 uF and beads near the jack.", (25.4, 233.68))
+           "No MCLK: the PLL runs from BCLK (docs/audio-out.md). Recording: a headset's mic through the codec (I2S_DOUT);\n"
+           "the board's microphone U104 as PDM to the processor. Drive MIC_CLK low while AOUT_3V3 is off.\n"
+           "Layout: thermal pad to ground with vias (section 9), speaker traces short and paired; the 100 uF and beads\n"
+           "near the jack; MIC_CLK and MIC_DATA away from the speaker traces.", (25.4, 233.68))
     return s
 
 
@@ -1031,9 +1075,10 @@ def blocks():
          "the speakers (sheet 13) and the coin motor on J8 shakes. Rev 1: the wheel RV1 is on the board, an Alps RK10J\n"
          "(10k, 14 mm knob) on the back, its knob 1 mm out of the left side at y 30 (rev1/mech.py); J11 not fitted.",
          keep_text=True)),
-        ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n), 11,
+        ("11 Modules", "sheets/11_modules.kicad_sch", lambda p, n: rev1(r0.block11(p, n, pcm=True), 11,
          "The cartridge slot (on the slot board, hardware/slot) and its buffers as Rev 0; the final board's socket\n"
-         "is the -S (30 u\" gold).", keep_text=True)),
+         "is the -S (30 u\" gold). Rev 1 (user 2026-12-31): call audio as PCM on pins 25-28 through U105, the module\n"
+         "the clock's master (docs/expansion.md); the slot board already passes every pin through.", keep_text=True)),
         ("12 Qi", "sheets/12_qi.kicad_sch", block12),
         ("13 Sound", "sheets/13_sound.kicad_sch", block13),
         ("14 Radio", "sheets/14_radio.kicad_sch", block14),
@@ -1046,7 +1091,7 @@ def write_lib(signals):
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
         for sym in (processor_standin(signals), r0.bq25185(), r0.tps63802(), tps610997(), r0.tps61160(),
-                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320dac3101(), si4732(), bq51013c()):
+                    r0.rv3032(), r0.st25r3916b(), r0.tfdu4101(), r0.lvc125(), tlv320aic3110(), t3902(), si4732(), bq51013c()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
