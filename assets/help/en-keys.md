@@ -185,7 +185,7 @@ Books from PDA/books on the SD card: text, Markdown, EPUB and HTML.
 - **Read Aloud** reads the book to you from the page shown, turning the pages as it goes. **Stop Reading** stops it. Choose the voice and speed under Options.
 - Voices for English, German, Spanish, French and Italian go in PDA/voices on the SD card. Download them in Settings > Voices. The Japanese voice is added from a computer with Almanac Desktop (File > Voices on Card).
 - Settings > Display > Large text makes the text bigger.
-- To choose a word with the keys, turn on **Options > Preferences... > Select words with the arrow keys**. Then Left and Right move between the words on the page, and OK opens a menu for the word: copy it, or on a Japanese word **Show Reading...** to see how it's read. Back puts the word away. It's off at first, so a stray press selects nothing.
+- To choose a word with the keys, turn on **Options > Preferences... > Select words with the arrow keys**. Then Left and Right move between the words on the page, and OK opens a menu for the word: copy it, or on a Japanese word **Show Reading...** to see how it's read (its **Send To...** makes a flashcard of the word). Back puts the word away. It's off at first, so a stray press selects nothing.
 === notify
 What you missed: alarms, messages, mail and updates from other apps.
 

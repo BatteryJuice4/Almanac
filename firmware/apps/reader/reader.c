@@ -34,6 +34,7 @@
 #include "os/fs.h"
 #include "os/jreading.h"
 #include "os/json.h"
+#include "os/open.h"
 #include "os/readtext.h"
 #include "os/speech.h"
 #include "os/tr.h"
@@ -787,9 +788,19 @@ static void show_reading(int at)
         n += snprintf(msg + n, sizeof(msg) - (size_t)n, "\n");
         snprintf(msg + n, sizeof(msg) - (size_t)n, tr("Dictionary form: %s"), form);
     }
+    /* Send To (2026-12-31): the word on the first line and its reading on the second, so Flashcards
+     * makes a card of it (its front and back); the dictionary form when the page's is inflected. */
+    char card[200];
+    if (w->base[0]) {
+        snprintf(card, sizeof(card), "%s\n%s", w->base, w->base_reading[0] ? w->base_reading : w->reading);
+    } else {
+        snprintf(card, sizeof(card), "%s\n%s", w->surface, w->reading);
+    }
     set_heard(w->at + s->buf_at, w->len); /* the word shown selected while the reading shows */
-    os_app_heap_release(mark);            /* (msg has it all) */
-    ui_alert(UI_ALERT_INFO, tr("Word Reading"), msg, tr("OK"));
+    os_app_heap_release(mark);            /* (msg and card have it all) */
+    if (ui_alert(UI_ALERT_INFO, tr("Word Reading"), msg, "OK|Send To...") == 1) {
+        open_share(card); /* the app chosen starts once Reader stops */
+    }
     set_heard(0, 0);
 }
 

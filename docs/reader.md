@@ -34,7 +34,10 @@ until the book closes, Read Aloud starts (the voice needs the memory) or Reader 
 PC, a new sentence then reads 77-170 pages of 2 KB from the card instead of 165-240, and one looked at
 before 15-60 instead of about 170 (`os/jreading.h` `jr_open`); without it the message says how to add it (Almanac Desktop's File ▸
 Voices on Card). Not above the text as furigana: the smallest Japanese font is 10 dots against the
-text's 12, so readings would not fit between the lines.
+text's 12, so readings would not fit between the lines. **Send To...** (2026-12-31) beside OK hands
+the word to another app (`open_share`): the dictionary form (or the word) on the first line and its reading
+on the second, which Flashcards 1.1 (a card app, `"receives": ["text"]`) makes a card of after asking for the
+deck; Memo Pad and To Do take it as they take any text.
 
 **With keys alone** (2026-12-31): Options ▸ Preferences... (also Settings ▸ App Settings ▸ Reader) has
 "Select words with the arrow keys", off by default so stray presses select nothing. On, Left and Right step a

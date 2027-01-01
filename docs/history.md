@@ -1917,3 +1917,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    bottom edge to the processor, a duct and pinhole in the test case's back shell (`mech.py` MIC, `case.py`); sheet 11
    carries a module's call audio as PCM on slot pins 25-28 through U105 (`docs/expansion.md`). ERC clean; the case's
    check clean. Software still to write. Untested on hardware.
+98. **Show Reading to Flashcards** (2026-12-31, plan item 7; `docs/reader.md`): Show Reading's dialog has Send To...
+   beside OK (`open_share`): the dictionary form (or the word) and its reading on two lines. Flashcards 1.1 (Apps
+   repo) takes text ("receives": ["text"]), asks for the deck and opens the new card filled in; it also reads cards
+   aloud (a Speak button with a speaker; "Read cards aloud" in its Preferences, off by default), Japanese in the
+   Japanese voice. Checked by hand in the simulator with the dictionary: 階段 → a card 階段 / かいだん, spoken.
